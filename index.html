@@ -1014,11 +1014,11 @@ function prompts(kind){
  const weak=weakList().filter(w=>w[1]<80).slice(0,3).map(w=>`${w[0]} (${catName(w[0])}, ${w[1]}% de acerto)`);
  const errs=S.errs.slice(0,5).map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n');
  const done=Object.keys(S.done).map(id=>getPack(id)?.title).filter(Boolean).slice(-8).join(', ');
- if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON no formato das instruções do projeto.
+ if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON.\n${FORMAT_HINT}
 
 ${progressMd()}`;
- if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nvarie: notícia, podcast, cena de série, entrevista.\nResponda com o JSON no formato das instruções do projeto.\n\n${progressMd()}`;
- if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com o bloco JSON de cartões e notas do coach.\n\n${progressMd()}`;
+ if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nvarie: notícia, podcast, cena de série, entrevista. Só itens listen e dict.\n${FORMAT_HINT}\n\n${progressMd()}`;
+ if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com um bloco json com 5 cartões novos em \"items\" ({\"t\":\"card\",\"front\":\"en\",\"back\":\"pt\",\"ex\":\"..\",\"hint\":\"..\"}) e as notas em \"coach\" ({\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\"]}).\n\n${progressMd()}`;
  if(kind==='instr')return $('#instr').textContent.trim();
  if(kind==='progress')return progressMd();
  return '';
@@ -1044,7 +1044,7 @@ function report(){
  const s=S.sess;const by={};s.answers.forEach(a=>{const b=by[a.cat]||(by[a.cat]={n:0,ok:0});b.n++;if(a.ok)b.ok++});
  const errs=s.answers.filter(a=>!a.ok);
  const fl=Math.floor(S.xp/FLOOR);
- return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (${fl?fl+'º andar':'fundação'}) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach.`;
+ return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (${fl?fl+'º andar':'fundação'}) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
 }
 function renderClaude(){
  const tps=S.profile.topics.length?S.profile.topics:TOPICS.slice(0,3);if(!pickTopic||!tps.includes(pickTopic))pickTopic=tps[0];
@@ -1082,15 +1082,15 @@ function parsePack(txt){
  const {objs,cut}=scanObjects(t);
  objs.sort((a,b)=>b.length-a.length);
  let p=null,bad=false;
- for(const c of objs){const o=tryJSON(c);if(o&&(Array.isArray(o.items)||o.coach)){p=o;break}if(!o&&/"items"|"coach"/.test(c))bad=true}
+ for(const c of objs){const o=tryJSON(c);const n=o&&normLesson(o);if(n){p=n;break}if(!o&&c.length>80)bad=true}
  if(!p){
   if(cut)throw new Error('a resposta do Claude veio cortada no meio (acontece no limite do plano gratuito). No Claude, escreva "continue o JSON" ou peça uma aula menor, com 8 exercícios.');
   if(bad)throw new Error('achei o bloco, mas ele tem um erro de formato. No Claude, escreva "o JSON veio com erro, mande de novo só o bloco".');
-  throw new Error('não achei uma aula nem notas do coach no texto colado. Copie a resposta inteira do Claude, ou o bloco de código, e cole aqui.');
+  throw new Error(t.indexOf('{')<0?'o Claude respondeu sem bloco de código. Peça a ele: "mande só o JSON da aula". Se acontecer sempre, cole de novo as instruções do projeto (Preparar uma vez).':'não reconheci o formato do bloco. Copie de novo o pedido de aula daqui (ele já leva o formato) e cole numa conversa nova do projeto.');
  }
  let pack=null,skipped=0;
- if(Array.isArray(p.items)&&p.items.length){const ok=p.items.filter(it=>it&&R[it.t]&&valid(it));skipped=p.items.length-ok.length;
-  pack={exam:!!p.exam,id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:String(p.level||S.profile.level||''),topic:String(p.topic||''),intro:p.intro||null,items:ok};if(!ok.length)pack=null}
+ if(Array.isArray(p.items)&&p.items.length){const ok=p.items.map(it=>{if(it&&it.c===undefined)delete it.c;if(it&&it.why===undefined)delete it.why;if(it&&it.cat===undefined)delete it.cat;return it}).filter(it=>it&&R[it.t]&&valid(it));skipped=p.items.length-ok.length;
+  pack={exam:!!p.exam,id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:lvIdx(String(p.level||''))>=0?String(p.level):S.profile.level||'',topic:String(p.topic||''),intro:p.intro||null,items:ok};if(!ok.length)pack=null}
  return {pack,skipped,coach:p.coach&&typeof p.coach==='object'?p.coach:null};
 }
 function valid(it){
@@ -1102,6 +1102,7 @@ function valid(it){
   case 'fix':return !!it.s&&Number.isInteger(it.wrong)&&it.wrong<String(it.s).split(/\s+/).length&&!!it.right;
   case 'sort':return A(it.buckets)&&A(it.words)&&it.words.every(w=>A(w)&&w[1]<it.buckets.length);
   case 'card':return !!it.front&&!!it.back;
+  case 'type':return !!it.q&&Array.isArray(it.acc)&&it.acc.length>0;
   case 'write':return !!it.prompt;
  }return false;
 }
@@ -1115,6 +1116,59 @@ $('#importpack').onclick=()=>{const msg=$('#importmsg');try{let {pack,skipped,co
  const nv=S.coach.nivel;if(coach&&nv&&lvIdx(nv)>=0&&nv!==S.profile.level){msg.insertAdjacentHTML('beforeend',` <button class="btn" id="setlv">O Claude sugere o nível ${esc(nv)}: mudar</button>`);$('#setlv').onclick=()=>{S.profile.level=nv;lvFilter=null;save();renderStats();msg.textContent='Nível alterado para '+nv+'.'}}
  sfx.up()}catch(e){msg.textContent='Não deu: '+e.message;sfx.no()}};
 
+/* ---------- accept other lesson shapes (when Claude invents its own JSON) ---------- */
+const pick=(o,...ks)=>{for(const k of ks)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k]};
+const TYPE_ALIAS={multipla_escolha:'mc',multiple_choice:'mc',escolha:'mc',quiz:'mc',choice:'mc',verdadeiro_falso:'tf',true_false:'tf',lacuna:'gap',completar:'gap',fill:'gap',fill_in:'gap',fill_blank:'gap',preencher:'gap',ordenar:'order',ordem:'order',reorder:'order',word_order:'order',montar_frase:'order',associar:'match',ligar:'match',matching:'match',pares:'match',corrigir:'fix',achar_erro:'fix',find_error:'fix',classificar:'sort',categorizar:'sort',separar:'sort',categorize:'sort',escuta:'listen',listening:'listen',compreensao_auditiva:'listen',ditado:'dict',dictation:'dict',fala:'speak',speaking:'speak',pronuncia:'speak',repetir:'speak',producao_escrita:'write',escrita:'write',writing:'write',redacao:'write',traducao:'type',translation:'type',resposta_curta:'type',short_answer:'type',resposta_aberta:'type',flashcard:'card',cartao:'card',vocabulario:'card'};
+const AREA_CAT={gramatica:'tense',grammar:'tense',vocabulario:'vocab',vocabulary:'vocab',pronuncia:'pron',pronunciation:'pron',escuta:'listen',listening:'listen',escrita:'writing',writing:'writing',preposicoes:'prep',artigos:'art',ordem:'order',conectores:'connect'};
+const deacc=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim().replace(/[\s-]+/g,'_');
+function ansIndex(opts,ans){if(Number.isInteger(ans))return ans;if(Array.isArray(ans))ans=ans[0];const i=opts.findIndex(o=>norm(o)===norm(ans));return i}
+function normItem(x){
+ if(!x||typeof x!=='object')return null;
+ if(x.t&&R[x.t])return x;
+ let t=deacc(pick(x,'t','type','tipo','kind'));t=TYPE_ALIAS[t]||t;
+ const q=pick(x,'q','question','pergunta','enunciado','instrucao','prompt','frase');
+ const opts=pick(x,'opts','options','opcoes','alternativas','choices');
+ const ans=pick(x,'a','answer','resposta','correta','correct','respostas_aceitas','accepted');
+ const why=pick(x,'why','explicacao','explanation','feedback','regra');
+ const cat=x.cat||AREA_CAT[deacc(pick(x,'area','category','categoria'))]||undefined;
+ const base={why:why?String(why):undefined,cat,c:x.c};
+ if(t==='tf'){const a=/^(true|verdadeiro|v|sim|yes)$/i.test(String(ans))?0:1;return {...base,t:'mc',q:String(q||''),opts:['Verdadeiro','Falso'],a}}
+ if(t==='mc'||t==='listen'){if(!Array.isArray(opts))return null;const a=ansIndex(opts,ans);const it={...base,t,q:String(q||''),opts:opts.map(String),a};if(t==='listen'){it.text=String(pick(x,'text','texto','audio','transcricao','transcript')||'');if(!it.q)it.q='Responda:'}else if(/_{2,}/.test(it.q)&&!pick(x,'pergunta','question')){return {...base,t:'gap',s:it.q,opts:it.opts,a}}return it}
+ if(t==='gap'){let s=String(q||'');if(!/_{2,}/.test(s))s=s.replace(/_+|…|\.{3}/,'___');if(Array.isArray(opts)&&opts.length)return {...base,t:'gap',s,opts:opts.map(String),a:ansIndex(opts,ans)};const acc=[].concat(ans||[]).map(String);return acc.length?{...base,t:'type',q:s,acc}:null}
+ if(t==='order'){const s=pick(x,'s','resposta','answer','frase_correta','correta')||(Array.isArray(pick(x,'palavras','words'))?null:null);return s?{...base,t:'order',s:String(Array.isArray(s)?s[0]:s)}:null}
+ if(t==='match'){let pr=pick(x,'pairs','pares','itens');if(!Array.isArray(pr))return null;pr=pr.map(p=>Array.isArray(p)?p:[pick(p,'en','a','left','esquerda','termo'),pick(p,'pt','b','right','direita','significado')]).filter(p=>p[0]&&p[1]);return {...base,t:'match',pairs:pr}}
+ if(t==='dict'){const s=pick(x,'text','texto','frase','resposta');return s?{...base,t:'dict',text:String(s)}:null}
+ if(t==='speak'){const s=pick(x,'text','texto','frase','modelo','enunciado');return s?{t:'speak',text:String(s),tip:String(pick(x,'tip','dica','pronuncia')||'')}:null}
+ if(t==='write'){return q?{t:'write',prompt:String(q),min:+pick(x,'min','minimo_palavras','min_palavras')||30}:null}
+ if(t==='card'){const f=pick(x,'front','en','frente','termo','palavra'),b=pick(x,'back','pt','verso','traducao','significado');return f&&b?{t:'card',front:String(f),back:String(b),ex:String(pick(x,'ex','exemplo','example')||''),hint:String(pick(x,'hint','dica','associacao','pronuncia')||'')}:null}
+ if(t==='type'){const acc=[].concat(ans||[]).map(String);return q&&acc.length?{...base,t:'type',q:String(q),acc}:null}
+ if(t==='fix'&&x.s)return x;
+ return null;
+}
+function normLesson(o){
+ if(!o||typeof o!=='object')return null;
+ if(Array.isArray(o))o={items:o};
+ for(const k of ['aula','lesson','data','licao','prova','exam']){if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])&&!o.items){const n=normLesson(o[k]);if(n)return n}}
+ const raw=pick(o,'items','itens','exercicios','exercises','questoes','questions','atividades','activities')||[];
+ let items=(Array.isArray(raw)?raw:[]).map(normItem).filter(Boolean);
+ const voc=pick(o,'vocabulario','vocabulary','cartoes','cards','flashcards');
+ if(Array.isArray(voc))items=voc.map(v=>normItem({...v,tipo:'card'})).filter(Boolean).slice(0,8).concat(items);
+ const dlg=pick(o,'dialogo','dialogue','dialog');
+ if(Array.isArray(dlg)&&dlg.length){const mine=dlg.filter(l=>/^(voc[eê]|you|aluna|student)$/i.test(String(pick(l,'personagem','speaker','quem')||''))).slice(0,3);mine.forEach(l=>{const tx=pick(l,'en','text','fala');if(tx)items.push({t:'speak',text:String(tx),tip:''})})}
+ let coach=o.coach&&typeof o.coach==='object'?o.coach:null;
+ const up=pick(o,'atualizacao_progresso','progress_update','notas_coach');
+ if(!coach&&up&&typeof up==='object'){const txt=v=>Array.isArray(v)?v.join('; '):typeof v==='string'?v:'';coach={padroes:txt(pick(up,'padroes','erros','pontos_fracos','observacoes')),pronuncia:txt(pick(up,'pronuncia','pronunciation')),situacoes:txt(pick(up,'situacoes','situacoes_praticadas')),focos:[].concat(pick(up,'focos','proximos_focos','next')||[]).map(String)}}
+ if(!items.length&&!coach)return null;
+ const g=pick(o,'gramatica','grammar');let intro=o.intro||null;
+ if(!intro&&g){const rule=typeof g==='string'?g:[pick(g,'topico','topic'),pick(g,'explicacao','explanation')].filter(Boolean).join(': ');const ex=[];const fm=g.formas||{};Object.values(fm).forEach(arr=>Array.isArray(arr)&&arr.forEach(f=>f&&f.exemplo&&ex.push(String(f.exemplo))));if(rule)intro={rule,ex:ex.slice(0,4)}}
+ return {exam:!!o.exam,title:pick(o,'title','titulo','nome'),level:String(pick(o,'level','nivel')||'').toUpperCase().slice(0,2),topic:pick(o,'topic','tema'),intro,items,coach};
+}
+R.type=(it,done)=>{
+ stage.innerHTML=head('Responda escrevendo',it.q)+`<div class="row"><input type="text" id="tin" autocomplete="off" spellcheck="false" style="max-width:420px"><button class="btn y" id="tok">Conferir</button></div>`;
+ const go=()=>{const v=$('#tin').value;if(!v.trim())return;$('#tok').disabled=true;$('#tin').disabled=true;const ok=it.acc.some(a=>norm(a)===norm(v));$('#tin').classList.add(ok?'good':'badx');done(ok,v,it.acc[0])};
+ $('#tok').onclick=go;$('#tin').onkeydown=e=>{if(e.key==='Enter')go()};$('#tin').focus();
+};
+const FORMAT_HINT=`Formato obrigatório (só um bloco json, sem texto fora dele): {"v":1,"title":"..","level":"A1","topic":"..","intro":{"rule":"regra em português com o porquê","ex":["..",".."]},"items":[...]} . Tipos de item: {"t":"card","front":"en","back":"pt","ex":"..","hint":"associação"} · {"t":"mc","q":"..","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"gap","s":"frase com ___","opts":[..],"a":0,"why":"..","cat":".."} · {"t":"order","s":"frase certa","why":"..","cat":".."} · {"t":"match","pairs":[["en","pt"],..],"cat":"vocab"} · {"t":"fix","s":"frase com 1 erro","wrong":índice_da_palavra,"right":"..","opts":[3 opções],"why":"..","cat":".."} · {"t":"sort","buckets":["..",".."],"words":[["palavra",0],..],"cat":".."} · {"t":"listen","text":"A: ..\\nB: ..","q":"..","opts":[..],"a":0,"cat":"listen"} · {"t":"dict","text":".."} · {"t":"speak","text":"..","tip":"dica de pronúncia"} · {"t":"write","prompt":"tarefa em português","min":40}. "a" é o índice da opção certa (começa em 0). cat: vocab, tense, agree, art, prep, order, false, plural, modal, cond, passive, phrasal, connect, listen, pron, writing.`;
 /* ---------- study trail (CEFR) ---------- */
 const TRAIL={
 A1:[['a1-be','Verbo to be','I am, you are, she is: apresentar-se e descrever',['agree']],['a1-art','Artigos a, an, the','quando usar cada um, pelo som',['art']],['a1-pres','Present simple','rotina: I work, she works, do/does',['tense','question']],['a1-plur','Plural, this e that','houses, people; this/these, that/those',['plural']],['a1-there','There is e there are','descrever lugares: there is a window',['vocab']],['a1-poss','Possessivos','my, your, her, our e o \'s',['agree']],['a1-prep','Preposições de lugar','in, on, under, next to, between',['prep']],['a1-order','Ordem da frase','sujeito + verbo + complemento, adjetivo antes do nome',['order']]],
@@ -1162,7 +1216,7 @@ function trailLine(){
 const nextLv=lv=>LEVELS[lvIdx(lv)+1]?.[0]||null;
 function examPrompt(){
  const t=trailInfo();
- return `PROVA\nnível: ${t.lv}\nconceitos (use o id no campo "c"):\n${t.rows.map(r=>`- ${r.id}: ${r.n} (${r.d})`).join('\n')}\nGere a prova final do nível no formato das instruções, com "exam":true.\n\n${progressMd()}`;
+ return `PROVA\nnível: ${t.lv}\nconceitos (use o id no campo "c"):\n${t.rows.map(r=>`- ${r.id}: ${r.n} (${r.d})`).join('\n')}\nGere a prova final do nível: 20 a 24 itens corrigíveis (mc, gap, order, fix, sort, match, listen, dict), 2 a 3 por conceito, cada um com "c" e "cat", sem dicas. Ponha "exam":true no objeto.\n${FORMAT_HINT}\n\n${progressMd()}`;
 }
 function startExam(){
  const t=trailInfo();const pack=t.ex.pack;if(!pack)return;
