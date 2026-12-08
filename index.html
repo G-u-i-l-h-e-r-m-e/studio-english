@@ -5669,14 +5669,17 @@ function mascotReact(ok){if(!mascotOn()||!P)return;const r=a=>a[Math.floor(Math.
  if(ok===true){const big=P.combo>=3;mascotSet(big?'party':'happy',big?r(MSAY.party)+' ×'+P.combo:r(MSAY.happy))}
  else if(ok===false)mascotSet('think',r(MSAY.think),3200);else mascotSet('happy','Registrado!')}
 function mascotHint(){if(!P||!P.items)return;const it=P.items[P.i];if(!it)return;const h=CHINT[it.cat]||CHINT[{listen:'listen',dict:'listen',epq:'listen',speak:'pron'}[it.t]]||'Leia com calma: a resposta está no contexto.';mascotSet('think',h,4200)}
+// cada recado leva para a tela que resolve o assunto: [texto, aba, rótulo do link]
 function mascotGreet(){const nm=S.profile.name||'';const r=[];
- if((S.diary||[]).every(e=>e.d!==today()))r.push('Que tal uma página do diário hoje?');
- if(typeof missList==='function'&&missList().length)r.push(`Tem ${missList().length} ${missList().length===1?'erro':'erros'} esperando revisão.`);
- if(S.streak&&S.streak.n>=2&&S.streak.last===today())r.push(`${S.streak.n} dias seguidos! Continue assim.`);
- if(S.daily&&S.daily.d===today()&&S.daily.xp>=S.goal)r.push('Meta de hoje batida!');
- r.push(obraHint());
- return (nm?`Oi, ${nm}! `:'Oi! ')+(r[Math.floor(Math.random()*r.length)]||'Bora estudar um pouco?')}
-function renderHomeMascot(){const box=$('#homemasc');if(!box)return;box.innerHTML=mascotOn()?`<div class="hm-bub">${esc(mascotGreet())} <a href="#build" class="small" id="hmgo" style="white-space:nowrap">Meu prédio</a></div>`:'';const a=$('#hmgo');if(a)a.onclick=e=>{e.preventDefault();show('build')}}
+ if((S.diary||[]).every(e=>e.d!==today()))r.push(['Que tal uma página do diário hoje?','diary','Abrir o diário']);
+ if(typeof missList==='function'&&missList().length)r.push([`Tem ${missList().length} ${missList().length===1?'erro':'erros'} esperando revisão.`,'errors:miss','Revisar meus erros']);
+ if(S.streak&&S.streak.n>=2&&S.streak.last===today())r.push([`${S.streak.n} dias seguidos! Continue assim.`,'dash','Ver o painel']);
+ if(S.daily&&S.daily.d===today()&&S.daily.xp>=S.goal)r.push(['Meta de hoje batida!','dash','Ver o painel']);
+ r.push([obraHint(),'build','Meu prédio']);
+ const g=r[Math.floor(Math.random()*r.length)];return [(nm?`Oi, ${nm}! `:'Oi! ')+g[0],g[1],g[2]]}
+function renderHomeMascot(){const box=$('#homemasc');if(!box)return;if(!mascotOn()){box.innerHTML='';return}const [txt,to,lab]=mascotGreet(),[v,sub]=to.split(':');
+ box.innerHTML=`<div class="hm-bub">${esc(txt)} <a href="#${v}" class="small" id="hmgo" style="white-space:nowrap">${esc(lab)}</a></div>`;
+ $('#hmgo').onclick=e=>{e.preventDefault();show(v);if(sub==='miss'&&typeof setErrTab==='function')setErrTab('miss')}}
 // ---- Mascote 3D (three.js): o mesmo prédio, em 3D estilizado ----
 const M3=(()=>{
 const T=window.THREE;if(!T)return null;
