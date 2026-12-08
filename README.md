@@ -216,10 +216,21 @@ Mostra só a evolução dela, sem comparar com ninguém:
 - **Copiar pedido de conversa:** comando `CONVERSA` para usar no modo de voz do Claude.
 
 ### Pontos fracos
+Tem duas abas: **Visão geral** e **Revisar meus erros (N)**.
+
+**Visão geral**
 - **Acerto por área:** todas as áreas com pelo menos 2 respostas, da pior para a melhor. Abaixo de 70% fica em destaque.
 - **Notas do coach:** padrões, pronúncia, situações praticadas e próximos focos.
 - **Erros recentes:** os últimos 12 erros, com a resposta dela e a certa.
+- **Revisar os erros de uma área:** atalhos com o número de erros na fila de cada área. Um toque já começa a revisão daquela área.
 - **Copiar pedido de aula focada:** pedido de aula que prioriza esses pontos.
+
+**Revisar meus erros**
+- A fila mostra cada exercício errado com a área, o conceito da trilha, quantas vezes ela errou, a última data, a resposta dela, a certa e a explicação da regra.
+- Filtros por **área** e por **conceito da trilha**.
+- **Revisar 10 agora:** refaz até 10 exercícios da fila (ou do filtro), primeiro os mais errados, em ordem embaralhada, com correção e explicação na hora.
+- **Treinar só este** refaz um exercício. **Já sei, tirar da fila** remove na mão, com um segundo toque para confirmar.
+- No fim da revisão, o app diz quantos erros saíram da fila e quantos ainda restam.
 
 ### Claude
 O ciclo de 4 passos, o *Preparar uma vez* e a prévia do relatório da sessão.
@@ -287,6 +298,14 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 - Uma área só aparece com 2 ou mais respostas.
 - O pedido de aula manda como foco as 3 piores áreas abaixo de 80%, mais os "próximos focos" das notas do coach.
 - O app guarda os últimos 60 erros e as últimas 30 aulas.
+
+### Fila de erros
+- Todo exercício corrigido errado (em aula, revisão, prova ou teste de nivelamento) entra na fila com o exercício inteiro. Escrita livre e cartões não entram, porque têm revisão própria.
+- O mesmo exercício errado de novo não duplica: aumenta o contador e zera os acertos.
+- **Sai da fila depois de 2 acertos seguidos**, em qualquer lugar do app. Os resolvidos somam no contador *Já resolvidos*.
+- A fila guarda até 120 exercícios. Passando disso, saem os mais antigos.
+- Erros registrados antes desta versão só tinham o texto. Na primeira abertura, o app procura o exercício nas aulas instaladas e recupera os que encontrar.
+- Na sincronização por QR, as filas dos dois aparelhos se juntam.
 
 ### Conquistas
 | Conquista | Como ganhar |
@@ -390,7 +409,7 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v10` para `studio-english-v11`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v11` para `studio-english-v12`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 

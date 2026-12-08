@@ -344,12 +344,16 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 
  <section class="view" id="v-errors">
   <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Pontos fracos</h2>
-  <p class="small" style="margin:6px 0 16px">Acerto por área, somando todas as sessões. As áreas abaixo de 70% entram como foco no pedido de aula ao Claude.</p>
+  <div class="seg" id="errtabs" style="margin:10px 0 16px"><button data-e="over" class="on">Visão geral</button><button data-e="miss">Revisar meus erros</button></div>
+  <div id="missbox" hidden></div>
+  <div id="errover">
+  <p class="small" style="margin:0 0 16px">Acerto por área, somando todas as sessões. As áreas abaixo de 70% entram como foco no pedido de aula ao Claude.</p>
   <div class="two">
-   <div class="panel"><h3>Acerto por área</h3><div class="weak" id="weakall"></div></div>
+   <div class="panel"><h3>Acerto por área</h3><div class="weak" id="weakall"></div><div id="missshort"></div></div>
    <div style="display:grid;gap:20px;align-content:start"><div class="panel"><h3>Notas do coach</h3><div id="coachnotes" style="display:grid;gap:8px"></div></div><div class="panel"><h3>Erros recentes</h3><div id="errlist" style="display:grid;gap:10px"></div></div></div>
   </div>
   <div class="row" style="margin-top:16px"><button class="btn y" data-copy="lesson">Copiar pedido de aula focada nesses pontos</button></div>
+  </div>
  </section>
 
  <section class="view" id="v-claude">
@@ -550,7 +554,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"
 const catName=c=>CATS[c]||c||'Geral';
 
 const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
-const blank=()=>({v:1,theme:'auto',placement:null,projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+const blank=()=>({v:1,theme:'auto',placement:null,miss:{},missFixed:0,projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -820,6 +824,7 @@ function record(it,ok,given,exp){
  const q=it.q||it.s||it.text||(it.pairs?'Pares: '+it.pairs.map(p=>p[0]).join(', '):'')||(it.buckets?'Separar em '+it.buckets.join(' / '):'')||'';
  S.sess.answers.push({cat,ok,q,given:given??'',exp:exp??''});
  if(!ok)S.errs.unshift({d:today(),cat,q,given:given??'',exp:exp??'',why:it.why||''});
+ trackMiss(it,ok,given,exp);
  S.errs=S.errs.slice(0,60);
  if(it.t==='listen'||it.t==='dict')S.cnt.listen++;
  save();
@@ -923,7 +928,7 @@ const host=$('#stage');let stage=host;
 const fresh=()=>{host.innerHTML='';stage=document.createElement('div');host.appendChild(stage)};
 function startPack(pack,opts={}){
  if(!pack)return;
- P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,examRes:[]};
+ P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,miss:!!opts.miss,examRes:[]};
  show('play');fresh();
  const intro=pack.intro&&!opts.items?(typeof pack.intro==='string'?{rule:pack.intro}:pack.intro):null;
  if(intro&&intro.rule){
@@ -976,6 +981,7 @@ function finish(){
  addXP(15);badges();save();
  if(stars>=2){confetti();sfx.up()}
  stage.innerHTML=`<p class="kind">Aula concluída</p><h2 class="q" style="font-size:clamp(32px,5vw,48px)">${esc(P.pack.title)}</h2><div class="stars" style="font-size:44px;letter-spacing:8px">${[0,1,2].map(i=>`<span class="${i<stars?'on':'off'}">★</span>`).join('')}</div><p style="font-size:20px;margin:10px 0 20px"><b>${P.ok}</b> de <b>${P.graded}</b> certas · <b>+${P.xp+15} XP</b></p>${P.wrong.length?`<div class="panel"><b>Para revisar</b><ul style="margin:8px 0 0;padding-left:18px">${P.wrong.map(w=>`<li>${esc(w.q||w.s||w.text||(w.buckets?'Separar: '+w.buckets.join(' / '):'Ligar pares'))} <span class="small">(${esc(catName(w.cat))})</span></li>`).join('')}</ul></div>`:''}<div class="row" style="margin-top:20px">${P.wrong.length?'<button class="btn y big" id="redo">Refazer os erros</button>':''}<button class="btn big" id="home2">Voltar à obra</button><button class="btn big" id="rep2">Ver relatório</button></div>`;
+ if(P.miss){const gone=P.missBefore-missList().length;const h=stage.querySelector('h2');if(h)h.insertAdjacentHTML('afterend',`<p style="font-size:18px;margin-top:6px">${gone>0?`<b>${gone}</b> ${gone===1?'erro saiu':'erros saíram'} da fila. `:''}Ainda na fila: <b>${missList().length}</b>.</p><div class="row" style="margin:6px 0 10px"><button class="btn" id="missback">Voltar para os meus erros</button></div>`);const mb=$('#missback');if(mb)mb.onclick=()=>{P=null;show('errors');setErrTab('miss')}}
  const wrong=P.wrong,pack=P.pack;
  if(wrong.length)$('#redo').onclick=()=>startPack(pack,{items:wrong,practice:true});
  $('#home2').onclick=()=>{P=null;show('home')};
@@ -1066,6 +1072,57 @@ function finishPlacement(){
 function placePrompt(){const p=S.placement;const lv=(p&&p.level)||S.profile.level||'B1';const by=p?Object.entries(p.by).map(([k,v])=>`${k} ${v[0]}/${v[1]}`).join(', '):'sem teste';
  const lo=LEVELS[Math.max(0,lvIdx(lv)-1)][0],hi=(LEVELS[lvIdx(lv)+1]||LEVELS[lvIdx(lv)])[0];
  return `NIVELAMENTO\nO teste de gramática e vocabulário do app indicou ${lv} (${by}).\nAgora avalie minha escrita e minha fala para confirmar: faça 6 perguntas progressivas, de ${lo} até ${hi}, uma por vez, sem corrigir durante. Peça respostas escritas em 2 a 4 frases, e pelo menos 2 que eu possa responder falando (modo de voz). No fim, diga o nível provável na escrita e na fala, com exemplos das minhas respostas, e termine com o bloco de notas do coach com "nivel" preenchido.\n\n${progressMd()}`}
+
+// ---- Revisar meus erros ----
+const MISS_OUT=2,MISS_CAP=120,MISS_SKIP=['write','card'];
+const mKey=it=>it.t+'|'+String(it.q||it.s||it.text||it.prompt||(it.pairs&&it.pairs.map(p=>p[0]).join(','))||(it.buckets&&it.buckets.join('/')+':'+(it.words||[]).map(w=>w[0]).join(','))||'').slice(0,160);
+const missList=()=>Object.values(S.miss||{});
+function trackMiss(it,ok,given,exp){
+ if(!it||MISS_SKIP.includes(it.t)||P&&P.place&&ok)return;
+ S.miss=S.miss||{};const k=mKey(it);const e=S.miss[k];
+ if(!ok){const clean=JSON.parse(JSON.stringify(it));delete clean._lv;
+  const n=e||{k,it:clean,cat:it.cat||({listen:'listen',dict:'listen',speak:'pron'}[it.t])||'vocab',c:it.c||(typeof mapConcept==='function'?mapConcept(it,S.profile.level):'')||'',n:0,st:0,d0:today()};
+  n.n++;n.st=0;n.d=today();n.given=String(given??'');n.exp=String(exp??'');S.miss[k]=n;
+  const all=missList();if(all.length>MISS_CAP){all.sort((a,b)=>(a.d||'').localeCompare(b.d||''));all.slice(0,all.length-MISS_CAP).forEach(x=>delete S.miss[x.k])}}
+ else if(e){e.st++;if(e.st>=MISS_OUT){delete S.miss[k];S.missFixed=(S.missFixed||0)+1}}
+}
+// erros antigos (antes desta versão) só guardavam o texto: tenta achar o exercício nas aulas
+if(!S.missInit){S.miss=S.miss||{};const idx={};allPacks().forEach(p=>(p.items||[]).forEach(it=>{const q=it.q||it.s||it.text||'';if(q&&!idx[q])idx[q]=it}));
+ [...S.errs].reverse().forEach(e=>{const it=idx[e.q];if(it&&!MISS_SKIP.includes(it.t)){const k=mKey(it);const m=S.miss[k]||{k,it:JSON.parse(JSON.stringify(it)),cat:e.cat||it.cat||'vocab',c:it.c||'',n:0,st:0,d0:e.d};m.n++;m.d=e.d;m.given=e.given;m.exp=e.exp;S.miss[k]=m}});
+ S.missInit=1;save()}
+let missFilter='';
+function missFiltered(){return missList().filter(m=>!missFilter||m.cat===missFilter||m.c===missFilter)}
+function startMiss(filter){
+ if(filter!==undefined)missFilter=filter;
+ const pool=missFiltered().sort((a,b)=>b.n-a.n||(b.d||'').localeCompare(a.d||'')).slice(0,10);
+ if(!pool.length){toast('Nenhum erro para revisar aqui.');return}
+ const pack={id:'miss',title:'Revisão dos meus erros',level:S.profile.level,topic:'Seus erros',items:[]};
+ startPack(pack,{items:shuffle(pool.map(m=>JSON.parse(JSON.stringify(m.it)))),practice:true,miss:true});
+ P.missBefore=missList().length;
+}
+function renderMiss(){
+ const all=missList();$('#errtabs [data-e="miss"]').textContent=`Revisar meus erros (${all.length})`;
+ const cats={},cons={};all.forEach(m=>{cats[m.cat]=(cats[m.cat]||0)+1;if(m.c&&CONCEPT[m.c])cons[m.c]=(cons[m.c]||0)+1});
+ if(missFilter&&!cats[missFilter]&&!cons[missFilter])missFilter='';
+ const list=missFiltered().sort((a,b)=>b.n-a.n||(b.d||'').localeCompare(a.d||''));
+ const chip=(v,label,n)=>`<button class="chip ${missFilter===v?'on':''}" data-f="${esc(v)}">${esc(label)}${n!=null?` <span class="small" style="color:inherit">${n}</span>`:''}</button>`;
+ $('#missbox').innerHTML=!all.length?`<div class="panel"><h3>Nenhum erro na fila</h3><p class="small" style="margin-top:6px">Cada exercício que você errar entra aqui, com a explicação. Ele sai da fila depois de ${MISS_OUT} acertos seguidos.${S.missFixed?` Você já resolveu ${S.missFixed}.`:''}</p></div>`:
+ `<div class="panel" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>${all.length} ${all.length===1?'erro':'erros'} na fila</h3><p class="small">Cada um sai depois de ${MISS_OUT} acertos seguidos.${S.missFixed?` Já resolvidos: ${S.missFixed}.`:''}</p></div><button class="btn y big" id="missgo">Revisar ${Math.min(10,list.length)} agora</button></div>
+ <div><div class="small" style="margin-bottom:6px">Área</div><div class="chips" id="missf">${chip('','Todas',all.length)}${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>chip(k,catName(k),n)).join('')}</div></div>
+ ${Object.keys(cons).length?`<div><div class="small" style="margin-bottom:6px">Conceito da trilha</div><div class="chips" id="missf2">${Object.entries(cons).sort((a,b)=>b[1]-a[1]).map(([k,n])=>chip(k,CONCEPT[k].lv+' · '+CONCEPT[k].n,n)).join('')}</div></div>`:''}</div>
+ <div style="display:grid;gap:10px;margin-top:14px">${list.slice(0,30).map(m=>`<div class="panel" style="display:grid;gap:6px;padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:center"><span class="small">${esc(catName(m.cat))}${m.c&&CONCEPT[m.c]?' · '+esc(CONCEPT[m.c].n):''} · errou ${m.n}× · última vez ${esc((m.d||'').split('-').reverse().join('/'))}</span><span class="small">${m.st?`${m.st} de ${MISS_OUT} acertos`:''}</span></div><p>${esc(m.it.q||m.it.s||m.it.text||m.it.prompt||'Exercício de '+catName(m.cat))}</p>${m.given||m.exp?`<p class="small">Você: <b style="color:var(--err)">${esc(m.given)}</b>${m.exp?` · Certo: <b>${esc(m.exp)}</b>`:''}</p>`:''}${m.it.why?`<p class="small why">${esc(m.it.why)}</p>`:''}<div class="row"><button class="btn" data-one="${esc(m.k)}">Treinar só este</button><button class="btn k" data-del="${esc(m.k)}">Já sei, tirar da fila</button></div></div>`).join('')}${list.length>30?`<p class="small">Mais ${list.length-30} na fila.</p>`:''}</div>`;
+ const b=$('#missbox');
+ b.onclick=e=>{const f=e.target.closest('[data-f]');if(f){missFilter=f.dataset.f===missFilter?'':f.dataset.f;renderMiss();return}
+  if(e.target.closest('#missgo'))return startMiss();
+  const o=e.target.closest('[data-one]');if(o){const m=S.miss[o.dataset.one];if(m){startPack({id:'miss',title:'Revisão dos meus erros',level:S.profile.level,topic:'Seus erros',items:[]},{items:[JSON.parse(JSON.stringify(m.it))],practice:true,miss:true});P.missBefore=missList().length}return}
+  const d=e.target.closest('[data-del]');if(d){if(!d.dataset.ok){d.dataset.ok=1;d.textContent='Toque de novo para tirar';return}delete S.miss[d.dataset.del];S.missFixed=(S.missFixed||0)+1;save();renderMiss()}};
+}
+function missShortcuts(){const cats={};missList().forEach(m=>cats[m.cat]=(cats[m.cat]||0)+1);const e=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+ return e.length?`<div style="margin-top:14px;display:grid;gap:8px"><b>Revisar os erros de uma área</b><div class="chips">${e.map(([k,n])=>`<button class="chip" data-missgo="${esc(k)}">${esc(catName(k))} <span class="small" style="color:inherit">${n}</span></button>`).join('')}</div></div>`:''}
+let errTab='over';
+function setErrTab(t){errTab=t;$$('#errtabs button').forEach(b=>b.classList.toggle('on',b.dataset.e===t));$('#errover').hidden=t!=='over';$('#missbox').hidden=t!=='miss';if(t==='miss')renderMiss()}
+$('#errtabs').onclick=e=>{const b=e.target.closest('button');if(b)setErrTab(b.dataset.e)};
+$('#v-errors').addEventListener('click',e=>{const b=e.target.closest('[data-missgo]');if(b)startMiss(b.dataset.missgo)});
 
 /* ---------- exercise renderers ---------- */
 const R={};
@@ -1225,7 +1282,7 @@ $('#startspeak').onclick=()=>{const it=shuffle(collect(['speak'])).slice(0,6);if
 function renderErrors(){
  const c=S.coach||{};const rows=[['Padrões de erro',c.padroes],['Pronúncia',c.pronuncia],['Situações praticadas',c.situacoes],['Próximos focos',(c.focos||[]).join('; ')]].filter(r=>r[1]);
  $('#coachnotes').innerHTML=rows.length?rows.map(r=>`<p><b>${r[0]}.</b> ${esc(r[1])}</p>`).join('')+`<p class="small">Atualizado em ${esc(c.d)}</p>`:'<p class="small">Aparecem aqui depois que você colar as notas do coach que o Claude manda no fim da correção.</p>';
- $('#weakall').innerHTML=weakRows(20);
+ $('#weakall').innerHTML=weakRows(20);$('#missshort').innerHTML=missShortcuts();$('#errtabs [data-e="miss"]').textContent=`Revisar meus erros (${missList().length})`;setErrTab(errTab);
  $('#errlist').innerHTML=S.errs.length?S.errs.slice(0,12).map(e=>`<div style="border-bottom:1px solid var(--line);padding-bottom:8px"><span class="small">${esc(catName(e.cat))} · ${esc(e.d)}</span><p>${esc(e.q)}</p><p class="small">Você: <b style="color:var(--err)">${esc(e.given)}</b>${e.exp?` · Certo: <b>${esc(e.exp)}</b>`:''}</p></div>`).join(''):'<p class="small">Nenhum erro registrado ainda.</p>';
 }
 
@@ -1597,6 +1654,7 @@ function mergeState(a,b){
  const ca=a.coach||{},cb=b.coach||{};r.coach=(cb.d||'')>(ca.d||'')?cb:ca;
  const pa=a.profile||{},pb=b.profile||{};r.profile=Object.assign({},pa,{name:pa.name||pb.name||'',level:lvIdx(pb.level||'')>lvIdx(pa.level||'')?pb.level:pa.level,topics:[...new Set([...(pa.topics||[]),...(pb.topics||[])])]});
  if(!r.projectUrl&&b.projectUrl)r.projectUrl=b.projectUrl;
+ r.miss=Object.assign({},b.miss,a.miss);r.missFixed=mx(a.missFixed,b.missFixed);r.missInit=1;
  return r;
 }
 function applyIncoming(o,mode){if(!o||o.v!==1||!o.profile)throw new Error('formato');const keep={voice:S.voice,theme:S.theme,sess:S.sess,openClaude:S.openClaude};delete o._from;delete o._at;
