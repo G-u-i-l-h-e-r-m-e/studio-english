@@ -258,7 +258,7 @@ Tem duas abas: **Visão geral** e **Revisar meus erros (N)**.
 O ciclo de 4 passos, o *Preparar uma vez* e a prévia do relatório da sessão.
 
 ### Meu prédio (o mascote)
-O mascote é o próprio prédio da tela inicial: um prédio com rosto e bracinhos que cresce com o XP e que ela decora. É desenhado em SVG dentro do app: funciona offline e não pesa no celular.
+O mascote é o próprio prédio da tela inicial: um prédio com rosto e bracinhos que cresce com o XP e que ela decora. É um modelo 3D estilizado (com cara de brinquedo), desenhado pelo próprio app com three.js (MIT), que vai embutido no arquivo: funciona offline e não usa imagens prontas. Na prévia grande dá para girar o prédio arrastando com o dedo. Ele pisca, olha em volta e respira; ao tocar, acena, pula, dá um giro com confete ou faz cara de surpresa. Nos exercícios aparece no canto, comemora acertos e fica pensativo nos erros (tocar nele dá uma dica). Se o aparelho não tiver suporte a 3D (WebGL), o app usa o desenho antigo em SVG.
 
 **Fases** (cada 120 XP é um andar):
 
@@ -464,7 +464,7 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v15` para `studio-english-v16`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v16` para `studio-english-v17`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 
