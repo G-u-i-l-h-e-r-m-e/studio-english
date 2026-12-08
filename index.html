@@ -381,7 +381,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    <div class="panel" style="display:grid;gap:14px;align-content:start">
     <h3>Perfil</h3>
     <label>Nome<input type="text" id="pname"></label>
-    <div><div style="margin-bottom:6px">Nível (QECR)</div><div class="lvls" id="plv"></div></div>
+    <div><div style="margin-bottom:6px">Nível (QECR)</div><div class="lvls" id="plv"></div><div class="row" style="margin-top:8px;align-items:center"><button class="btn" id="pplace">Fazer o teste de nivelamento</button><span class="small" id="pplaceinfo"></span></div></div>
     <div><div style="margin-bottom:6px">Temas de que você gosta</div><div class="chips" id="ptopics"></div><div class="row" style="margin-top:8px"><input type="text" id="ptopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ptopicadd">Adicionar</button></div></div>
     <label>Meta diária (XP)<input type="number" id="pgoal" min="20" max="500" step="10"></label>
     <div><div style="margin-bottom:6px">Aparência</div><div class="seg" id="ptheme"><button data-t="auto">Automático</button><button data-t="light">Claro</button><button data-t="dark">Escuro</button></div></div>
@@ -538,7 +538,7 @@ const CATS={vocab:'Vocabulário',tense:'Tempos verbais',agree:'Concordância',ar
 const LEVELS=[['A1','Iniciante','frases do dia a dia'],['A2','Básico','rotina, passado simples'],['B1','Intermediário','trabalho, viagens, opinião'],['B2','Interm. superior','reuniões, nuances'],['C1','Avançado','argumentar com fluência'],['C2','Proficiente','precisão e estilo']];
 const TOPICS=['Arquitetura','Design de interiores','Urbanismo','Sustentabilidade','Arte e museus','Viagens','Reuniões e trabalho','Cotidiano','Séries e filmes','Comida'];
 const SOURCES={A:[['VOA Learning English','https://learningenglish.voanews.com/','notícias lidas devagar, com texto'],['BBC Learning English','https://www.bbc.co.uk/learningenglish/','séries curtas para iniciantes'],['Peppa Pig (YouTube oficial)','https://www.youtube.com/@PeppaPigOfficial','inglês britânico simples e claro']],B:[['BBC 6 Minute English','https://www.bbc.co.uk/learningenglish/english/features/6-minute-english','podcast curto com transcrição'],['Dezeen (YouTube)','https://www.youtube.com/@Dezeen','vídeos curtos de arquitetos falando dos projetos'],['TED Talks','https://www.ted.com/talks','palestras com legenda em inglês; busque "architecture"']],C:[['99% Invisible','https://99percentinvisible.org/','podcast sobre design e arquitetura'],['Abstract: The Art of Design','https://www.netflix.com/title/80057883','série; episódio de Bjarke Ingels'],['The B1M (YouTube)','https://www.youtube.com/@TheB1M','construção e engenharia, ritmo natural']]};
-const BADGES=[['first','Pedra fundamental','Primeira aula concluída'],['perfect','Sem retrabalho','Aula com 100% de acerto'],['streak3','Três dias seguidos','Estudou 3 dias em sequência'],['streak7','Uma semana de obra','Estudou 7 dias em sequência'],['floor5','Quinto andar','Chegou ao 5º andar'],['floor10','Cobertura','Chegou ao 10º andar'],['cards50','Memória de arquivo','50 cartões revisados'],['speak','Primeira fala','Gravou a primeira frase'],['writer','Caneta solta','Entregou 3 textos'],['ear','Ouvido afiado','10 trechos de escuta'],['claude','Parceria','Importou uma aula do Claude'],['levelup','Nível conquistado','Passou na prova final de um nível']];
+const BADGES=[['placed','Planta baixa','Fez o teste de nivelamento'],['first','Pedra fundamental','Primeira aula concluída'],['perfect','Sem retrabalho','Aula com 100% de acerto'],['streak3','Três dias seguidos','Estudou 3 dias em sequência'],['streak7','Uma semana de obra','Estudou 7 dias em sequência'],['floor5','Quinto andar','Chegou ao 5º andar'],['floor10','Cobertura','Chegou ao 10º andar'],['cards50','Memória de arquivo','50 cartões revisados'],['speak','Primeira fala','Gravou a primeira frase'],['writer','Caneta solta','Entregou 3 textos'],['ear','Ouvido afiado','10 trechos de escuta'],['claude','Parceria','Importou uma aula do Claude'],['levelup','Nível conquistado','Passou na prova final de um nível']];
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -550,7 +550,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"
 const catName=c=>CATS[c]||c||'Geral';
 
 const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
-const blank=()=>({v:1,theme:'auto',projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+const blank=()=>({v:1,theme:'auto',placement:null,projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -923,7 +923,7 @@ const host=$('#stage');let stage=host;
 const fresh=()=>{host.innerHTML='';stage=document.createElement('div');host.appendChild(stage)};
 function startPack(pack,opts={}){
  if(!pack)return;
- P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,examRes:[]};
+ P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,examRes:[]};
  show('play');fresh();
  const intro=pack.intro&&!opts.items?(typeof pack.intro==='string'?{rule:pack.intro}:pack.intro):null;
  if(intro&&intro.rule){
@@ -948,6 +948,7 @@ function next(){
  fresh();r(it,(ok,given,exp)=>feedback(it,ok,given,exp));
 }
 function feedback(it,ok,given,exp){
+ if(P.place){if(ok!==null)placeAnswer(it,ok,given);sfx.tap();setTimeout(()=>{if(P&&P.place)next()},ok===null?0:650);return}
  if(P.exam){if(ok!==null){P.graded++;if(ok)P.ok++;P.examRes.push({c:mapConcept(it,P.pack.level),ok})}updHead();setTimeout(()=>{if(P&&P.exam)next()},ok===null?0:800);return}
  let gain=0;
  if(ok===true){P.ok++;P.graded++;P.combo++;gain=10+Math.min(P.combo-1,5)*2;sfx.ok();buzz(30)}
@@ -963,6 +964,7 @@ function feedback(it,ok,given,exp){
  const nx=$('#nx');nx.onclick=next;nx.focus({preventScroll:true});fb.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function finish(){
+ if(P.place)return finishPlacement();
  if(P.exam)return finishExam();
  const pct=P.graded?P.ok/P.graded:1;const stars=pct>=.9?3:pct>=.7?2:pct>=.4?1:0;
  if(!P.practice){
@@ -979,6 +981,91 @@ function finish(){
  $('#home2').onclick=()=>{P=null;show('home')};
  $('#rep2').onclick=()=>{P=null;show('claude')};
 }
+
+// ---- Teste de nivelamento (adaptativo, offline) ----
+const PLACE={
+A1:[
+{t:'gap',s:'My name ___ Ana and I am an architect.',opts:['is','am','are'],a:0,c:'a1-be',cat:'agree',why:'He/she/it e nomes no singular usam is.'},
+{t:'gap',s:'She is ___ architect from Brazil.',opts:['a','an','the'],a:1,c:'a1-art',cat:'art',why:'An antes de som de vogal: an architect.'},
+{t:'gap',s:'He ___ in an office in the city centre.',opts:['work','works','working'],a:1,c:'a1-pres',cat:'tense',why:'Present simple com he/she/it ganha -s: he works.'},
+{t:'gap',s:'There ___ two windows in my bedroom.',opts:['is','are','be'],a:1,c:'a1-there',cat:'vocab',why:'There are para plural: two windows.'},
+{t:'mc',q:'Qual frase está certa?',opts:['This is my sister\'s car.','This is the car of my sister.','This is my sister car.'],a:0,c:'a1-poss',cat:'agree',why:'Posse de pessoa: \'s. My sister\'s car.'},
+{t:'gap',s:'The keys are ___ the table.',opts:['on','at','of'],a:0,c:'a1-prep',cat:'prep',why:'Em cima de uma superfície: on the table.'}],
+A2:[
+{t:'gap',s:'Last week we ___ the new museum.',opts:['visit','visited','have visited'],a:1,c:'a2-past',cat:'tense',why:'Last week é tempo terminado: past simple, visited.'},
+{t:'gap',s:'They ___ the house in 1998.',opts:['builded','built','build'],a:1,c:'a2-irr',cat:'tense',why:'Build é irregular: build, built, built.'},
+{t:'gap',s:'Look! It ___ right now.',opts:['rains','is raining','rained'],a:1,c:'a2-cont',cat:'tense',why:'Right now pede present continuous: is raining.'},
+{t:'gap',s:'This building is ___ than the old one.',opts:['more tall','taller','tallest'],a:1,c:'a2-comp',cat:'vocab',why:'Adjetivo curto: -er. Tall, taller.'},
+{t:'gap',s:'We don\'t have ___ time before the meeting.',opts:['many','much','a few'],a:1,c:'a2-count',cat:'plural',why:'Time é incontável: much time.'},
+{t:'gap',s:'The site visit is ___ Monday.',opts:['in','on','at'],a:1,c:'a2-time',cat:'prep',why:'Dias da semana usam on: on Monday.'}],
+B1:[
+{t:'gap',s:'I ___ to London three times.',opts:['went','have been','am going'],a:1,c:'b1-pp',cat:'tense',why:'Experiência sem tempo definido: present perfect.'},
+{t:'gap',s:'I ___ the drawings yesterday.',opts:['have finished','finished','finish'],a:1,c:'b1-ppps',cat:'tense',why:'Yesterday fecha o tempo: past simple.'},
+{t:'gap',s:'If it rains tomorrow, we ___ the visit.',opts:['would cancel','will cancel','cancelled'],a:1,c:'b1-cond',cat:'cond',why:'Primeira condicional: if + presente, will + verbo.'},
+{t:'gap',s:'The bridge ___ in 1937.',opts:['was built','built','has built'],a:0,c:'b1-pass',cat:'passive',why:'A ponte não construiu nada: passiva, was built.'},
+{t:'gap',s:'The client ___ wanted a bigger kitchen is here.',opts:['which','who','where'],a:1,c:'b1-rel',cat:'connect',why:'Pessoa: who.'},
+{t:'mc',q:'"Actually, the project is late." Actually quer dizer:',opts:['Atualmente','Na verdade','Felizmente'],a:1,c:'b1-false',cat:'false',why:'Falso cognato: actually = na verdade. Atualmente = currently.'}],
+B2:[
+{t:'gap',s:'We ___ on this project since March.',opts:['work','have been working','are working'],a:1,c:'b2-ppc',cat:'tense',why:'Ação que começou no passado e continua: present perfect continuous.'},
+{t:'gap',s:'When we arrived, the meeting ___.',opts:['already started','had already started','has already started'],a:1,c:'b2-pastp',cat:'tense',why:'Aconteceu antes de outra ação passada: past perfect.'},
+{t:'gap',s:'If we had checked the soil, we ___ the problem.',opts:['would avoid','would have avoided','will avoid'],a:1,c:'b2-cond3',cat:'cond',why:'Terceira condicional: if + had + particípio, would have + particípio.'},
+{t:'gap',s:'The old factory ___ into apartments at the moment.',opts:['is being converted','is converting','has converted'],a:0,c:'b2-pass',cat:'passive',why:'Passiva no presente contínuo: is being converted.'},
+{t:'gap',s:'She said that she ___ the plans the day before.',opts:['sends','had sent','has sent'],a:1,c:'b2-rep',cat:'tense',why:'Discurso indireto: o passado recua para past perfect.'},
+{t:'gap',s:'The lights are on. They ___ be in the office.',opts:['must','can\'t','should'],a:0,c:'b2-ded',cat:'modal',why:'Dedução quase certa: must be.'}],
+C1:[
+{t:'gap',s:'If I had studied engineering, I ___ a different job now.',opts:['would have','would have had','will have'],a:0,c:'c1-mix',cat:'cond',why:'Condicional mista: passado na condição, resultado no presente.'},
+{t:'gap',s:'___ the tight budget, the team delivered on time.',opts:['Although','Despite','However'],a:1,c:'c1-link',cat:'connect',why:'Despite + substantivo. Although pediria uma oração com verbo.'},
+{t:'mc',q:'Qual é a forma mais diplomática de discordar numa reunião?',opts:['That is wrong.','It might be worth reconsidering the layout.','You must change the layout.'],a:1,c:'c1-hedge',cat:'vocab',why:'Hedging: might be worth suaviza a crítica.'},
+{t:'gap',s:'___ we need is more natural light.',opts:['That','What','Which'],a:1,c:'c1-cleft',cat:'order',why:'Frase de ênfase (cleft): What we need is...'},
+{t:'gap',s:'Not only ___ late, but it was also over budget.',opts:['the project was','was the project','the project is'],a:1,c:'c1-inv',cat:'order',why:'Not only no início inverte: was the project.'},
+{t:'mc',q:'"We need to be on the same page." Significa:',opts:['Ler o mesmo documento','Estar de acordo e alinhados','Trabalhar na mesma sala'],a:1,c:'c1-idiom',cat:'vocab',why:'On the same page: alinhados, de acordo.'}],
+C2:[
+{t:'gap',s:'Seldom ___ such a bold design.',opts:['we have seen','have we seen','we saw'],a:1,c:'c2-inv',cat:'order',why:'Advérbio negativo no início pede inversão: have we seen.'},
+{t:'gap',s:'Had we known about the delay, we ___ the client earlier.',opts:['would warn','would have warned','had warned'],a:1,c:'c2-inv',cat:'cond',why:'Had we known = if we had known: would have + particípio.'},
+{t:'mc',q:'Qual verbo é o mais formal para "começar" num documento oficial?',opts:['kick off','commence','get going'],a:1,c:'c2-reg',cat:'vocab',why:'Commence é formal; kick off e get going são informais.'},
+{t:'mc',q:'Um crítico chama o prédio de "derivative". Ele está:',opts:['Elogiando a originalidade','Dizendo que copia outras obras','Falando da estrutura'],a:1,c:'c2-nuance',cat:'false',why:'Derivative: sem originalidade, derivado de outras obras.'},
+{t:'gap',s:'It is essential that the contractor ___ the site daily.',opts:['inspects','inspect','will inspect'],a:1,c:'c2-subj',cat:'tense',why:'Subjuntivo formal: it is essential that he/she inspect, sem -s.'},
+{t:'mc',q:'"We went back to the drawing board." Significa:',opts:['Voltamos a desenhar à mão','Recomeçamos do zero','Revisamos os detalhes'],a:1,c:'c2-idiom',cat:'vocab',why:'Back to the drawing board: recomeçar do zero depois de um fracasso.'}]
+};
+const PLACE_N=5,PLACE_OK=4,PLACE_START='B1';
+function placeBlock(lv){return shuffle(PLACE[lv].map(x=>Object.assign({},x,{_lv:lv}))).slice(0,PLACE_N)}
+function startPlacement(fresh){
+ const pack={id:'place',title:'Teste de nivelamento',level:'',topic:'Nivelamento',items:[]};
+ startPack(pack,{items:placeBlock(PLACE_START),practice:true,place:true});
+ P.placeRes={};P.placeLv=PLACE_START;P.placeDir=0;P.placeBefore=fresh?'':S.profile.level;
+}
+function placeAnswer(it,ok,given){const r=P.placeRes[it._lv]||(P.placeRes[it._lv]={ok:0,n:0,items:[]});r.n++;if(ok)r.ok++;r.items.push({it,ok,given})}
+function placeStep(){ // chamado quando um bloco termina; devolve true se continuou
+ const lv=P.placeLv,r=P.placeRes[lv],pass=r.ok>=PLACE_OK,i=lvIdx(lv);
+ let nx=null;
+ if(pass&&P.placeDir>=0&&LEVELS[i+1]){nx=LEVELS[i+1][0];P.placeDir=1}
+ else if(!pass&&P.placeDir<=0&&i>0){nx=LEVELS[i-1][0];P.placeDir=-1}
+ if(!nx)return false;
+ P.placeLv=nx;P.items.push(...placeBlock(nx));P.i--;next();return true;
+}
+function placeResult(){
+ const res=P.placeRes;const passed=LEVELS.map(l=>l[0]).filter(l=>res[l]&&res[l].ok>=PLACE_OK);
+ return passed.length?passed[passed.length-1]:'A1';
+}
+function finishPlacement(){
+ if(placeStep())return;
+ const res=P.placeRes,lv=placeResult();
+ // registra só o que importa para o nível dela: o próprio nível e o seguinte
+ const nx=nextLv(lv);[lv,nx].forEach(l=>{if(l&&res[l])res[l].items.forEach(x=>{const it=Object.assign({},x.it);delete it._lv;record(it,x.ok,x.given,x.it.opts[x.it.a])})});
+ const before=P.placeBefore;S.profile.level=lv;lvFilter=null;
+ S.placement={d:today(),level:lv,by:Object.fromEntries(Object.entries(res).map(([k,v])=>[k,[v.ok,v.n]]))};
+ addXP(30);grant('placed');save();renderStats();confetti();sfx.up();
+ const rows=LEVELS.map(l=>l[0]).filter(l=>res[l]).map(l=>{const v=res[l];return `<div class="wrow ${v.ok<PLACE_OK?'bad':''}"><span>${l}</span><div class="meter"><b style="width:${Math.round(v.ok/v.n*100)}%"></b></div><span>${v.ok}/${v.n}</span></div>`}).join('');
+ stage.innerHTML=`<p class="kind">Teste de nivelamento</p><h2 class="q" style="font-size:clamp(30px,5vw,46px)">Seu nível: ${esc(lv)}</h2>
+ <p style="font-size:18px">${esc(LEVELS[lvIdx(lv)][1])}: ${esc(LEVELS[lvIdx(lv)][2])}. ${before&&before!==lv?`Antes estava ${esc(before)}. `:''}A trilha agora começa no <b>${esc(lv)}</b>. Os níveis abaixo ficam como anteriores. +30 XP</p>
+ <div class="panel" style="margin-top:14px;display:grid;gap:8px">${rows}<p class="small">Cada nível teve ${PLACE_N} perguntas. Para passar num nível: ${PLACE_OK} certas. O seu nível é o mais alto em que você passou.</p></div>
+ <div class="panel" style="margin-top:14px;display:grid;gap:8px"><b>Parte 2 (opcional): escrita e fala com o Claude</b><p class="small">Este teste mede gramática e vocabulário. Para confirmar, o Claude faz algumas perguntas em conversa, avalia sua escrita e sua fala e manda as notas do coach, que você cola no passo 2 da aba Claude.</p><div class="row"><button class="btn" data-copy="place">Copiar pedido e abrir o Claude</button></div></div>
+ <div class="row" style="margin-top:20px"><button class="btn y big" id="totrail2">Ver minha trilha</button><button class="btn" id="home3">Ir para as aulas</button></div>`;
+ $('#totrail2').onclick=()=>{P=null;show('trail')};$('#home3').onclick=()=>{P=null;show('home')};
+}
+function placePrompt(){const p=S.placement;const lv=(p&&p.level)||S.profile.level||'B1';const by=p?Object.entries(p.by).map(([k,v])=>`${k} ${v[0]}/${v[1]}`).join(', '):'sem teste';
+ const lo=LEVELS[Math.max(0,lvIdx(lv)-1)][0],hi=(LEVELS[lvIdx(lv)+1]||LEVELS[lvIdx(lv)])[0];
+ return `NIVELAMENTO\nO teste de gramática e vocabulário do app indicou ${lv} (${by}).\nAgora avalie minha escrita e minha fala para confirmar: faça 6 perguntas progressivas, de ${lo} até ${hi}, uma por vez, sem corrigir durante. Peça respostas escritas em 2 a 4 frases, e pelo menos 2 que eu possa responder falando (modo de voz). No fim, diga o nível provável na escrita e na fala, com exemplos das minhas respostas, e termine com o bloco de notas do coach com "nivel" preenchido.\n\n${progressMd()}`}
 
 /* ---------- exercise renderers ---------- */
 const R={};
@@ -1157,6 +1244,7 @@ ${progressMd()}`;
  if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com um bloco json com 5 cartões novos em \"items\" ({\"t\":\"card\",\"front\":\"en\",\"back\":\"pt\",\"ex\":\"..\",\"hint\":\"..\"}) e as notas em \"coach\" ({\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\"]}).\n\n${progressMd()}`;
  if(kind==='instr')return $('#instr').textContent.trim();
  if(kind==='progress')return progressMd();
+ if(kind==='place')return placePrompt();
  return '';
 }
 function progressMd(){
@@ -1441,6 +1529,7 @@ function lvButtons(cur){return LEVELS.map(l=>`<button class="${l[0]===cur?'on':'
 function topicChips(sel){const all=[...new Set([...TOPICS,...sel])];return all.map(t=>`<button class="chip ${sel.includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
 function renderProfile(){
  syncProj();
+ $('#pplaceinfo').textContent=S.placement?`Último: ${S.placement.level}, em ${S.placement.d.split('-').reverse().join('/')}`:'';
  draft=JSON.parse(JSON.stringify(S.profile));
  $('#pname').value=draft.name;$('#pgoal').value=S.goal;$('#plv').innerHTML=lvButtons(draft.level);$('#ptopics').innerHTML=topicChips(draft.topics);
  $$('#ptheme button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.theme||'auto')));fillVoices();$('#prate').value=S.voice.rate||1;$('#prateval').textContent=Math.round((S.voice.rate||1)*100)+'%';
@@ -1448,6 +1537,7 @@ function renderProfile(){
 }
 const commit=()=>{draft.name=$('#pname').value.trim();S.profile=JSON.parse(JSON.stringify(draft));S.goal=Math.max(20,+$('#pgoal').value||60);lvFilter=null;save();renderStats()};
 $('#plv').onclick=e=>{const b=e.target.closest('button');if(b){draft.level=b.dataset.l;$('#plv').innerHTML=lvButtons(draft.level);commit()}};
+$('#pplace').onclick=()=>startPlacement();
 $('#pname').onchange=commit;$('#pgoal').onchange=commit;
 $('#ptopics').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;draft.topics=draft.topics.includes(t)?draft.topics.filter(x=>x!==t):[...draft.topics,t];$('#ptopics').innerHTML=topicChips(draft.topics);commit()};
 $('#ptopicadd').onclick=()=>{const v=$('#ptopicnew').value.trim();if(v&&!draft.topics.includes(v)){draft.topics.push(v);$('#ptopics').innerHTML=topicChips(draft.topics);commit()}$('#ptopicnew').value=''};
@@ -1469,11 +1559,12 @@ $('#ptest2').onclick=()=>say("A: How was the meeting with the client?\nB: Great!
 function onboard(){
  const o=document.createElement('div');o.className='overlay';
  const d={name:'',level:'',topics:['Arquitetura']};
- o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="obt"><h2 id="obt" style="font-size:clamp(28px,4vw,38px);font-weight:800">Vamos montar o seu estúdio</h2><label>Como você se chama?<input type="text" id="oname" autocomplete="given-name"></label><div><div style="margin-bottom:6px">Seu nível de inglês (QECR, de A1 a C2)</div><div class="lvls" id="olv">${lvButtons('')}</div><p class="small" style="margin-top:6px">Não sabe? Escolha um palpite e peça ao Claude um NIVELAMENTO depois.</p></div><div><div style="margin-bottom:6px">Temas de que você gosta (as aulas giram em torno deles)</div><div class="chips" id="otp">${topicChips(d.topics)}</div></div><div class="row"><button class="btn y big" id="ogo" disabled>Abrir o estúdio</button></div></div>`;
+ o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="obt"><h2 id="obt" style="font-size:clamp(28px,4vw,38px);font-weight:800">Vamos montar o seu estúdio</h2><label>Como você se chama?<input type="text" id="oname" autocomplete="given-name"></label><div><div style="margin-bottom:6px">Seu nível de inglês (QECR, de A1 a C2)</div><div class="lvls" id="olv">${lvButtons('')}</div><p class="small" style="margin-top:6px">Não sabe? Faça o teste de nivelamento: 15 a 25 perguntas rápidas, que sobem ou descem de nível conforme você acerta.</p><button class="btn" id="oplace" style="margin-top:8px">Não sei meu nível: fazer o teste</button></div><div><div style="margin-bottom:6px">Temas de que você gosta (as aulas giram em torno deles)</div><div class="chips" id="otp">${topicChips(d.topics)}</div></div><div class="row"><button class="btn y big" id="ogo" disabled>Abrir o estúdio</button></div></div>`;
  document.body.appendChild(o);
  o.querySelector('#olv').onclick=e=>{const b=e.target.closest('button');if(b){d.level=b.dataset.l;o.querySelector('#olv').innerHTML=lvButtons(d.level);o.querySelector('#ogo').disabled=false}};
  o.querySelector('#otp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;d.topics=d.topics.includes(t)?d.topics.filter(x=>x!==t):[...d.topics,t];o.querySelector('#otp').innerHTML=topicChips(d.topics)};
  o.querySelector('#ogo').onclick=()=>{d.name=o.querySelector('#oname').value.trim();if(!d.topics.length)d.topics=['Cotidiano'];S.profile=d;lvFilter=null;save();o.remove();renderStats();show('home');sfx.up()};
+ o.querySelector('#oplace').onclick=()=>{d.name=o.querySelector('#oname').value.trim();if(!d.topics.length)d.topics=['Cotidiano'];d.level=d.level||'B1';S.profile=d;lvFilter=null;save();o.remove();renderStats();startPlacement(true)};
  o.querySelector('#oname').focus();
 }
 // ---- Sincronizar por QR ----

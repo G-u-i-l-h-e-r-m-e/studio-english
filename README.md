@@ -11,6 +11,7 @@ Studio English é um app gamificado para aprender inglês, feito para falantes d
 2. [Como instalar](#como-instalar)
 3. [Primeiro uso](#primeiro-uso)
 4. [O ciclo de estudo com o Claude](#o-ciclo-de-estudo-com-o-claude)
+4b. [Teste de nivelamento](#teste-de-nivelamento)
 5. [Trilha de estudos e prova de nível](#trilha-de-estudos-e-prova-de-nível)
 6. [Telas e funcionalidades](#telas-e-funcionalidades)
 7. [Tipos de exercício](#tipos-de-exercício)
@@ -50,7 +51,7 @@ Instalado, o app ganha ícone, abre em tela cheia, funciona sem internet e não 
 
 ## Primeiro uso
 
-1. **Perfil inicial:** no primeiro acesso, uma janela pede o nome, o nível (A1 a C2) e os temas de interesse. Quem não sabe o nível escolhe um palpite e depois faz o NIVELAMENTO com o Claude.
+1. **Perfil inicial:** no primeiro acesso, uma janela pede o nome, o nível (A1 a C2) e os temas de interesse. Quem não sabe o nível toca em **Não sei meu nível: fazer o teste** e faz o teste de nivelamento na hora (veja abaixo).
 2. **Preparar o Claude (uma vez só):** na aba **Claude**, abra *Preparar uma vez*:
    - no claude.ai, crie um projeto chamado **Coach de Inglês**;
    - em *Instruções do projeto*, cole o texto do botão **Copiar instruções**;
@@ -89,7 +90,7 @@ Os comandos já vão prontos nos botões do app.
 | `CONVERSA` | Role-play no tema, com correções curtas. Ao dizer "fim", o Claude manda cartões de palavras novas e as notas do coach. |
 | `RELATÓRIO` | Corrige os textos, analisa os padrões de erro e devolve as notas do coach. |
 | `PROVA` | Gera a prova final do nível: 20 a 24 questões que cobrem todos os conceitos da trilha. |
-| `NIVELAMENTO` | Teste de 12 perguntas (A1 a C2) que termina com o nível sugerido. |
+| `NIVELAMENTO` | Parte 2 do teste de nivelamento: perguntas de escrita e fala em volta do nível que o teste do app indicou. Termina com as notas do coach com o nível sugerido. |
 
 ### O bloco PROGRESSO
 Todo pedido e todo relatório terminam com um bloco assim:
@@ -120,6 +121,22 @@ Vocabulário a reforçar: ...
 - O mesmo bloco pode trazer `items` com cartões, que viram uma aula *Do Claude*.
 - Um bloco com `"exam":true` é uma **prova**: vai para a aba Trilha, e não para a lista de aulas.
 - As notas ficam visíveis na aba **Pontos fracos**.
+
+---
+
+## Teste de nivelamento
+Funciona dentro do app, sem internet e sem o Claude. Aparece no primeiro acesso (**Não sei meu nível: fazer o teste**) e em **Perfil > Fazer o teste de nivelamento**, para refazer quando quiser.
+
+**Como funciona (adaptativo)**
+- O banco tem 6 perguntas por nível, do A1 ao C2, cada uma ligada a um conceito da trilha. Cada bloco sorteia 5 delas.
+- O teste começa no **B1**. Para passar num bloco: **4 de 5** certas.
+- Se passar, sobe um nível e continua subindo até errar um bloco ou passar no C2. Se não passar no B1, desce e continua descendo até passar num bloco ou chegar ao A1.
+- São de 10 a 20 perguntas (cerca de 5 minutos). Não há correção durante o teste: a resposta certa aparece em verde e o app segue sozinho.
+- **Resultado:** o nível mais alto em que ela passou (A1, se não passou em nenhum). Esse vira o nível do perfil, a trilha começa nele e os níveis abaixo aparecem como *anterior*.
+- As respostas do nível dela e do nível seguinte entram no acerto por área, nos conceitos da trilha e nos pontos fracos, para as próximas aulas já focarem nisso. As dos outros níveis não contam.
+- Ganha +30 XP e a conquista **Planta baixa**. O resultado fica salvo e aparece no Perfil (*Último: B1, em 08/12/2026*).
+
+**Parte 2, opcional, com o Claude:** a tela de resultado tem **Copiar pedido e abrir o Claude**, que manda o comando `NIVELAMENTO` com o resultado do teste. O Claude faz 6 perguntas de escrita e fala, do nível abaixo ao nível acima do resultado, e termina com as notas do coach. Colando essas notas no passo 2, o app pode sugerir outro nível. Os limites (4 de 5, 6 perguntas por nível) são um palpite inicial e podem ser ajustados.
 
 ---
 
@@ -274,6 +291,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 ### Conquistas
 | Conquista | Como ganhar |
 |---|---|
+| Planta baixa | Fazer o teste de nivelamento |
 | Pedra fundamental | Concluir a primeira aula |
 | Sem retrabalho | Aula com 100% de acerto |
 | Três dias seguidos | Sequência de 3 dias |
@@ -372,7 +390,7 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v9` para `studio-english-v10`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v10` para `studio-english-v11`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 
