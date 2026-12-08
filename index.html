@@ -261,7 +261,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   </div>
   <div class="sec">
    <h2>Aulas</h2>
-   <p>As aulas de exemplo cobrem do A1 ao C2. As aulas novas vêm do Claude, feitas para o seu nível, seus temas e seus erros (aba Claude).</p>
+   <p>O app já traz aulas prontas do A1 ao C2 (3 por nível). As aulas novas vêm do Claude, feitas para o seu nível, seus temas e seus erros (aba Claude).</p>
    <div class="chips" id="lvfilter"></div>
    <div class="grid" id="lessons"></div>
   </div>
@@ -359,14 +359,15 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    <ol style="margin:12px 0 0;padding-left:20px;display:grid;gap:10px">
     <li>No claude.ai, crie um projeto chamado <b>Coach de Inglês</b> (Projetos, no menu lateral).</li>
     <li>Em <b>Instruções do projeto</b>, cole o texto do botão abaixo. <button class="btn" data-copy="instr" style="margin-top:6px">Copiar instruções</button></li>
+    <li>Copie o endereço do projeto na barra do navegador (começa com <b>claude.ai/project/</b>) e cole aqui. Assim os botões já abrem o Claude direto no seu projeto.<div class="row" style="margin-top:6px"><input type="url" class="purl" id="setupurl" placeholder="https://claude.ai/project/..." style="flex:1"></div><p class="small purlmsg" role="status"></p></li>
     <li>Pronto. Não precisa de nenhum arquivo: o seu progresso mora neste app e vai junto, automaticamente, em tudo o que você copia para o Claude. Sempre abra conversas dentro desse projeto.</li>
    </ol>
   </details>
   <div class="steps" style="margin-top:16px">
-   <div class="step"><span class="n">1</span><b>Peça a aula</b><p class="small">Escolha o tema. O pedido já leva seu nível e seus pontos fracos.</p><div class="chips" id="topicpick"></div><div class="row"><input type="text" id="ctopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ctopicadd">Adicionar</button></div><button class="btn y" data-copy="lesson">Copiar pedido de aula</button><p class="ret"><b>Depois:</b> cole numa conversa do projeto Coach de Inglês no Claude. Ele responde com um bloco de código.</p></div>
+   <div class="step"><span class="n">1</span><b>Peça a aula</b><p class="small">Escolha o tema. O pedido já leva seu nível e seus pontos fracos.</p><div class="chips" id="topicpick"></div><div class="row"><input type="text" id="ctopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ctopicadd">Adicionar</button></div><button class="btn y" data-copy="lesson">Copiar pedido e abrir o Claude</button><p class="ret"><b>Depois:</b> o Claude abre no seu projeto. Cole numa conversa nova (Ctrl+V, ou segure e Colar no celular). Ele responde com um bloco de código.</p></div>
    <div class="step"><span class="n">2</span><b>Cole aqui o que o Claude mandar</b><p class="small">Sempre que o Claude responder com um bloco de código (aula, cartões ou notas do coach), use o botão Copiar do bloco e cole aqui. O app reconhece sozinho o que é.</p><textarea id="packin" placeholder='{"v":1,"title":"...","items":[...]}'></textarea><button class="btn y" id="importpack">Importar</button><p class="small" id="importmsg" role="status"></p></div>
    <div class="step"><span class="n">3</span><b>Faça a aula</b><p class="small">A aula importada fica em Obra, no filtro Do Claude. Jogue até o fim: erros, textos e falas entram no relatório.</p><button class="btn" id="gohome">Ir para as aulas</button></div>
-   <div class="step"><span class="n">4</span><b>Feche a sessão no Claude</b><p class="small">Copie o relatório e cole na mesma conversa do Claude.</p><button class="btn y" id="copyreport">Copiar relatório</button><div class="ret"><b>O Claude responde com:</b><br>1. As correções dos seus textos: é só ler.<br>2. No fim, um bloco de código com as notas do coach: copie e cole no passo 2. Pronto, o progresso fica atualizado aqui no app.</div><button class="btn" id="endsess">Encerrar sessão</button><p class="small" id="sessinfo"></p></div>
+   <div class="step"><span class="n">4</span><b>Feche a sessão no Claude</b><p class="small">Copie o relatório e cole numa conversa do projeto (a mesma da aula ou uma nova: o relatório leva tudo).</p><button class="btn y" id="copyreport">Copiar relatório e abrir o Claude</button><div class="ret"><b>O Claude responde com:</b><br>1. As correções dos seus textos: é só ler.<br>2. No fim, um bloco de código com as notas do coach: copie e cole no passo 2. Pronto, o progresso fica atualizado aqui no app.</div><button class="btn" id="endsess">Encerrar sessão</button><p class="small" id="sessinfo"></p></div>
   </div>
   <p class="small" style="margin-top:12px;max-width:75ch">Seu progresso (nível, pontos fracos, notas do coach, palavras difíceis) vai junto em todo pedido e relatório copiado daqui, então o Claude sempre sabe onde você está, sem arquivo nenhum.</p>
   <div class="sec">
@@ -384,6 +385,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
     <div><div style="margin-bottom:6px">Temas de que você gosta</div><div class="chips" id="ptopics"></div><div class="row" style="margin-top:8px"><input type="text" id="ptopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ptopicadd">Adicionar</button></div></div>
     <label>Meta diária (XP)<input type="number" id="pgoal" min="20" max="500" step="10"></label>
     <div><div style="margin-bottom:6px">Aparência</div><div class="seg" id="ptheme"><button data-t="auto">Automático</button><button data-t="light">Claro</button><button data-t="dark">Escuro</button></div></div>
+    <div><div style="margin-bottom:6px">Seu projeto no Claude</div><input type="url" class="purl" id="purl" placeholder="https://claude.ai/project/..." style="width:100%"><p class="small purlmsg" role="status"></p><label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="popen"> Abrir o projeto no Claude sempre que eu copiar um pedido</label></div>
     <p class="small">Tudo aqui é salvo na hora.</p>
    </div>
    <div style="display:grid;gap:16px;align-content:start">
@@ -534,7 +536,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"
 const catName=c=>CATS[c]||c||'Geral';
 
 const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
-const blank=()=>({v:1,theme:'auto',mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+const blank=()=>({v:1,theme:'auto',projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -621,6 +623,126 @@ const BUILTIN=[
 {t:'speak',text:'Seldom has a building divided critics so sharply.',tip:'Seldom: SEL-dəm. Sharply: no inglês americano o r é suave, nada do r forte do português.'},
 {t:'write',prompt:'Escreva uma crítica de 150 a 200 palavras sobre um edifício que você admira, com uma inversão, um idiom e um contraste entre exterior e interior.',min:150}]}
 ];
+
+BUILTIN.push(
+{id:'b-A1-2',title:'Around the house',level:'A1',topic:'Arquitetura',intro:{rule:'There is para uma coisa, there are para várias: there is a sofa, there are two windows. Para apontar: this/these (perto), that/those (longe). Lugar: in (dentro), on (em cima), under (embaixo), next to (ao lado), between (entre).',ex:['There is a table in the kitchen.','There are two chairs next to the window.','These plants are on the balcony.']},items:[
+{t:'card',front:'balcony',back:'varanda, sacada',ex:'The flat has a small balcony.',hint:'Lembra "balcão": um balcão para fora do prédio.'},
+{t:'gap',s:'There ___ three bedrooms in the flat.',opts:['is','are','be'],a:1,cat:'vocab',c:'a1-there',why:'Três quartos é plural, então there are. Uma coisa só: there is a bathroom.'},
+{t:'gap',s:'The lamp is ___ the table.',opts:['on','in','at'],a:0,cat:'prep',c:'a1-prep',why:'Em cima de uma superfície: on. Dentro de algo fechado: in the drawer.'},
+{t:'mc',q:'Qual é o plural de "person"?',opts:['persons','people','peoples'],a:1,cat:'plural',c:'a1-plur',why:'Person tem plural irregular: people. Outros: child → children, man → men, woman → women.'},
+{t:'fix',s:'These chair is very old.',wrong:0,right:'This',opts:['This','Those','They'],cat:'plural',c:'a1-plur',why:'Chair está no singular, então this. These só com plural: these chairs.'},
+{t:'sort',buckets:['There is','There are'],words:[['a sofa',0],['two lamps',1],['a garden',0],['many books',1],['an office',0],['three doors',1]],cat:'vocab',c:'a1-there',why:'Singular (a/an + coisa) pede there is; plural pede there are.'},
+{t:'listen',text:'Welcome to my flat. This is the living room. There is a big sofa next to the window, and there are two plants on the balcony. The kitchen is small, but it is very bright.',q:'Onde estão as plantas?',opts:['Na cozinha','Na varanda','Ao lado do sofá'],a:1,cat:'listen',why:'"There are two plants on the balcony": na varanda.'},
+{t:'speak',text:'There are two windows in my bedroom.',tip:'There: a língua toca de leve os dentes de cima (som de th), não é "dér". Windows termina com som de z.'}]},
+{id:'b-A1-3',title:'My daily routine',level:'A1',topic:'Cotidiano',intro:{rule:'Present simple para rotina. Com he/she/it o verbo ganha -s: she works, he goes, it opens. Perguntas e negativas usam do/does: Do you work? She doesn\'t work. Depois de does/doesn\'t o verbo fica sem -s.',ex:['I start work at nine.','She works in a studio.','Does he drive to work?']},items:[
+{t:'card',front:'commute',back:'trajeto casa-trabalho',ex:'My commute is thirty minutes.',hint:'Comuta: você vai e volta todo dia.'},
+{t:'gap',s:'She ___ to the office by bus.',opts:['go','goes','going'],a:1,cat:'agree',c:'a1-pres',why:'She pede -s: goes. Verbos terminados em o, s, sh, ch ganham -es: goes, watches.'},
+{t:'gap',s:'___ you have lunch at home?',opts:['Do','Does','Are'],a:0,cat:'question',c:'a1-pres',why:'Com you, pergunta no presente usa do. Does só com he, she, it.'},
+{t:'fix',s:'He don\'t work on Saturdays.',wrong:1,right:'doesn\'t',opts:['doesn\'t','isn\'t','not'],cat:'agree',c:'a1-pres',why:'He pede doesn\'t. Don\'t é para I, you, we, they.'},
+{t:'mc',q:'"This is ___ office." (o escritório de Ana)',opts:['Ana office','Ana\'s office','office Ana'],a:1,cat:'agree',c:'a1-poss',why:'Para dizer de quem é, use \'s: Ana\'s office, my sister\'s car.'},
+{t:'order',s:'I usually start work at nine',cat:'order',c:'a1-order',why:'Advérbio de frequência (usually, always, never) vem antes do verbo principal.'},
+{t:'match',pairs:[['my','meu, minha'],['your','seu, sua'],['her','dela'],['his','dele'],['our','nosso']],cat:'agree',c:'a1-poss',why:'His é dele, her é dela: em inglês o possessivo segue o dono, não a coisa.'},
+{t:'dict',text:'She works in a small studio.',cat:'listen'},
+{t:'write',prompt:'Descreva sua rotina em 4 a 6 frases: que horas acorda, como vai ao trabalho, o que faz à noite.',min:30}]},
+{id:'b-A2-2',title:'Last weekend',level:'A2',topic:'Viagens',intro:{rule:'Para contar o que aconteceu, use o past simple. Muitos verbos comuns são irregulares: go → went, have → had, see → saw, buy → bought. Em pergunta e negativa: did + verbo na base. Tempo: at (hora), on (dia), in (mês, ano).',ex:['We went to the beach on Saturday.','Did you see the new museum?','I didn\'t buy anything.']},items:[
+{t:'card',front:'go / went',back:'ir / foi',ex:'We went to Paraty last weekend.',hint:'Went não parece go: decore o par em voz alta.'},
+{t:'gap',s:'We ___ a great time in Paraty.',opts:['have','had','haved'],a:1,cat:'tense',c:'a2-irr',why:'Have é irregular: had. Outros: make → made, buy → bought.'},
+{t:'gap',s:'The museum opens ___ 10 a.m.',opts:['in','on','at'],a:2,cat:'prep',c:'a2-time',why:'Hora exata: at. Dia: on Sunday. Mês e ano: in July, in 2025.'},
+{t:'mc',q:'Qual pergunta está certa?',opts:['Where you went?','Where did you go?','Where did you went?'],a:1,cat:'question',c:'a2-neg',why:'Palavra de pergunta + did + sujeito + verbo na base: Where did you go?'},
+{t:'fix',s:'I didn\'t saw the old church.',wrong:2,right:'see',opts:['see','seen','seeing'],cat:'tense',c:'a2-neg',why:'Depois de didn\'t o verbo volta à base: didn\'t see.'},
+{t:'match',pairs:[['buy','bought'],['eat','ate'],['take','took'],['find','found'],['leave','left']],cat:'tense',c:'a2-irr',why:'Irregulares comuns em viagens.'},
+{t:'listen',text:'A: Did you have a nice weekend?\nB: Yes! We went to Paraty on Saturday. We walked around the old town and ate fish by the sea.\nA: Did you visit the church?\nB: No, it was closed.',q:'Por que não visitaram a igreja?',opts:['Choveu','Estava fechada','Não tiveram tempo'],a:1,cat:'listen',why:'"No, it was closed": estava fechada.'},
+{t:'speak',text:'We walked around the old town.',tip:'Walked: o l é mudo e o -ed soa t: "uókt". Não diga "uól-ked".'},
+{t:'write',prompt:'Conte o seu último fim de semana em 5 a 7 frases. Use pelo menos 4 verbos irregulares.',min:40}]},
+{id:'b-A2-3',title:'Plans and comparisons',level:'A2',topic:'Arquitetura',intro:{rule:'Going to para planos já decididos; will para decisões na hora e previsões. Comparativo: palavras curtas ganham -er (bigger, cheaper); longas usam more (more modern). Superlativo: the biggest, the most modern. Some em afirmativas, any em perguntas e negativas.',ex:['We are going to visit the site tomorrow.','This house is bigger than mine.','Is there any space for a garden?']},items:[
+{t:'card',front:'cheaper',back:'mais barato',ex:'Brick is cheaper than glass.',hint:'cheap + er: o -er é o "mais" das palavras curtas.'},
+{t:'gap',s:'This design is ___ than the old one.',opts:['more modern','moderner','most modern'],a:0,cat:'vocab',c:'a2-comp',why:'Modern tem duas sílabas longas: more modern. Curtas ganham -er: bigger, cheaper.'},
+{t:'gap',s:'We ___ build a new office next year. It is all planned.',opts:['will','are going to','going to'],a:1,cat:'modal',c:'a2-fut',why:'Plano já decidido: going to. Will é para decisão na hora: "I\'ll call the client now."'},
+{t:'mc',q:'"There isn\'t ___ milk in the fridge."',opts:['some','any','many'],a:1,cat:'plural',c:'a2-count',why:'Negativa e pergunta usam any. Milk é incontável, então nunca many.'},
+{t:'sort',buckets:['many','much'],words:[['windows',0],['time',1],['bricks',0],['money',1],['rooms',0],['concrete',1]],cat:'plural',c:'a2-count',why:'Many com contáveis (windows, rooms); much com incontáveis (time, money, concrete).'},
+{t:'fix',s:'It is the most big room in the house.',wrong:4,right:'biggest',opts:['biggest','bigger','more big'],cat:'vocab',c:'a2-comp',why:'Big é curta: the biggest. A consoante dobra: big → bigger → biggest.'},
+{t:'order',s:'I am going to finish the drawings tomorrow',cat:'order',c:'a2-fut',why:'Sujeito + am/is/are + going to + verbo + complemento.'},
+{t:'listen',text:'A: Which flat do you prefer?\nB: The first one is bigger, but the second one is cheaper and closer to the metro.\nA: So which one are you going to rent?\nB: I think I\'ll take the second one.',q:'Qual apartamento ela vai alugar?',opts:['O maior','O segundo, mais barato e perto do metrô','Nenhum dos dois'],a:1,cat:'listen',why:'"I\'ll take the second one": o segundo, mais barato e perto do metrô.'},
+{t:'speak',text:'The second flat is cheaper and closer to the metro.',tip:'Cheaper: o ch é "tch". Closer: o s soa como z, "clouzer".'}]},
+{id:'b-B1-2',title:'Rules on site',level:'B1',topic:'Arquitetura',intro:{rule:'Must e have to indicam obrigação (must é regra sua ou escrita; have to é regra externa). Should é conselho. Don\'t have to = não precisa; mustn\'t = é proibido. Orações relativas: who para pessoas, which para coisas, that para os dois, where para lugares.',ex:['You must wear a helmet on site.','You don\'t have to come on Saturday.','The engineer who designed it is here.']},items:[
+{t:'card',front:'helmet',back:'capacete',ex:'You must wear a helmet on site.',hint:'Hel-met: o "elmo" do operário.'},
+{t:'gap',s:'You ___ wear a helmet. It\'s the law.',opts:['must','should','don\'t have to'],a:0,cat:'modal',c:'b1-modal',why:'Obrigação forte, regra: must. Should é só conselho.'},
+{t:'mc',q:'"You don\'t have to come on Saturday" significa:',opts:['Você não pode vir','Você não precisa vir','Você deveria vir'],a:1,cat:'modal',c:'b1-modal',why:'Don\'t have to = não é necessário. Proibido é mustn\'t: you mustn\'t smoke here.'},
+{t:'gap',s:'The engineer ___ designed the bridge is Brazilian.',opts:['which','who','where'],a:1,cat:'connect',c:'b1-rel',why:'Pessoa: who (ou that). Coisa: which. Lugar: where.'},
+{t:'fix',s:'This is the site which we will build the school.',wrong:4,right:'where',opts:['where','who','what'],cat:'connect',c:'b1-rel',why:'Lugar onde algo acontece: where. Which seria "the site which we bought".'},
+{t:'gap',s:'Concrete ___ from cement, sand, water and gravel.',opts:['makes','is made','made'],a:1,cat:'passive',c:'b1-pass',why:'O concreto não faz nada, ele é feito: passiva is made.'},
+{t:'sort',buckets:['Obrigação','Conselho','Sem obrigação'],words:[['must',0],['should',1],['don\'t have to',2],['have to',0],['ought to',1],['needn\'t',2]],cat:'modal',c:'b1-modal',why:'Must e have to obrigam; should e ought to aconselham; don\'t have to e needn\'t tiram a obrigação.'},
+{t:'listen',text:'Good morning, everyone. A few rules before we start. You must wear a helmet and boots at all times. You don\'t have to wear gloves in the office area, but you should wear them near the machines. And please, you mustn\'t use your phone while operating equipment.',q:'Onde as luvas são obrigatórias?',opts:['Em todo lugar','Em nenhum lugar: perto das máquinas é só recomendado','Só no escritório'],a:1,cat:'listen',why:'"You should wear them near the machines": should é recomendação, não obrigação.'},
+{t:'speak',text:'You must wear a helmet and boots at all times.',tip:'Helmet: h aspirado, como um sopro. Boots: u longo, "buuts".'}]},
+{id:'b-B1-3',title:'Have you ever...?',level:'B1',topic:'Viagens',intro:{rule:'Present perfect (have + particípio) fala de experiências sem dizer quando: Have you ever been to Rome? Se disser quando, use past simple: I went in 2019. Condicional 1 (real): if + presente, will. Condicional 2 (hipótese): if + passado, would.',ex:['I have been to Lisbon twice.','I went there in 2019.','If I had more time, I would travel more.']},items:[
+{t:'card',front:'have been to',back:'já ter ido a (e voltado)',ex:'Have you ever been to Japan?',hint:'Been to = esteve lá e voltou. Gone to = foi e ainda está lá.'},
+{t:'gap',s:'___ you ever ___ to Barcelona?',opts:['Did / go','Have / been','Have / went'],a:1,cat:'tense',c:'b1-pp',why:'Experiência na vida, sem tempo definido: Have you ever been...?'},
+{t:'gap',s:'I ___ Barcelona in 2019.',opts:['have visited','visited','have visit'],a:1,cat:'tense',c:'b1-ppps',why:'In 2019 é tempo terminado: past simple. Sem data seria I have visited Barcelona.'},
+{t:'mc',q:'"If it rains tomorrow, we ___ the visit."',opts:['would cancel','will cancel','cancelled'],a:1,cat:'cond',c:'b1-cond',why:'Situação real e possível: if + presente, will. Hipótese distante: if it rained, we would cancel.'},
+{t:'fix',s:'If I would have more money, I would buy a house in Lisbon.',wrong:2,right:'had',opts:['had','have','will have'],cat:'cond',c:'b1-cond',why:'Na parte do if não vai would: If I had more money, I would buy...'},
+{t:'sort',buckets:['Present perfect','Past simple'],words:[['ever',0],['last summer',1],['never',0],['in 2018',1],['just',0],['yesterday',1]],cat:'tense',c:'b1-ppps',why:'Ever, never e just combinam com present perfect; datas e marcadores fechados, com past simple.'},
+{t:'listen',text:'Have you ever been to Japan? I have, twice. The first time was in 2015, for a conference in Tokyo. I loved the train stations. If I had more holidays, I would go back every year.',q:'Por que ela não volta todo ano?',opts:['Não gostou','Não tem férias suficientes','É muito caro'],a:1,cat:'listen',why:'"If I had more holidays, I would go back every year": falta de férias.'},
+{t:'speak',text:'Have you ever been to Japan?',tip:'Been soa "bin" no inglês americano. Ever: "É-ver", com v de verdade, não "éver" com b.'},
+{t:'write',prompt:'Escreva 5 frases sobre lugares em que você já esteve (present perfect) e conte quando foi a um deles (past simple). Termine com uma frase "If I had..., I would...".',min:50}]},
+{id:'b-B2-2',title:'Before the deadline',level:'B2',topic:'Reuniões e trabalho',intro:{rule:'Past perfect (had + particípio) mostra o que aconteceu antes de outro passado: When I arrived, the meeting had started. Present perfect continuous (have been + -ing) enfatiza duração até agora. No discurso indireto o tempo "recua": "I am tired" → she said she was tired.',ex:['We had finished the model before the client arrived.','We have been working on this since March.','He said the drawings were ready.']},items:[
+{t:'card',front:'to run late',back:'estar atrasado (cronograma)',ex:'The project is running late.',hint:'O projeto "corre atrás" do prazo.'},
+{t:'gap',s:'When I got to the meeting, it ___ already started.',opts:['has','had','was'],a:1,cat:'tense',c:'b2-pastp',why:'A reunião começou antes de eu chegar: past perfect, had started.'},
+{t:'gap',s:'We ___ on this proposal for three weeks.',opts:['have been working','are working','worked'],a:0,cat:'tense',c:'b2-ppc',why:'Ação que começou no passado e continua, com ênfase na duração: have been working.'},
+{t:'mc',q:'Ele disse: "The client is happy." Em discurso indireto:',opts:['He said the client is being happy.','He said the client was happy.','He said that the client has happy.'],a:1,cat:'tense',c:'b2-rep',why:'No discurso indireto o presente vira passado: is → was. Will → would, can → could.'},
+{t:'fix',s:'She told me that she will send the drawings on Monday.',wrong:5,right:'would',opts:['would','will be','had'],cat:'tense',c:'b2-rep',why:'Recuo de tempo: will vira would no discurso indireto.'},
+{t:'order',s:'By the time the client called we had sent the files',cat:'order',c:'b2-pastp',why:'By the time + passado simples, e a ação anterior no past perfect.'},
+{t:'listen',text:'Sorry I\'m late. I\'ve been trying to fix the printer all morning. By the time I got it working, the courier had already left, so the drawings didn\'t reach the client. I told him we would send a digital copy instead.',q:'O que ela prometeu ao cliente?',opts:['Entregar pessoalmente','Mandar uma cópia digital','Imprimir de novo amanhã'],a:1,cat:'listen',why:'"I told him we would send a digital copy instead".'},
+{t:'dict',text:'The courier had already left when I arrived.',cat:'listen'},
+{t:'speak',text:'We have been working on this proposal since March.',tip:'Have been em fala natural vira "we\'ve bin". Proposal: pro-PÔU-zal, tônica no meio.'}]},
+{id:'b-B2-3',title:'What went wrong?',level:'B2',topic:'Arquitetura',intro:{rule:'Modais de dedução: must (tenho certeza que sim), can\'t (certeza que não), might/may/could (talvez). No passado: must have + particípio. Terceira condicional: if + had + particípio, would have + particípio, para um passado que não aconteceu.',ex:['The pipe must have burst.','It can\'t be the roof, it\'s new.','If we had checked, we would have seen the crack.']},items:[
+{t:'card',front:'crack',back:'rachadura, fissura',ex:'There is a crack in the wall.',hint:'O som "crac" de algo quebrando.'},
+{t:'gap',s:'The wall is wet. A pipe ___ have burst.',opts:['must','can\'t','should'],a:0,cat:'modal',c:'b2-ded',why:'Dedução quase certa sobre o passado: must have + particípio.'},
+{t:'gap',s:'It ___ be the roof. We replaced it last month.',opts:['must','can\'t','might'],a:1,cat:'modal',c:'b2-ded',why:'Certeza de que não é: can\'t be.'},
+{t:'mc',q:'"If we had checked the soil, we ___ the problem."',opts:['would avoid','would have avoided','will avoid'],a:1,cat:'cond',c:'b2-cond3',why:'Passado irreal: would have + particípio.'},
+{t:'match',pairs:[['look into','investigar'],['carry out','realizar'],['set up','montar, configurar'],['put off','adiar'],['find out','descobrir']],cat:'phrasal',c:'b2-phr',why:'Phrasal verbs comuns em relatórios e reuniões de obra.'},
+{t:'fix',s:'We need to look on the cause of the leak.',wrong:4,right:'into',opts:['into','at','after'],cat:'phrasal',c:'b2-phr',why:'Investigar é look into. Look at é olhar; look after é cuidar.'},
+{t:'listen',text:'The client called this morning. There\'s water coming through the ceiling on the second floor. It can\'t be the roof, because we replaced it in June. It might be the air conditioning, or a pipe could have cracked. We need to look into it before the inspection on Friday.',q:'Por que não pode ser o telhado?',opts:['Porque não choveu','Porque foi trocado em junho','Porque fica no segundo andar'],a:1,cat:'listen',why:'"It can\'t be the roof, because we replaced it in June".'},
+{t:'speak',text:'A pipe could have cracked.',tip:'Could have vira "cudâv" na fala. Cracked: termina com som de t, "crékt".'},
+{t:'write',prompt:'Escreva um e-mail de 80 a 100 palavras para um cliente explicando um problema na obra, com duas deduções (must have, might have) e uma terceira condicional.',min:80}]},
+{id:'b-C1-2',title:'Making the case',level:'C1',topic:'Reuniões e trabalho',intro:{rule:'Para dar ênfase: cleft sentences (What we need is more time; It was the budget that killed the project). Inversão depois de expressões negativas: Not only is it cheaper, it is also faster. Nominalização deixa o texto formal: we reduced costs → a reduction in costs.',ex:['What the client wants is daylight.','Not only does it cost less, it also looks better.','The implementation of the plan took two years.']},items:[
+{t:'card',front:'compelling',back:'convincente, irresistível',ex:'She made a compelling case for timber.',hint:'Compele, obriga você a concordar.'},
+{t:'gap',s:'___ we really need is a clearer brief.',opts:['That','What','Which'],a:1,cat:'order',c:'c1-cleft',why:'Cleft com what: What we need is... Dá ênfase ao que vem depois de is.'},
+{t:'gap',s:'Not only ___ cheaper, but it is also faster to build.',opts:['it is','is it','it was'],a:1,cat:'order',c:'c1-inv',why:'Not only no início pede inversão: is it.'},
+{t:'mc',q:'Qual é a versão nominalizada de "We reduced the costs significantly"?',opts:['There was a significant reduction in costs.','Costs reduced significantly by us.','Significantly we reduced.'],a:0,cat:'vocab',c:'c1-nom',why:'Nominalizar transforma o verbo em substantivo (reduce → reduction), comum em relatórios.'},
+{t:'gap',s:'If we had chosen the other site, we ___ much closer to the metro now.',opts:['would be','would have been','will be'],a:0,cat:'cond',c:'c1-mix',why:'Condicional mista: passado (had chosen) com consequência no presente (would be now).'},
+{t:'fix',s:'It was the budget what stopped the project.',wrong:4,right:'that',opts:['that','which','who'],cat:'order',c:'c1-cleft',why:'It was X that...: a estrutura usa that, nunca what.'},
+{t:'listen',text:'What convinced the council wasn\'t the design itself. It was the community process behind it. Not only did we hold twelve public meetings, but we also changed the plan after each one. Had we skipped that stage, I doubt the project would ever have been approved.',q:'O que convenceu a prefeitura, segundo a fala?',opts:['O design do prédio','O processo com a comunidade','O preço baixo'],a:1,cat:'listen',why:'"It was the community process behind it".'},
+{t:'speak',text:'What convinced the council was the community process.',tip:'Council: CÁUN-sil. Convinced: con-VINST, o -ed soa t.'},
+{t:'write',prompt:'Escreva um parágrafo de 120 a 150 palavras defendendo uma escolha de projeto, com uma cleft sentence, uma inversão com not only e duas nominalizações.',min:120}]},
+{id:'b-C1-3',title:'Diplomatic emails',level:'C1',topic:'Reuniões e trabalho',intro:{rule:'Hedging deixa a mensagem educada e menos direta: It seems that..., We might want to..., I wonder if... Para contrastar: whereas compara duas coisas; nevertheless e however introduzem uma frase oposta; despite + substantivo.',ex:['It might be worth reconsidering the deadline.','I wonder if we could meet on Thursday.','The first option is cheaper, whereas the second is faster.']},items:[
+{t:'card',front:'to follow up',back:'dar seguimento, retomar contato',ex:'I\'m just following up on my last email.',hint:'Seguir (follow) para cima (up) do assunto.'},
+{t:'mc',q:'Qual frase é mais diplomática para discordar do cliente?',opts:['Your idea is wrong.','I see your point, but I wonder if there might be a simpler option.','No, we can\'t do that.'],a:1,cat:'vocab',c:'c1-hedge',why:'Reconhecer o outro e suavizar (I wonder if, might) mantém a conversa aberta.'},
+{t:'gap',s:'Option A is faster, ___ option B is more sustainable.',opts:['whereas','despite','therefore'],a:0,cat:'connect',c:'c1-link',why:'Whereas liga duas orações em contraste direto. Despite pede substantivo.'},
+{t:'gap',s:'___ the delays, the client was satisfied with the result.',opts:['Although','Despite','However'],a:1,cat:'connect',c:'c1-link',why:'Despite + substantivo (the delays). Although pede oração: although there were delays.'},
+{t:'match',pairs:[['on the same page','de acordo, alinhados'],['touch base','fazer contato rápido'],['a ballpark figure','um valor aproximado'],['the bottom line','o essencial, o resultado']],cat:'vocab',c:'c1-idiom',why:'Idioms comuns no inglês de escritório.'},
+{t:'fix',s:'It would be worth to reconsider the timeline.',wrong:4,right:'reconsidering',opts:['reconsidering','reconsider','reconsidered'],cat:'vocab',c:'c1-hedge',why:'Worth pede -ing: it would be worth reconsidering.'},
+{t:'order',s:'I was wondering if we could move the meeting',cat:'order',c:'c1-hedge',why:'I was wondering if + could é um dos pedidos mais educados em inglês.'},
+{t:'listen',text:'Hi Mark, I hope you\'re well. I\'m just following up on our call. I completely understand the pressure on the budget. However, I wonder if cutting the green roof might cost more in the long run, given the energy savings. Could we touch base on Thursday to look at the numbers together?',q:'O que ela propõe?',opts:['Cortar o telhado verde','Revisar os números juntos na quinta','Aumentar o orçamento'],a:1,cat:'listen',why:'"Could we touch base on Thursday to look at the numbers together?"'},
+{t:'write',prompt:'Escreva um e-mail diplomático (100 a 130 palavras) recusando um pedido de mudança do cliente e propondo uma alternativa. Use hedging, um conector de contraste e um idiom.',min:100}]},
+{id:'b-C2-2',title:'Reading between the lines',level:'C2',topic:'Arte e museus',intro:{rule:'No C2 muito do sentido está no que não é dito: understatement (not bad = muito bom), ironia e eufemismo. O subjuntivo formal aparece depois de verbos e expressões de exigência: It is essential that she be informed; We recommend that he attend.',ex:['The reviews were, shall we say, mixed.','It is vital that the client be consulted.','"Interesting choice" can be a polite criticism.']},items:[
+{t:'card',front:'understatement',back:'atenuação (dizer menos do que se pensa)',ex:'"Not bad" is a British understatement.',hint:'Under + statement: uma afirmação abaixo do real.'},
+{t:'mc',q:'Um crítico britânico escreve: "The lobby is not without its charms." Ele quer dizer:',opts:['O saguão é feio','O saguão tem algum charme, com reservas','O saguão é o melhor espaço do prédio'],a:1,cat:'vocab',c:'c2-impl',why:'Dupla negativa atenuada: elogio contido, com ressalvas implícitas.'},
+{t:'gap',s:'The board insists that the architect ___ present at every meeting.',opts:['is','be','will be'],a:1,cat:'tense',c:'c2-subj',why:'Subjuntivo formal depois de insist, recommend, demand: that he be, that she attend (sem -s).'},
+{t:'fix',s:'It is essential that the client is informed immediately.',wrong:5,right:'be',opts:['be','being','was'],cat:'tense',c:'c2-subj',why:'Registro formal: It is essential that + sujeito + verbo na base (be).'},
+{t:'sort',buckets:['Elogio contido','Crítica velada'],words:[['not bad at all',0],['an interesting choice',1],['quietly impressive',0],['ambitious, to say the least',1],['rather good',0],['bold, if a little dated',1]],cat:'vocab',c:'c2-impl',why:'No registro britânico, elogios vêm atenuados e críticas vêm disfarçadas de cortesia.'},
+{t:'match',pairs:[['commence','start'],['endeavour','try'],['ascertain','find out'],['remuneration','pay']],cat:'vocab',c:'c2-reg',why:'Pares formal e neutro: saber trocar de registro é marca do C2.'},
+{t:'listen',text:'A: So, what did you make of the new extension?\nB: Well, it\'s certainly... brave. I\'m sure the architects had their reasons for the orange cladding.\nA: You hated it.\nB: I didn\'t say that. Let\'s just say I won\'t be rushing back.',q:'O que B achou da ampliação?',opts:['Adorou e quer voltar','Não gostou, mas disse de forma educada','Não teve opinião'],a:1,cat:'listen',why:'"Brave" e "I won\'t be rushing back" são críticas veladas e educadas.'},
+{t:'speak',text:'It is essential that the client be consulted.',tip:'Essential: i-SÉN-shal. Consulted: con-SÂL-tid, com o -ed formando sílaba porque termina em t.'}]},
+{id:'b-C2-3',title:'Style and precision',level:'C2',topic:'Arquitetura',intro:{rule:'Precisão: escolher a palavra exata (scrutinise em vez de look at; mitigate em vez de reduce a risk). Coesão: retomar ideias com this, such, the former/the latter, e evitar repetição com elipse. Inversões avançadas dão ritmo: So striking was the facade that...',ex:['So bold was the proposal that the jury hesitated.','The former is cheaper; the latter, more durable.','Such was the demand that tickets sold out.']},items:[
+{t:'card',front:'to mitigate',back:'mitigar, atenuar (um risco, um impacto)',ex:'The canopy mitigates solar gain.',hint:'Mitiga: deixa o problema mais "mítigo", mais brando.'},
+{t:'gap',s:'So striking ___ the facade that passers-by stopped to look.',opts:['is','was','were'],a:1,cat:'order',c:'c2-inv',why:'So + adjetivo no início pede inversão: So striking was the facade that...'},
+{t:'mc',q:'Qual verbo é mais preciso: "The engineers ___ every joint before approval."',opts:['looked at','scrutinised','saw'],a:1,cat:'vocab',c:'c2-nuance',why:'Scrutinise = examinar minuciosamente; look at é genérico demais para um relatório técnico.'},
+{t:'gap',s:'We considered timber and steel: ___ is lighter, the latter stronger.',opts:['the first','the former','the before'],a:1,cat:'connect',c:'c2-coh',why:'The former (o primeiro) e the latter (o segundo) retomam dois itens já citados.'},
+{t:'fix',s:'Such was the demand so tickets sold out in an hour.',wrong:4,right:'that',opts:['that','as','which'],cat:'order',c:'c2-inv',why:'Such was X that...: a estrutura fecha com that.'},
+{t:'match',pairs:[['mitigate','reduce the impact of'],['exacerbate','make worse'],['bolster','strengthen'],['undermine','weaken gradually']],cat:'vocab',c:'c2-nuance',why:'Verbos precisos substituem combinações vagas e deixam o texto mais denso.'},
+{t:'listen',text:'Rarely has a competition entry been so divisive. The scheme\'s supporters praise its restraint; its critics, its apparent indifference to the street. Both camps, however, concede one point: so precise is the detailing that even the drainpipes seem deliberate.',q:'Em que os dois lados concordam?',opts:['Na relação com a rua','Na precisão do detalhamento','Na escolha do terreno'],a:1,cat:'listen',why:'"So precise is the detailing that even the drainpipes seem deliberate": os dois lados concedem esse ponto.'},
+{t:'write',prompt:'Reescreva um parágrafo seu (ou escreva um novo, 150 palavras) sobre um projeto, usando uma inversão com so/such, the former/the latter e três verbos precisos (mitigate, scrutinise, bolster...).',min:130}]}
+);
 
 const allPacks=()=>[...BUILTIN,...S.packs];
 const getPack=id=>allPacks().find(p=>p.id===id);
@@ -772,7 +894,7 @@ function renderHome(){
  if(lvFilter===null)lvFilter=S.profile.level||'all';
  $('#lvfilter').innerHTML=[['all','Todos'],...LEVELS.map(l=>[l[0],l[0]]),['mine','Do Claude']].map(([k,t])=>`<button class="chip ${lvFilter===k?'on':''}" data-k="${k}">${t}</button>`).join('');
  const ps=allPacks().filter(p=>lvFilter==='all'||(lvFilter==='mine'?!p.id.startsWith('b-'):p.level===lvFilter));
- $('#lessons').innerHTML=ps.length?ps.map(p=>{const d=S.done[p.id];const st=d?d.stars:0;return `<button class="lesson" data-id="${esc(p.id)}"><span class="lv">${esc(p.level||'')}<em>${p.id.startsWith('b-')?'exemplo':'do Claude'}</em></span><span class="bd"><strong>${esc(p.title)}</strong><span class="small">${esc(p.topic||'')} · ${p.items.length} exercícios</span><span class="stars">${[0,1,2].map(i=>`<span class="${i<st?'on':'off'}">★</span>`).join('')}</span></span></button>`}).join(''):'<div class="empty">Nenhuma aula aqui ainda. Na aba Claude, copie o pedido de aula e cole a resposta.</div>';
+ $('#lessons').innerHTML=ps.length?ps.map(p=>{const d=S.done[p.id];const st=d?d.stars:0;return `<button class="lesson" data-id="${esc(p.id)}"><span class="lv">${esc(p.level||'')}<em>${p.id.startsWith('b-')?'pronta':'do Claude'}</em></span><span class="bd"><strong>${esc(p.title)}</strong><span class="small">${esc(p.topic||'')} · ${p.items.length} exercícios</span><span class="stars">${[0,1,2].map(i=>`<span class="${i<st?'on':'off'}">★</span>`).join('')}</span></span></button>`}).join(''):'<div class="empty">Nenhuma aula aqui ainda. Na aba Claude, copie o pedido de aula e cole a resposta.</div>';
  drawTower();
 }
 $('#lvfilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lvFilter=b.dataset.k;renderHome()}});
@@ -1047,6 +1169,7 @@ function report(){
  return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (${fl?fl+'º andar':'fundação'}) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
 }
 function renderClaude(){
+ syncProj();
  const tps=S.profile.topics.length?S.profile.topics:TOPICS.slice(0,3);if(!pickTopic||!tps.includes(pickTopic))pickTopic=tps[0];
  $('#topicpick').innerHTML=tps.map(t=>`<button class="chip ${t===pickTopic?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
  $('#reportpre').textContent=report();
@@ -1058,8 +1181,20 @@ $('#ctopicadd').onclick=()=>{const v=$('#ctopicnew').value.trim();if(!v)return;i
 $('#ctopicnew').onkeydown=e=>{if(e.key==='Enter')$('#ctopicadd').click()};
 $('#gohome').onclick=()=>{lvFilter='mine';show('home')};
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg||'Copiado. Agora cole no Claude.')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?(msg||'Copiado.'):'Não consegui copiar. Selecione o texto e copie à mão.')}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(prompts(b.dataset.copy))});
-$('#copyreport').onclick=()=>copy(report(),'Relatório copiado. Cole na conversa do projeto no Claude.');
+const PROJ_RE=/^https:\/\/claude\.ai\/project\/[A-Za-z0-9-]+/;
+function normProj(v){v=(v||'').trim();if(!v)return '';if(!/^https?:\/\//.test(v))v='https://'+v;v=v.replace(/^http:/,'https:').replace('://www.claude.ai','://claude.ai');const m=v.match(PROJ_RE);return m?m[0]:null}
+function send(text,msg){
+ if(S.openClaude===false){copy(text,msg);return}
+ let ok=false;try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);ok=document.execCommand('copy');ta.remove()}catch(_){}
+ if(!ok&&navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});
+ const url=S.projectUrl||'https://claude.ai/projects';
+ const w=window.open(url,'_blank','noopener');
+ toast(S.projectUrl?'Copiado. O Claude abriu no seu projeto: comece uma conversa e cole.':'Copiado. Salve o link do seu projeto no Perfil para abrir direto nele.');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const k=b.dataset.copy;if(k==='instr'||k==='progress')copy(prompts(k));else send(prompts(k))});
+function syncProj(){$$('.purl').forEach(i=>{if(document.activeElement!==i)i.value=S.projectUrl||''});const c=$('#popen');if(c)c.checked=S.openClaude!==false;$$('.purlmsg').forEach(m=>m.textContent=S.projectUrl?'Salvo. Os botões abrem direto neste projeto.':'Ainda sem link: os botões abrem a lista de projetos do Claude.')}
+document.addEventListener('change',e=>{const i=e.target.closest('.purl');if(i){const v=normProj(i.value);if(v===null){$$('.purlmsg').forEach(m=>m.textContent='Esse link não parece de um projeto. Ele começa com claude.ai/project/');return}S.projectUrl=v;save();syncProj();if(v)toast('Link do projeto salvo.')}else if(e.target.id==='popen'){S.openClaude=e.target.checked;save()}});
+$('#copyreport').onclick=()=>send(report(),'Relatório copiado.');
 $('#endsess').onclick=()=>{const b=$('#endsess');if(b.dataset.c){S.sess=newSess();save();b.textContent='Encerrar sessão';delete b.dataset.c;renderClaude();toast('Sessão encerrada. Até a próxima!');return}b.dataset.c=1;b.textContent='Confirmar: já colei o relatório'};
 function scanObjects(t){
  const out=[];let depth=0,start=-1,inStr=false,esc2=false,open=false;
@@ -1257,7 +1392,7 @@ function renderTrail(){
  if(last)h+=`<p class="small" style="margin-top:12px">Tentativas: ${ex.tries.map(x=>`${esc(x.d)} ${Math.round(x.pct*100)}%`).join(' · ')}</p>`;
  $('#exambox').innerHTML=h;
  if($('#doexam'))$('#doexam').onclick=startExam;
- if($('#askexam'))$('#askexam').onclick=()=>copy(examPrompt(),'Pedido da prova copiado. Cole no Claude.');
+ if($('#askexam'))$('#askexam').onclick=()=>send(examPrompt());
 }
 
 /* ---------- dashboard ---------- */
@@ -1291,6 +1426,7 @@ let draft=null;
 function lvButtons(cur){return LEVELS.map(l=>`<button class="${l[0]===cur?'on':''}" data-l="${l[0]}"><b>${l[0]}</b><span>${l[1]}: ${l[2]}</span></button>`).join('')}
 function topicChips(sel){const all=[...new Set([...TOPICS,...sel])];return all.map(t=>`<button class="chip ${sel.includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
 function renderProfile(){
+ syncProj();
  draft=JSON.parse(JSON.stringify(S.profile));
  $('#pname').value=draft.name;$('#pgoal').value=S.goal;$('#plv').innerHTML=lvButtons(draft.level);$('#ptopics').innerHTML=topicChips(draft.topics);
  $$('#ptheme button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.theme||'auto')));fillVoices();$('#prate').value=S.voice.rate||1;$('#prateval').textContent=Math.round((S.voice.rate||1)*100)+'%';

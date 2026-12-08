@@ -54,6 +54,7 @@ Instalado, o app ganha ícone, abre em tela cheia, funciona sem internet e não 
 2. **Preparar o Claude (uma vez só):** na aba **Claude**, abra *Preparar uma vez*:
    - no claude.ai, crie um projeto chamado **Coach de Inglês**;
    - em *Instruções do projeto*, cole o texto do botão **Copiar instruções**;
+   - copie o endereço do projeto na barra do navegador (começa com `claude.ai/project/`) e cole no campo do passo 3 ou em **Perfil > Seu projeto no Claude**;
    - sempre abra as conversas dentro desse projeto.
 
 ---
@@ -64,10 +65,17 @@ A aba **Claude** organiza cada sessão em 4 passos:
 
 | Passo | O que fazer | O que volta |
 |---|---|---|
-| **1. Peça a aula** | Escolha o tema (ou adicione outro), toque em **Copiar pedido de aula** e cole numa conversa do projeto. | O Claude responde com um bloco de código JSON. |
+| **1. Peça a aula** | Escolha o tema (ou adicione outro), toque em **Copiar pedido e abrir o Claude**: o app copia o pedido e abre o projeto. Comece uma conversa e cole. | O Claude responde com um bloco de código JSON. |
 | **2. Cole aqui o que o Claude mandar** | Copie o bloco de código e cole no campo do app, depois toque em **Importar**. | O app reconhece sozinho se é **aula**, **cartões** ou **notas do coach**. |
 | **3. Faça a aula** | A aula aparece em *Obra*, no filtro *Do Claude*. | Erros, textos e falas vão para o relatório da sessão. |
-| **4. Feche a sessão no Claude** | Toque em **Copiar relatório** e cole na mesma conversa. | O Claude corrige os textos (é só ler) e termina com um bloco de **notas do coach**, que vai no passo 2. |
+| **4. Feche a sessão no Claude** | Toque em **Copiar relatório e abrir o Claude** e cole numa conversa do projeto (a mesma da aula ou uma nova). | O Claude corrige os textos (é só ler) e termina com um bloco de **notas do coach**, que vai no passo 2. |
+
+### Abrir direto no projeto do Claude
+- Com o link do projeto salvo, todo botão que copia um pedido (aula, escuta, conversa, aula focada, prova, relatório) também **abre o projeto Coach de Inglês numa aba nova**. Ela só precisa colar (Ctrl+V, ou segurar e Colar no celular).
+- O Claude não aceita texto pré-preenchido dentro de um projeto, por isso o app copia e abre, e o colar fica com ela.
+- O link é validado: precisa começar com `https://claude.ai/project/`. Sem link salvo, os botões abrem a lista de projetos do Claude.
+- **Copiar instruções** e o backup só copiam, sem abrir nada.
+- Em **Perfil** dá para desligar a abertura automática (*Abrir o projeto no Claude sempre que eu copiar um pedido*). Desligada, os botões voltam a só copiar.
 
 Depois disso, **Encerrar sessão** zera o relatório para a próxima vez. Pede confirmação com um segundo toque.
 
@@ -129,7 +137,7 @@ Cada nível (A1 a C2) tem uma trilha com **8 conceitos**, baseados no que o QECR
 | C2 | inversões avançadas · registro e tom · idioms e expressões · precisão de vocabulário · formas formais e subjuntivo · coesão e estilo · crítica e avaliação · implicação e ironia |
 
 ### Como o domínio é medido
-- Cada exercício conta para um conceito. As aulas do Claude trazem o campo `c` com o id do conceito. Nas aulas sem esse campo (como as de exemplo), o app associa pela área do exercício, dando preferência a um conceito ainda não dominado do mesmo nível.
+- Cada exercício conta para um conceito. As aulas do Claude trazem o campo `c` com o id do conceito. Nas aulas sem esse campo (como as 6 primeiras aulas prontas), o app associa pela área do exercício, dando preferência a um conceito ainda não dominado do mesmo nível.
 - O app guarda as últimas 10 respostas de cada conceito.
 
 | Estado | Regra |
@@ -160,7 +168,7 @@ As notas de corte (80%, 60% e 70%) e as regras de domínio são um ponto de part
 - **Continuar:** abre a próxima aula do nível dela que ainda não foi concluída.
 - **Trilha:** quantos conceitos do nível atual já estão dominados, com atalho para a trilha.
 - **Onde focar:** as 3 áreas com menor acerto.
-- **Aulas:** lista de aulas filtrável por nível (Todos, A1 a C2) e por origem (*Do Claude*). Cada cartão mostra nível, título, tema, número de exercícios e estrelas.
+- **Aulas:** 18 aulas **prontas** (3 por nível, marcadas como *pronta*) mais as aulas do Claude. Lista filtrável por nível (Todos, A1 a C2) e por origem (*Do Claude*). Cada cartão mostra nível, título, tema, número de exercícios e estrelas.
 
 ### Trilha
 - Sequência de níveis A1 a C2, com o atual em destaque e os já aprovados marcados.
@@ -203,6 +211,7 @@ O ciclo de 4 passos, o *Preparar uma vez* e a prévia do relatório da sessão.
 - Nome, nível, temas e meta diária. **Tudo é salvo na hora.** Um tema novo já aparece na aba Claude.
 - **Aparência:** Automático (segue o sistema), Claro ou Escuro.
 - **Voz do inglês:** voz principal, segunda voz para diálogos, velocidade de 70% a 120% e botões de teste. Inclui dicas de como instalar vozes mais naturais em cada sistema.
+- **Seu projeto no Claude:** o link do projeto e a opção de abrir o Claude ao copiar.
 - **Conquistas** e **Backup do progresso**.
 
 ---
@@ -312,7 +321,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 - `a` é o índice da resposta certa, começando em 0.
 - `wrong` é a posição da palavra errada na frase, contando a partir de 0.
 - `c` (opcional) é o id do conceito da trilha, como `b1-pp`. A prova usa o mesmo formato, com `"exam":true`.
-- O app já vem com **6 aulas de exemplo**, uma por nível, com temas de arquitetura, trabalho, sustentabilidade e arte.
+- O app já vem com **18 aulas prontas**, 3 por nível, com temas de arquitetura, obra, trabalho, sustentabilidade e arte. As 12 mais novas trazem o campo `c` e contam direto para os conceitos da trilha.
 
 ---
 
@@ -327,12 +336,12 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 
 | Arquivo | Função |
 |---|---|
-| `index.html` | O app inteiro: HTML, CSS, JavaScript, aulas de exemplo e as instruções do projeto do Claude. |
+| `index.html` | O app inteiro: HTML, CSS, JavaScript, aulas prontas e as instruções do projeto do Claude. |
 | `manifest.webmanifest` | Nome, cores e ícones do app instalado (PWA). |
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v7` para `studio-english-v8`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v8` para `studio-english-v9`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 
