@@ -90,6 +90,7 @@ Os comandos já vão prontos nos botões do app.
 | `CONVERSA` | Role-play no tema, com correções curtas. Ao dizer "fim", o Claude manda cartões de palavras novas e as notas do coach. |
 | `RELATÓRIO` | Corrige os textos, analisa os padrões de erro e devolve as notas do coach. |
 | `PROVA` | Gera a prova final do nível: 20 a 24 questões que cobrem todos os conceitos da trilha. |
+| `DIÁRIO` | Correção de uma página do diário: erros com o porquê, versão corrigida, versão natural, elogio e dica, e um bloco json com `diario`, exercícios feitos dos erros e notas do coach. |
 | `NIVELAMENTO` | Parte 2 do teste de nivelamento: perguntas de escrita e fala em volta do nível que o teste do app indicou. Termina com as notas do coach com o nível sugerido. |
 
 ### O bloco PROGRESSO
@@ -211,6 +212,20 @@ Mostra só a evolução dela, sem comparar com ninguém:
 - **Pedir trechos novos ao Claude:** copia o comando `ESCUTA`.
 - **Para ouvir de verdade:** fontes reais e gratuitas, escolhidas conforme a faixa de nível (A, B ou C).
 
+### Diário
+Uma página por dia, escrita em inglês.
+- **Tema do dia:** sorteado por data entre 6 temas do nível dela (arquitetura, trabalho, cidade, opinião), com a tradução em português e a dica *Tente usar:* com o próximo conceito da trilha. **Outro tema** troca a sugestão.
+- **Meta de palavras por nível:** A1 30, A2 50, B1 80, B2 120, C1 150, C2 180. O contador mostra quanto falta. Abaixo de 10 palavras, o envio fica bloqueado.
+- **Rascunho:** fica salvo enquanto ela escreve, mesmo fechando o app.
+- **Enviar ao Claude para corrigir:** salva a página, copia o pedido `DIÁRIO` (texto, tema, nível, ids de conceito, formato da resposta e o bloco PROGRESSO) e abre o projeto. Ela pode reenviar no mesmo dia, e a página é atualizada.
+- **Importar correção:** cola o bloco que o Claude mandar (também funciona no passo 2 da aba Claude). O app:
+  - guarda na página os erros (original → correção, com o porquê), a versão corrigida, a versão natural (com botão Ouvir) e a nota;
+  - soma cada erro como resposta errada na área e no conceito, e põe na lista de erros recentes;
+  - coloca os exercícios feitos dos erros dela na **fila de erros** (Pontos fracos);
+  - aplica as notas do coach.
+- **Páginas anteriores:** todas as páginas, da mais nova para a mais antiga, com o texto dela e a correção. Uma página sem correção tem o botão para copiar o pedido de novo.
+- **XP:** +20 pela página do dia (+10 se bater a meta), +10 quando a correção é importada. Reimportar a mesma correção não conta de novo. Conta para a sequência de dias.
+
 ### Fala
 - **Treinar frases:** 6 frases das aulas próximas ao nível, com modelo em áudio e gravação.
 - **Copiar pedido de conversa:** comando `CONVERSA` para usar no modo de voz do Claude.
@@ -311,6 +326,8 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 | Conquista | Como ganhar |
 |---|---|
 | Planta baixa | Fazer o teste de nivelamento |
+| Primeira página | Escrever a primeira página do diário |
+| Diário de obra | Escrever 7 páginas do diário |
 | Pedra fundamental | Concluir a primeira aula |
 | Sem retrabalho | Aula com 100% de acerto |
 | Três dias seguidos | Sequência de 3 dias |
@@ -409,7 +426,7 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v11` para `studio-english-v12`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v12` para `studio-english-v13`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 

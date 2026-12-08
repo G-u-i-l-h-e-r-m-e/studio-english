@@ -238,6 +238,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    <button data-v="review">Revisão</button>
    <button data-v="listen">Escuta</button>
    <button data-v="speak">Fala</button>
+   <button data-v="diary">Diário</button>
    <button data-v="errors">Pontos fracos</button>
    <button data-v="claude">Claude</button>
    <button data-v="profile">Perfil</button>
@@ -324,6 +325,15 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
     <p class="small" id="listencount" style="margin-top:10px"></p>
    </div>
    <div class="panel src"><h3>Para ouvir de verdade</h3><ul id="sources" style="margin:0;padding-left:18px"></ul></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-diary">
+  <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Diário</h2>
+  <p class="small" style="margin:6px 0 16px;max-width:75ch">Uma página por dia, em inglês, sobre um tema do seu nível. O Claude corrige, os erros viram pontos fracos e exercícios na fila de erros, e a página fica guardada aqui com a versão corrigida.</p>
+  <div class="two">
+   <div class="panel" id="diarytoday" style="display:grid;gap:12px;align-content:start"></div>
+   <div style="display:grid;gap:10px;align-content:start"><h3>Páginas anteriores</h3><div id="diaryhist" style="display:grid;gap:10px"></div></div>
   </div>
  </section>
 
@@ -525,6 +535,8 @@ Regras de cada tipo:
 
 ### ESCUTA: igual à AULA, mas só itens listen e dict (6 a 8), variando gêneros: notícia, podcast, cena de série, entrevista, anúncio de aeroporto. Depois do JSON, indique em uma linha uma fonte real e gratuita para ouvir mais do mesmo tema (BBC Learning English, VOA Learning English, o podcast 99% Invisible, o canal da Dezeen), dizendo o que procurar, sem inventar links.
 
+### DIÁRIO: ela mandou uma página do diário. Corrija no estilo do coach (❌ original → ✅ correção com o porquê, versão corrigida, versão natural, elogio e dica) e termine com o bloco json pedido, com "diario", "items" feitos dos erros dela e "coach". O pedido já traz o formato.
+
 ### NIVELAMENTO: teste de nível em conversa, com 12 perguntas progressivas (A1 até C2), uma por vez, sem corrigir durante. No fim, diga o nível provável e por quê, e termine com o bloco de notas do coach com "nivel" preenchido.
 
 ## Regras gerais
@@ -542,7 +554,7 @@ const CATS={vocab:'Vocabulário',tense:'Tempos verbais',agree:'Concordância',ar
 const LEVELS=[['A1','Iniciante','frases do dia a dia'],['A2','Básico','rotina, passado simples'],['B1','Intermediário','trabalho, viagens, opinião'],['B2','Interm. superior','reuniões, nuances'],['C1','Avançado','argumentar com fluência'],['C2','Proficiente','precisão e estilo']];
 const TOPICS=['Arquitetura','Design de interiores','Urbanismo','Sustentabilidade','Arte e museus','Viagens','Reuniões e trabalho','Cotidiano','Séries e filmes','Comida'];
 const SOURCES={A:[['VOA Learning English','https://learningenglish.voanews.com/','notícias lidas devagar, com texto'],['BBC Learning English','https://www.bbc.co.uk/learningenglish/','séries curtas para iniciantes'],['Peppa Pig (YouTube oficial)','https://www.youtube.com/@PeppaPigOfficial','inglês britânico simples e claro']],B:[['BBC 6 Minute English','https://www.bbc.co.uk/learningenglish/english/features/6-minute-english','podcast curto com transcrição'],['Dezeen (YouTube)','https://www.youtube.com/@Dezeen','vídeos curtos de arquitetos falando dos projetos'],['TED Talks','https://www.ted.com/talks','palestras com legenda em inglês; busque "architecture"']],C:[['99% Invisible','https://99percentinvisible.org/','podcast sobre design e arquitetura'],['Abstract: The Art of Design','https://www.netflix.com/title/80057883','série; episódio de Bjarke Ingels'],['The B1M (YouTube)','https://www.youtube.com/@TheB1M','construção e engenharia, ritmo natural']]};
-const BADGES=[['placed','Planta baixa','Fez o teste de nivelamento'],['first','Pedra fundamental','Primeira aula concluída'],['perfect','Sem retrabalho','Aula com 100% de acerto'],['streak3','Três dias seguidos','Estudou 3 dias em sequência'],['streak7','Uma semana de obra','Estudou 7 dias em sequência'],['floor5','Quinto andar','Chegou ao 5º andar'],['floor10','Cobertura','Chegou ao 10º andar'],['cards50','Memória de arquivo','50 cartões revisados'],['speak','Primeira fala','Gravou a primeira frase'],['writer','Caneta solta','Entregou 3 textos'],['ear','Ouvido afiado','10 trechos de escuta'],['claude','Parceria','Importou uma aula do Claude'],['levelup','Nível conquistado','Passou na prova final de um nível']];
+const BADGES=[['diary1','Primeira página','Escreveu a primeira página do diário'],['diary7','Diário de obra','Escreveu 7 páginas do diário'],['placed','Planta baixa','Fez o teste de nivelamento'],['first','Pedra fundamental','Primeira aula concluída'],['perfect','Sem retrabalho','Aula com 100% de acerto'],['streak3','Três dias seguidos','Estudou 3 dias em sequência'],['streak7','Uma semana de obra','Estudou 7 dias em sequência'],['floor5','Quinto andar','Chegou ao 5º andar'],['floor10','Cobertura','Chegou ao 10º andar'],['cards50','Memória de arquivo','50 cartões revisados'],['speak','Primeira fala','Gravou a primeira frase'],['writer','Caneta solta','Entregou 3 textos'],['ear','Ouvido afiado','10 trechos de escuta'],['claude','Parceria','Importou uma aula do Claude'],['levelup','Nível conquistado','Passou na prova final de um nível']];
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -554,7 +566,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"
 const catName=c=>CATS[c]||c||'Geral';
 
 const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
-const blank=()=>({v:1,theme:'auto',placement:null,miss:{},missFixed:0,projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+const blank=()=>({v:1,theme:'auto',placement:null,diary:[],diaryDraft:null,miss:{},missFixed:0,projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -846,7 +858,7 @@ function show(v){
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('#tabs').style.display=v==='play'?'none':'';
  if(v!=='play'&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);
- ({trail:renderTrail,dash:renderDash,home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
+ ({trail:renderTrail,dash:renderDash,home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,diary:renderDiary,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
  scrollTo(0,0);
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
@@ -1124,6 +1136,71 @@ function setErrTab(t){errTab=t;$$('#errtabs button').forEach(b=>b.classList.togg
 $('#errtabs').onclick=e=>{const b=e.target.closest('button');if(b)setErrTab(b.dataset.e)};
 $('#v-errors').addEventListener('click',e=>{const b=e.target.closest('[data-missgo]');if(b)startMiss(b.dataset.missgo)});
 
+// ---- Diário ----
+const DIARY_MIN={A1:30,A2:50,B1:80,B2:120,C1:150,C2:180};
+const DIARY_P={
+A1:[['Describe your home. What is there in your living room?','Descreva sua casa: o que tem na sala?'],['What is your daily routine? Write about a normal day.','Sua rotina: um dia normal, do café ao jantar.'],['Describe a building you like. Where is it? What colour is it?','Um prédio de que você gosta: onde fica, como é.'],['Introduce yourself to a new client: name, job, city, hobbies.','Apresente-se para um cliente novo.'],['What is on your desk right now?','O que tem na sua mesa agora?'],['Write about your favourite room and why you like it.','Seu cômodo preferido e por quê.']],
+A2:[['What did you do last weekend?','O que você fez no fim de semana passado?'],['Describe a trip you took. Where did you go and what did you see?','Uma viagem que você fez: aonde foi e o que viu.'],['Compare two cities you know. Which one is better to live in?','Compare duas cidades que você conhece.'],['What are your plans for next week?','Seus planos para a semana que vem.'],['Write about a project you are working on at the moment.','Um projeto em que você está trabalhando agora.'],['Describe the best meal you had this month.','A melhor refeição do mês.']],
+B1:[['Have you ever visited a building that changed the way you think? Tell the story.','Um prédio que mudou seu jeito de pensar.'],['If you could redesign your street, what would you change and why?','Se pudesse redesenhar sua rua, o que mudaria?'],['Write about a problem you had at work and how you solved it.','Um problema no trabalho e como resolveu.'],['What should young architects learn first? Give advice.','Conselhos para quem está começando.'],['Describe a place in your city that was built a long time ago.','Um lugar antigo da sua cidade (use a passiva).'],['What have you learned this week?','O que você aprendeu esta semana?']],
+B2:[['Tell me about a project that went wrong. What would you have done differently?','Um projeto que deu errado: o que faria diferente?'],['Should old buildings be converted instead of demolished? Give your opinion.','Reformar ou demolir prédios antigos? Opine.'],['Report a conversation you had with a client this week.','Conte uma conversa com um cliente (discurso indireto).'],['How has your city changed over the last ten years?','Como sua cidade mudou em dez anos.'],['Describe a deadline you were working towards and how it went.','Um prazo apertado e como foi.'],['What must have happened? Look out of the window and guess a story.','Olhe pela janela e invente o que deve ter acontecido.']],
+C1:[['Make the case for or against car-free city centres.','Argumente a favor ou contra centros sem carros.'],['Write a diplomatic email declining a client request.','Um e-mail diplomático recusando um pedido.'],['What we need in our cities is... Complete the idea and defend it.','Complete e defenda: what we need in our cities is...'],['Reflect on a trade-off you had to accept in a design.','Um trade-off que você aceitou num projeto.'],['Despite the progress, what is still missing in sustainable architecture?','O que ainda falta na arquitetura sustentável.'],['Describe a turning point in your career.','Um ponto de virada na sua carreira.']],
+C2:[['Write a short critique of a building you find overrated.','Uma crítica curta de um prédio superestimado.'],['Seldom do we stop to think about... Start with an inversion and develop a reflection.','Comece com uma inversão e desenvolva.'],['Rewrite a formal announcement for a project launch, then explain your choice of register.','Um anúncio formal e o porquê do registro.'],['What is the role of beauty in public buildings?','O papel da beleza nos prédios públicos.'],['Write a review that praises and criticises the same work with nuance.','Uma resenha com elogio e ressalva.'],['Had you chosen another profession, who would you be today?','Se tivesse escolhido outra profissão...']]};
+const dHash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+function diaryPrompt(lv,shift){const l=DIARY_P[lv]||DIARY_P.B1;const i=(dHash(today())+(shift||0))%l.length;return {en:l[i][0],pt:l[i][1],i:(dHash(today())+(shift||0))%l.length}}
+const wcount=t=>(String(t).match(/[A-Za-zÀ-ÿ'’-]+/g)||[]).length;
+function diaryToday(){return (S.diary||[]).find(e=>e.d===today())}
+function diaryFocus(){const f=(typeof trailFocus==='function'?trailFocus():[])[0];return f?`${f.n} (${f.d})`:''}
+function diaryReq(e){const lv=e.lv||S.profile.level||'B1';const ids=(TRAIL[lv]||[]).map(c=>c[0]).join(', ');
+ return `DIÁRIO\ndata: ${e.d}\nnível: ${lv}\ntema do dia: ${e.p}\n${e.focus?'tente usar: '+e.focus+'\n':''}texto dela (${e.w} palavras):\n"""\n${e.text}\n"""\n\nCorrija no estilo do coach, em português, curto e gentil:\n1. Cada erro como ❌ original → ✅ correção, com o porquê em uma linha.\n2. A versão corrigida, mudando o mínimo.\n3. Uma versão mais natural, como um nativo escreveria no nível ${lv}.\n4. Um elogio específico e uma dica para o próximo texto.\nNo fim, um único bloco de código json neste formato:\n{"diario":{"d":"${e.d}","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]},"items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros dela, cada um com cat, c e why],"coach":{"padroes":"..","focos":[".."]}}\nValores de cat: ${Object.keys(CATS).join(', ')}. Ids de conceito do nível ${lv}: ${ids}.\nFormato dos exercícios: ${FORMAT_HINT}\n\n${progressMd()}`}
+let diaryShift=S.diaryDraft&&S.diaryDraft.d===today()?(S.diaryDraft.shift||0):0;
+function renderDiary(){
+ S.diary=S.diary||[];const lv=S.profile.level||'B1';const ent=diaryToday();
+ const pr=ent?{en:ent.p,pt:ent.pt||''}:diaryPrompt(lv,diaryShift);
+ const draft=S.diaryDraft&&S.diaryDraft.d===today()?S.diaryDraft.text:(ent?ent.text:'');
+ const min=DIARY_MIN[lv]||80;const focus=ent?ent.focus:diaryFocus();
+ $('#diarytoday').innerHTML=`<p class="kind">${esc(today().split('-').reverse().join('/'))} · nível ${esc(lv)} · meta ${min} palavras</p>
+ <h3 style="font-size:clamp(20px,3vw,26px);line-height:1.25">${esc(pr.en)}</h3><p class="small">${esc(pr.pt)}${focus?` · Tente usar: <b>${esc(focus)}</b>`:''}</p>
+ ${ent?'':'<div class="row"><button class="btn" id="dnext">Outro tema</button></div>'}
+ <textarea id="dtext" placeholder="Write here, in English. Não se preocupe com erros: o Claude corrige." style="min-height:180px">${esc(draft)}</textarea>
+ <div class="row" style="justify-content:space-between;align-items:center"><span class="small" id="dcount"></span><button class="btn y" id="dsend">${ent?'Enviar de novo ao Claude':'Enviar ao Claude para corrigir'}</button></div>
+ <div class="ret"><b>Depois:</b> o Claude corrige e termina com um bloco de código. Copie o bloco e cole aqui embaixo.</div>
+ <textarea id="din" placeholder="Cole aqui o bloco de código da correção" style="min-height:70px"></textarea><div class="row"><button class="btn y" id="dimport">Importar correção</button></div><p class="small" id="dmsg" role="status"></p>`;
+ const ta=$('#dtext');const cnt=()=>{const n=wcount(ta.value);$('#dcount').innerHTML=`<b>${n}</b> ${n===1?'palavra':'palavras'}${n>=min?' · meta batida':` · faltam ${min-n} para a meta`}`;$('#dsend').disabled=n<10};cnt();
+ ta.oninput=()=>{cnt();S.diaryDraft={d:today(),text:ta.value,shift:diaryShift};save()};
+ if($('#dnext'))$('#dnext').onclick=()=>{diaryShift++;S.diaryDraft={d:today(),text:$('#dtext').value,shift:diaryShift};save();renderDiary()};
+ $('#dsend').onclick=()=>{const text=ta.value.trim();const w=wcount(text);if(w<10)return;
+  let e=diaryToday();const first=!e;
+  if(!e){e={d:today(),lv,p:pr.en,pt:pr.pt,focus:focus||'',text,w,fix:null};S.diary.unshift(e)}else{e.text=text;e.w=w;e.fix=null}
+  if(first){const xp=20+(w>=min?10:0);addXP(xp);toast(`Página do diário salva: +${xp} XP`);grant('diary1');if(S.diary.length>=7)grant('diary7')}
+  S.cnt.write=(S.cnt.write||0)+(first?1:0);S.sess.texts=S.sess.texts||[];
+  save();renderStats();send(diaryReq(e),'Copiado.');renderDiary()};
+ $('#dimport').onclick=()=>{importText($('#din'),$('#dmsg'));const m=$('#dmsg').textContent;const v=$('#din').value;renderDiary();$('#dmsg').textContent=m;$('#din').value=v};
+ renderDiaryHist();
+}
+function renderDiaryHist(){
+ const l=S.diary||[];
+ $('#diaryhist').innerHTML=l.length?l.slice(0,60).map((e,i)=>`<details class="panel" style="padding:14px 16px" ${i===0&&e.fix?'open':''}><summary style="cursor:pointer;min-height:32px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(e.d.split('-').reverse().join('/'))}</b> · ${esc(e.p)}</span><span class="small">${e.w} palavras · ${e.fix?`${(e.fix.erros||[]).length} ${(e.fix.erros||[]).length===1?'correção':'correções'}`:'aguardando correção'}</span></summary>
+ <div style="display:grid;gap:10px;margin-top:10px"><div><div class="small">Seu texto</div><p style="white-space:pre-wrap">${esc(e.text)}</p></div>
+ ${e.fix?`${(e.fix.erros||[]).length?`<div style="display:grid;gap:6px">${e.fix.erros.map(x=>`<p><span style="color:var(--err);text-decoration:line-through">${esc(x.errado)}</span> → <b>${esc(x.certo)}</b>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}</p>`).join('')}</div>`:''}
+ ${e.fix.corrigido?`<div><div class="small">Versão corrigida</div><p style="white-space:pre-wrap">${esc(e.fix.corrigido)}</p></div>`:''}
+ ${e.fix.natural?`<div><div class="small">Como um nativo escreveria</div><p style="white-space:pre-wrap">${esc(e.fix.natural)}</p><button class="btn" data-say="${esc(e.fix.natural)}" style="margin-top:6px">Ouvir</button></div>`:''}
+ ${e.fix.nota?`<p class="small why">${esc(e.fix.nota)}</p>`:''}`:`<div class="row"><button class="btn" data-dresend="${i}">Copiar pedido de correção de novo</button></div>`}</div></details>`).join(''):'<p class="small">As páginas do diário aparecem aqui, com a correção do Claude.</p>';
+}
+$('#diaryhist').addEventListener('click',e=>{const s=e.target.closest('[data-say]');if(s){say(s.dataset.say);return}const r=e.target.closest('[data-dresend]');if(r){const en=S.diary[+r.dataset.dresend];if(en)send(diaryReq(en))}});
+function applyDiary(dj,items){
+ S.diary=S.diary||[];const d=String(pick(dj,'d','data','date')||'');
+ let e=S.diary.find(x=>x.d===d)||S.diary.find(x=>!x.fix)||S.diary[0];
+ if(!e)throw new Error('não achei uma página do diário para essa correção. Escreva e envie a página primeiro.');
+ const er=[].concat(pick(dj,'erros','errors','correcoes')||[]).filter(x=>x&&typeof x==='object').map(x=>({errado:String(pick(x,'errado','original','wrong')||''),certo:String(pick(x,'certo','correcao','correct','right')||''),cat:CATS[x.cat]?x.cat:'writing',c:CONCEPT[x.c]?x.c:'',why:String(pick(x,'why','porque','explicacao')||'')})).filter(x=>x.errado||x.certo).slice(0,20);
+ const had=!!e.fix;
+ e.fix={corrigido:String(pick(dj,'corrigido','corrected','correcao')||''),natural:String(pick(dj,'natural','nativo','native')||''),nota:String(pick(dj,'nota','note','feedback')||''),erros:er,at:today()};
+ if(!had){
+  er.forEach(x=>{const st=S.stats[x.cat]||(S.stats[x.cat]={n:0,ok:0});st.n++;trackMastery({cat:x.cat,c:x.c||undefined,t:'write'},false);S.errs.unshift({d:e.d,cat:x.cat,q:'Diário: '+x.errado,given:x.errado,exp:x.certo,why:x.why})});
+  S.errs=S.errs.slice(0,60);addXP(10)}
+ let nq=0;(items||[]).filter(it=>['mc','gap','fix','order'].includes(it.t)).forEach(it=>{const k=mKey(it);if(!S.miss[k]){trackMiss(it,false,'(no diário)',it.opts&&Number.isInteger(it.a)?it.opts[it.a]:(it.right||''));nq++}});
+ return {e,er:er.length,nq,had};
+}
+
 /* ---------- exercise renderers ---------- */
 const R={};
 const head=(k,q)=>`<p class="kind">${k}</p>${q?`<h2 class="q">${esc(q)}</h2>`:''}`;
@@ -1385,7 +1462,7 @@ function parsePack(txt){
  let pack=null,skipped=0;
  if(Array.isArray(p.items)&&p.items.length){const ok=p.items.map(it=>{if(it&&it.c===undefined)delete it.c;if(it&&it.why===undefined)delete it.why;if(it&&it.cat===undefined)delete it.cat;return it}).filter(it=>it&&R[it.t]&&valid(it));skipped=p.items.length-ok.length;
   pack={exam:!!p.exam,id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:lvIdx(String(p.level||''))>=0?String(p.level):S.profile.level||'',topic:String(p.topic||''),intro:p.intro||null,items:ok};if(!ok.length)pack=null}
- return {pack,skipped,coach:p.coach&&typeof p.coach==='object'?p.coach:null};
+ return {pack,skipped,coach:p.coach&&typeof p.coach==='object'?p.coach:null,diario:p.diario||null};
 }
 function valid(it){
  const A=Array.isArray;switch(it.t){
@@ -1400,15 +1477,17 @@ function valid(it){
   case 'write':return !!it.prompt;
  }return false;
 }
-$('#importpack').onclick=()=>{const msg=$('#importmsg');try{let {pack,skipped,coach}=parsePack($('#packin').value);if(!pack&&!coach)throw new Error('nenhum exercício válido.');
+function importText(src,msg){try{let {pack,skipped,coach,diario}=parsePack(src.value);if(!pack&&!coach&&!diario)throw new Error('nenhum exercício válido.');
  const out=[];
  if(coach){const c=S.coach;['padroes','pronuncia','situacoes'].forEach(k=>{if(typeof coach[k]==='string'&&coach[k].trim())c[k]=coach[k].trim().slice(0,600)});if(Array.isArray(coach.focos)&&coach.focos.length)c.focos=coach.focos.map(String).slice(0,4);if(coach.nivel)c.nivel=String(coach.nivel).toUpperCase().slice(0,2);c.d=today();out.push('Progresso atualizado com as notas do coach.')}
+ if(diario){const r=applyDiary(diario,pack?pack.items:[]);pack=null;out.push(`Correção do diário de ${r.e.d.split('-').reverse().join('/')} guardada${r.had?'':`: ${r.er} ${r.er===1?'erro foi':'erros foram'} para os pontos fracos`}${r.nq?` e ${r.nq} ${r.nq===1?'exercício entrou':'exercícios entraram'} na fila de erros`:''}.`)}
  if(pack&&pack.exam){const lv=lvIdx(pack.level)>=0?pack.level:S.profile.level;pack.level=lv;pack.items=pack.items.filter(it=>!['card','write','speak'].includes(it.t));const ex=S.exams[lv]||(S.exams[lv]={tries:[],pack:null,passed:false});ex.pack=pack;out.push(`Prova do ${lv} pronta, com ${pack.items.length} questões. Abra a aba Trilha para fazer.`);pack=null}
  if(pack){S.packs.push(pack);out.push(`Aula "${pack.title}" importada com ${pack.items.length} exercícios${skipped?` (${skipped} ignorados por formato)`:''}.`)}
- save();badges();$('#packin').value='';msg.textContent=out.join(' ');
+ save();badges();src.value='';msg.textContent=out.join(' ');
  if(pack){msg.insertAdjacentHTML('beforeend',' <button class="btn y" id="playnew">Jogar agora</button>');$('#playnew').onclick=()=>startPack(pack)}
  const nv=S.coach.nivel;if(coach&&nv&&lvIdx(nv)>=0&&nv!==S.profile.level){msg.insertAdjacentHTML('beforeend',` <button class="btn" id="setlv">O Claude sugere o nível ${esc(nv)}: mudar</button>`);$('#setlv').onclick=()=>{S.profile.level=nv;lvFilter=null;save();renderStats();msg.textContent='Nível alterado para '+nv+'.'}}
- sfx.up()}catch(e){msg.textContent='Não deu: '+e.message;sfx.no()}};
+ sfx.up()}catch(e){msg.textContent='Não deu: '+e.message;sfx.no()}}
+$('#importpack').onclick=()=>importText($('#packin'),$('#importmsg'));
 
 /* ---------- accept other lesson shapes (when Claude invents its own JSON) ---------- */
 const pick=(o,...ks)=>{for(const k of ks)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k]};
@@ -1452,10 +1531,11 @@ function normLesson(o){
  let coach=o.coach&&typeof o.coach==='object'?o.coach:null;
  const up=pick(o,'atualizacao_progresso','progress_update','notas_coach');
  if(!coach&&up&&typeof up==='object'){const txt=v=>Array.isArray(v)?v.join('; '):typeof v==='string'?v:'';coach={padroes:txt(pick(up,'padroes','erros','pontos_fracos','observacoes')),pronuncia:txt(pick(up,'pronuncia','pronunciation')),situacoes:txt(pick(up,'situacoes','situacoes_praticadas')),focos:[].concat(pick(up,'focos','proximos_focos','next')||[]).map(String)}}
- if(!items.length&&!coach)return null;
+ const diario=pick(o,'diario','diary','journal');const dj=diario&&typeof diario==='object'&&!Array.isArray(diario)?diario:null;
+ if(!items.length&&!coach&&!dj)return null;
  const g=pick(o,'gramatica','grammar');let intro=o.intro||null;
  if(!intro&&g){const rule=typeof g==='string'?g:[pick(g,'topico','topic'),pick(g,'explicacao','explanation')].filter(Boolean).join(': ');const ex=[];const fm=g.formas||{};Object.values(fm).forEach(arr=>Array.isArray(arr)&&arr.forEach(f=>f&&f.exemplo&&ex.push(String(f.exemplo))));if(rule)intro={rule,ex:ex.slice(0,4)}}
- return {exam:!!o.exam,title:pick(o,'title','titulo','nome'),level:String(pick(o,'level','nivel')||'').toUpperCase().slice(0,2),topic:pick(o,'topic','tema'),intro,items,coach};
+ return {exam:!!o.exam,title:pick(o,'title','titulo','nome'),level:String(pick(o,'level','nivel')||'').toUpperCase().slice(0,2),topic:pick(o,'topic','tema'),intro,items,coach,diario:dj};
 }
 R.type=(it,done)=>{
  stage.innerHTML=head('Responda escrevendo',it.q)+`<div class="row"><input type="text" id="tin" autocomplete="off" spellcheck="false" style="max-width:420px"><button class="btn y" id="tok">Conferir</button></div>`;
@@ -1729,7 +1809,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 applyTheme();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 renderStats();
 const start=location.hash.slice(1);
-show(['home','trail','dash','review','listen','speak','errors','claude','profile'].includes(start)?start:'home');
+show(['home','trail','dash','review','listen','speak','diary','errors','claude','profile'].includes(start)?start:'home');
 if(!S.profile.level)onboard();
 }
 </script>
