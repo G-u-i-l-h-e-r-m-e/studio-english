@@ -320,12 +320,13 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   <div class="two">
    <div>
     <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Treino de escuta</h2>
-    <p class="small" style="margin-top:6px">Trechos no estilo de notícia, podcast e cena de série, lidos por vozes do navegador. Ouça quantas vezes quiser, também em velocidade lenta, e responda.</p>
-    <div class="row" style="margin-top:16px"><button class="btn y big" id="startlisten">Começar treino</button><button class="btn" data-copy="listen">Pedir trechos novos ao Claude</button></div>
+    <p class="small" style="margin-top:6px">Episódios curtos no estilo de notícia, podcast, entrevista e cena de série. Primeiro a ideia geral, depois os detalhes, e no fim um ditado. Ouça inteiro, devagar ou frase por frase. A transcrição aparece depois que você responde.</p>
+    <div class="row" style="margin-top:16px"><button class="btn y big" id="startdict">Ditado dos seus temas</button><button class="btn" id="startlisten">Treino rápido</button><button class="btn" data-copy="listen">Pedir episódios novos ao Claude</button></div>
     <p class="small" id="listencount" style="margin-top:10px"></p>
    </div>
    <div class="panel src"><h3>Para ouvir de verdade</h3><ul id="sources" style="margin:0;padding-left:18px"></ul></div>
   </div>
+  <div class="sec"><div class="row" style="justify-content:space-between;align-items:center"><h2>Episódios</h2><div class="seg" id="epf"><button data-f="near" class="on">Perto do meu nível</button><button data-f="all">Todos</button></div></div><div class="grid" id="eplist" style="margin-top:12px"></div></div>
  </section>
 
  <section class="view" id="v-diary">
@@ -788,12 +789,12 @@ const vScore=v=>(/natural|neural|online/i.test(v.name)?6:0)+(/premium|enhanced|a
 const loadVoices=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)&&vScore(v)>=0);VOICES.sort((a,b)=>vScore(b)-vScore(a));if($('#v-profile').classList.contains('on'))fillVoices()}catch(e){}};
 const pickVoices=()=>{const v1=VOICES.find(v=>v.name===S.voice.name)||VOICES[0];const v2=VOICES.find(v=>v.name===S.voice.name2)||VOICES.find(v=>v!==v1&&v1&&v.lang.slice(0,5)===v1.lang.slice(0,5))||VOICES.find(v=>v!==v1);return [v1,v2]};
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-function say(text,rate=1,onend){
+function say(text,rate=1,onend,vofs=0){
  if(!('speechSynthesis' in window)){toast('Este navegador não tem voz sintetizada. Tente o Chrome ou o Edge.');onend&&onend();return}
  speechSynthesis.cancel();
  const lines=String(text).split('\n').filter(Boolean);const who={};let k=0;
- lines.forEach((ln,i)=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);let txt=ln,vi=0;
-  if(m){if(!(m[1] in who))who[m[1]]=k++;vi=who[m[1]];txt=m[2]}
+ lines.forEach((ln,i)=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);let txt=ln,vi=vofs;
+  if(m){if(!(m[1] in who))who[m[1]]=k++;vi=who[m[1]]+vofs;txt=m[2]}
   const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=rate*(S.voice.rate||1);
   const [v1,v2]=pickVoices();const vv=vi%2?(v2||v1):v1;if(vv){u.voice=vv;u.lang=vv.lang}
   if(!v2&&vi%2)u.pitch=.8;
@@ -940,7 +941,7 @@ const host=$('#stage');let stage=host;
 const fresh=()=>{host.innerHTML='';stage=document.createElement('div');host.appendChild(stage)};
 function startPack(pack,opts={}){
  if(!pack)return;
- P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,miss:!!opts.miss,examRes:[]};
+ P={pack,items:expandItems(opts.items||pack.items),i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,miss:!!opts.miss,examRes:[]};
  show('play');fresh();
  const intro=pack.intro&&!opts.items?(typeof pack.intro==='string'?{rule:pack.intro}:pack.intro):null;
  if(intro&&intro.rule){
@@ -1201,6 +1202,63 @@ function applyDiary(dj,items){
  return {e,er:er.length,nq,had};
 }
 
+// ---- Escuta mais rica: episódios ----
+const GENRE={news:'Notícia',podcast:'Podcast',series:'Cena de série',interview:'Entrevista',voicemail:'Recado de voz'};
+const EPS=[
+{id:'e-A1-1',level:'A1',genre:'voicemail',title:'A message from the builder',text:'Hi Ana, this is Tom, the builder. I am at your new flat now. The kitchen is ready, but the bathroom is not. There is a problem with the window. Can you come on Friday at ten? Call me back, please. Thanks!',
+ qs:[{kind:'gist',q:'Why is Tom calling?',opts:['To give news about the flat','To sell a kitchen','To cancel the project'],a:0,why:'Ele fala do andamento da obra no apartamento.'},{kind:'detail',q:'What is ready?',opts:['The bathroom','The kitchen','The window'],a:1,why:'"The kitchen is ready, but the bathroom is not."'},{kind:'detail',q:'When does he want to meet?',opts:['Friday at ten','Thursday at two','Friday at two'],a:0,why:'"Can you come on Friday at ten?"'}],dict:[2]},
+{id:'e-A1-2',level:'A1',genre:'series',title:'The new neighbour',text:'A: Hello! Are you the new neighbour?\nB: Yes, I am. My name is Lucas. I live in flat four.\nA: Nice to meet you. I am Sarah. Do you like the building?\nB: Yes, I love it. The windows are big and the rooms are very bright.\nA: And the garden is beautiful in the morning.',
+ qs:[{kind:'gist',q:'What is the scene about?',opts:['Two neighbours meet','A job interview','Buying a flat'],a:0,why:'Lucas e Sarah se apresentam como vizinhos.'},{kind:'detail',q:'Which flat does Lucas live in?',opts:['Flat two','Flat four','Flat ten'],a:1,why:'"I live in flat four."'},{kind:'detail',q:'Why does Lucas like the building?',opts:['It is cheap','The rooms are bright','It is near the station'],a:1,why:'"The windows are big and the rooms are very bright."'}],dict:[2]},
+{id:'e-A2-1',level:'A2',genre:'news',title:'Old station becomes a library',text:'Good morning. Last week, the city opened a new public library in the old train station. The building was empty for twenty years. Architects kept the original roof and added large glass walls. On the first day, more than two thousand people visited. The library opens every day from nine to nine.',
+ qs:[{kind:'gist',q:'What is the news about?',opts:['A station that is now a library','A new train line','A fire in a library'],a:0,why:'A antiga estação virou biblioteca.'},{kind:'detail',q:'How long was the building empty?',opts:['Two years','Twelve years','Twenty years'],a:2,why:'"The building was empty for twenty years."'},{kind:'detail',q:'What did the architects keep?',opts:['The glass walls','The original roof','The old trains'],a:1,why:'"Architects kept the original roof."'}],dict:[3]},
+{id:'e-A2-2',level:'A2',genre:'podcast',title:'My first job',text:'A: Welcome back to Work Stories. Today I am talking to Marta. Marta, what was your first job?\nB: I worked in a small architecture office in Lisbon. I made coffee and printed drawings.\nA: Did you like it?\nB: Not at first. But I learned a lot, because the team was very patient with me.',
+ qs:[{kind:'gist',q:'What are they talking about?',opts:['Marta\'s first job','A trip to Lisbon','How to make coffee'],a:0,why:'O tema é o primeiro emprego da Marta.'},{kind:'detail',q:'Where was the office?',opts:['In Lisbon','In London','In Madrid'],a:0,why:'"A small architecture office in Lisbon."'},{kind:'detail',q:'Why did she learn a lot?',opts:['The work was easy','The team was patient','She studied at night'],a:1,why:'"Because the team was very patient with me."'}],dict:[3]},
+{id:'e-B1-1',level:'B1',genre:'interview',title:'Designing a school',text:'A: You have just finished a new primary school. What was the biggest challenge?\nB: The budget, definitely. We had to choose between a sports hall and a larger library.\nA: What did you decide?\nB: We built a library that can open onto the playground, so it works as a covered sports area when it rains.\nA: Have the children used it yet?\nB: Yes, since September. They love it.',
+ qs:[{kind:'gist',q:'What is the main topic?',opts:['A school design and its compromise','A sports competition','A new library law'],a:0,why:'Ela conta como resolveu o projeto da escola com pouco dinheiro.'},{kind:'detail',q:'What was the biggest challenge?',opts:['The weather','The budget','The children'],a:1,why:'"The budget, definitely."'},{kind:'detail',q:'How does the library work when it rains?',opts:['It closes','It becomes a covered sports area','It is used as a classroom'],a:1,why:'"It works as a covered sports area when it rains."'}],dict:[5]},
+{id:'e-B1-2',level:'B1',genre:'series',title:'The wrong drawings',text:'A: Why is the client so angry? What happened?\nB: Someone sent him the old drawings by mistake.\nA: Oh no. If he builds the wall from those, it will be in the wrong place.\nB: Exactly. I have already called the site manager, and they have stopped the work.\nA: Good. We should send the correct version today.',
+ qs:[{kind:'gist',q:'What is the problem?',opts:['The client got the wrong drawings','The site manager quit','The wall fell down'],a:0,why:'Mandaram os desenhos antigos por engano.'},{kind:'detail',q:'What has the speaker already done?',opts:['Sent the new drawings','Called the site manager','Visited the client'],a:1,why:'"I have already called the site manager."'},{kind:'detail',q:'What will happen if he builds from the old drawings?',opts:['The wall will be in the wrong place','The project will be cheaper','Nothing'],a:0,why:'Primeira condicional: if he builds..., it will be in the wrong place.'}],dict:[2]},
+{id:'e-B2-1',level:'B2',genre:'news',title:'Factory turned into homes',text:'A former textile factory on the east side of the city is being converted into two hundred affordable homes. The project, which has been delayed several times, is expected to be completed next spring. Residents had originally opposed the plan, fearing the loss of the historic facade. However, the architects have promised that the brick exterior will be fully restored. Critics say the rents may still be too high for local families.',
+ qs:[{kind:'gist',q:'What is the main point of the report?',opts:['An old factory is becoming affordable housing','A factory is reopening','Residents are moving out'],a:0,why:'A antiga fábrica está virando moradias.'},{kind:'detail',q:'Why did residents oppose the plan at first?',opts:['They feared losing the historic facade','They wanted a park','The rents were too low'],a:0,why:'"Fearing the loss of the historic facade."'},{kind:'detail',q:'What do critics worry about?',opts:['The delay','The rents','The brick exterior'],a:1,why:'"The rents may still be too high for local families."'}],dict:[3]},
+{id:'e-B2-2',level:'B2',genre:'podcast',title:'Working from home',text:'A: So, after three years of remote work, what have we learned?\nB: That the home office must have been designed by someone who never worked from home. Most flats have no quiet corner.\nA: So what would you change?\nB: I would add flexible walls, so a living room can become an office during the day. And better acoustics. We have been underestimating noise for decades.',
+ qs:[{kind:'gist',q:'What is the conversation mainly about?',opts:['How homes should adapt to remote work','Moving to a bigger city','Office rents'],a:0,why:'Como as casas deveriam se adaptar ao trabalho remoto.'},{kind:'detail',q:'What is the problem with most flats?',opts:['No quiet corner','Too many windows','Too expensive'],a:0,why:'"Most flats have no quiet corner."'},{kind:'detail',q:'What has been underestimated for decades?',opts:['Light','Noise','Space'],a:1,why:'"We have been underestimating noise for decades."'}],dict:[2]},
+{id:'e-C1-1',level:'C1',genre:'interview',title:'Should we stop building?',text:'A: Some architects argue that the greenest building is the one that already exists. Do you agree?\nB: Largely, yes. What we tend to forget is that most of a building\'s carbon is emitted before anyone moves in. Demolishing and rebuilding, however efficient the new building may be, often makes little sense.\nA: Isn\'t that an argument against architecture itself?\nB: Not at all. It shifts the role of the architect from author to curator. Arguably, that\'s a more interesting job.',
+ qs:[{kind:'gist',q:'What is the speaker\'s main position?',opts:['Reusing buildings is usually better than rebuilding','New buildings are always greener','Architecture should stop'],a:0,why:'Ela defende reaproveitar em vez de demolir.'},{kind:'detail',q:'When is most of a building\'s carbon emitted?',opts:['Before people move in','During its use','When it is demolished'],a:0,why:'"Before anyone moves in."'},{kind:'detail',q:'How does she describe the new role of the architect?',opts:['From author to curator','From designer to builder','From artist to engineer'],a:0,why:'"From author to curator."'}],dict:[2]},
+{id:'e-C1-2',level:'C1',genre:'series',title:'The difficult meeting',text:'A: I understand your concerns, but it might be worth looking at the figures again before we cut the courtyard.\nB: The figures are clear. Without the cut, we\'re over budget.\nA: Despite that, the courtyard is what makes the scheme work. Not only does it bring light into every flat, but it also sells them.\nB: Fine. Show me a version that keeps it and still hits the number, and I\'ll take it to the board.',
+ qs:[{kind:'gist',q:'What are they negotiating?',opts:['Whether to keep the courtyard','Who will lead the project','The meeting date'],a:0,why:'A discussão é cortar ou manter o pátio.'},{kind:'detail',q:'Why does the architect want to keep the courtyard?',opts:['It brings light and helps sales','It is cheaper','The board asked for it'],a:0,why:'"It brings light into every flat, but it also sells them."'},{kind:'detail',q:'What is the final agreement?',opts:['Cut the courtyard now','Present a version that keeps it within budget','Cancel the project'],a:1,why:'"Show me a version that keeps it and still hits the number."'}],dict:[2]},
+{id:'e-C2-1',level:'C2',genre:'podcast',title:'On understatement',text:'A: Your new museum has been called understated. Is that a compliment?\nB: I\'d like to think so. Seldom does a building need to shout. The interior is where the drama is meant to unfold, and the facade merely hints at it.\nA: Some critics found it derivative.\nB: Every building borrows. The question is whether it digests what it borrows or simply quotes it. I\'d argue we did the former.',
+ qs:[{kind:'gist',q:'What is the conversation about?',opts:['How a museum\'s restraint was received','A museum closing','The cost of a facade'],a:0,why:'Como a discrição do museu foi recebida.'},{kind:'detail',q:'Where, according to the architect, is the drama?',opts:['In the facade','In the interior','In the reviews'],a:1,why:'"The interior is where the drama is meant to unfold."'},{kind:'detail',q:'How does she answer the "derivative" criticism?',opts:['She denies borrowing anything','She says the building digests what it borrows','She agrees and apologises'],a:1,why:'"Whether it digests what it borrows or simply quotes it."'}],dict:[2]},
+{id:'e-C2-2',level:'C2',genre:'news',title:'A contested tower',text:'Had the council approved the tower a decade ago, it would now dominate the skyline. Instead, after years of litigation, a scaled-down version has finally been given the go-ahead. Opponents, who once described the scheme as a monument to vanity, have grudgingly conceded that the revised design is more sensitive to its setting. It is essential that construction begin before the permit lapses next year.',
+ qs:[{kind:'gist',q:'What is the main news?',opts:['A smaller version of the tower was approved','The tower was demolished','The council rejected the tower'],a:0,why:'Uma versão reduzida da torre foi aprovada.'},{kind:'detail',q:'How did opponents describe the original scheme?',opts:['A monument to vanity','A work of genius','A necessary evil'],a:0,why:'"A monument to vanity."'},{kind:'detail',q:'Why must construction begin soon?',opts:['Before the permit lapses','Before winter','Before the elections'],a:0,why:'"Before the permit lapses next year."'}],dict:[3]}];
+const sentSplit=text=>{const out=[];String(text).split('\n').filter(s=>s.trim()).forEach(ln=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);const who=m?m[1]:'',body=m?m[2]:ln;body.split(/(?<=[.!?])\s+(?=[A-Z"'])/).filter(Boolean).forEach(x=>out.push({who,s:x.trim()}))});const ord={};let k=0;out.forEach(o=>{if(o.who&&!(o.who in ord))ord[o.who]=k++;o.v=o.who?ord[o.who]:0});return out};
+function sayS(o,rate){say(o.s,rate,null,o.v)}
+// controles de escuta: tudo, devagar, frase a frase, parar
+const listenCtl2=()=>`<div class="listenbox"><button class="playbig" id="lp">Ouvir</button><div style="display:grid;gap:8px"><div class="row"><button class="btn" id="ls">Devagar</button><button class="btn k" id="lstop">Parar</button><span class="small" id="lc">0 vezes</span></div><div class="row small" id="lsent" style="gap:6px;align-items:center"></div></div></div>`;
+function bindListen2(text){
+ const ss=sentSplit(text);let n=0;
+ const cnt=()=>{n++;$('#lc').textContent=n+(n>1?' vezes':' vez')};
+ const go=r=>{cnt();$('#lp').classList.add('on');say(text,r,()=>{const b=$('#lp');b&&b.classList.remove('on')})};
+ $('#lp').onclick=()=>go(1);$('#ls').onclick=()=>go(.7);$('#lstop').onclick=()=>{speechSynthesis.cancel();$('#lp').classList.remove('on')};
+ if(ss.length>1)$('#lsent').innerHTML='Frase por frase: '+ss.map((o,i)=>`<button class="chip" data-si="${i}" style="min-height:36px;padding:4px 12px">${i+1}</button>`).join('');
+ $('#lsent').onclick=e=>{const b=e.target.closest('[data-si]');if(b){cnt();sayS(ss[+b.dataset.si],S.listenSlow?.75:1)}};
+ return ss;
+}
+function transcriptHTML(text){const ss=sentSplit(text);return `<div class="panel" style="display:grid;gap:6px;margin-top:14px"><b>Transcrição</b>${ss.map((o,i)=>`<p class="row" style="flex-wrap:nowrap;gap:8px;align-items:flex-start"><button class="chip" data-tsi="${i}" style="min-height:34px;padding:2px 10px" aria-label="Ouvir a frase ${i+1}">▶</button><span>${o.who?`<b>${esc(o.who)}:</b> `:''}${esc(o.s)}</span></p>`).join('')}</div>`}
+function bindTranscript(text){const ss=sentSplit(text);const t=$('#trx');if(t)t.onclick=e=>{const b=e.target.closest('[data-tsi]');if(b)sayS(ss[+b.dataset.tsi],1)}}
+// episódio vira várias questões + ditado
+function expandEp(ep){
+ const qs=(ep.qs||[]).filter(q=>Array.isArray(q.opts)&&Number.isInteger(q.a));const out=[];
+ qs.sort((a,b)=>(a.kind==='gist'?0:1)-(b.kind==='gist'?0:1)).forEach((q,i)=>out.push({t:'epq',genre:ep.genre,title:ep.title,text:ep.text,kind:q.kind==='gist'?'gist':'detail',q:q.q,opts:q.opts,a:q.a,why:q.why||'',cat:'listen',c:q.c,qn:i+1,qt:qs.length}));
+ const ss=sentSplit(ep.text);[].concat(ep.dict||[]).slice(0,2).forEach(k=>{const o=ss[k];if(o&&o.s.split(/\s+/).length>=3)out.push({t:'dict',text:o.s,cat:'listen',why:'Frase do trecho "'+(ep.title||'')+'".',_v:o.v})});
+ return out;
+}
+const expandItems=items=>items.flatMap(it=>it&&it.t==='ep'?expandEp(it):[it]);
+function allEps(){const out=EPS.map(e=>Object.assign({t:'ep'},e));allPacks().forEach(p=>(p.items||[]).forEach((it,i)=>{if(it.t==='ep')out.push(Object.assign({id:'e-'+p.id+'-'+i,level:p.level},it))}));return out}
+function startEp(id){const ep=allEps().find(e=>e.id===id);if(!ep)return;startPack({id:'ep:'+ep.id,title:ep.title,level:ep.level,topic:GENRE[ep.genre]||'Escuta',items:[ep]},{})}
+function dictSentences(){const lv=lvIdx(S.profile.level);const tps=S.profile.topics||[];const out=[];
+ allPacks().forEach(p=>{const d=lv<0?0:Math.abs(lvIdx(p.level)-lv);if(d>1)return;const fav=tps.includes(p.topic)?2:1;(p.items||[]).forEach(it=>{const s=it.t==='order'?it.s:it.t==='speak'?it.text:it.t==='ep'?null:null;if(s){const n=s.split(/\s+/).length;if(n>=4&&n<=18&&!/\n/.test(s))for(let k=0;k<fav;k++)out.push(s)}})});
+ allEps().forEach(e=>{const d=lv<0?0:Math.abs(lvIdx(e.level)-lv);if(d<=1)sentSplit(e.text).forEach(o=>{const n=o.s.split(/\s+/).length;if(n>=4&&n<=16)out.push(o.s)})});
+ return [...new Set(out)]}
+
 /* ---------- exercise renderers ---------- */
 const R={};
 const head=(k,q)=>`<p class="kind">${k}</p>${q?`<h2 class="q">${esc(q)}</h2>`:''}`;
@@ -1270,9 +1328,9 @@ R.sort=(it,done)=>{
 const listenCtl=(text)=>`<div class="listenbox"><button class="playbig" id="lp">Ouvir</button><button class="btn" id="ls">Devagar</button><span class="small" id="lc">0 vezes</span></div>`;
 function bindListen(text){let n=0;const go=r=>{n++;$('#lc').textContent=n+(n>1?' vezes':' vez');$('#lp').classList.add('on');say(text,r,()=>{const b=$('#lp');b&&b.classList.remove('on')})};$('#lp').onclick=()=>go(1);$('#ls').onclick=()=>go(.7);}
 R.listen=(it,done)=>{
- stage.innerHTML=head('Escute e responda')+listenCtl()+`<h2 class="q">${esc(it.q)}</h2><div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><details style="margin-top:14px" id="tr" hidden><summary class="small" style="cursor:pointer">Ver transcrição</summary><p style="white-space:pre-line;margin-top:8px">${esc(it.text)}</p></details>`;
- bindListen(it.text);
- stage.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;const i=+b.dataset.i;lockAll('.opt');stage.querySelectorAll('.opt')[it.a].classList.add('good');if(i!==it.a)b.classList.add('badx','shake');$('#tr').hidden=false;done(i===it.a,it.opts[i],it.opts[it.a])};
+ stage.innerHTML=head('Escute e responda')+listenCtl2()+`<h2 class="q">${esc(it.q)}</h2><div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="trx"></div><div id="tr" hidden></div>`;
+ bindListen2(it.text);
+ stage.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;const i=+b.dataset.i;lockAll('.opt');stage.querySelectorAll('.opt')[it.a].classList.add('good');if(i!==it.a)b.classList.add('badx','shake');$('#trx').innerHTML=transcriptHTML(it.text);bindTranscript(it.text);done(i===it.a,it.opts[i],it.opts[it.a])};
 };
 function wordDiff(target,got){
  const t=norm(target).split(' '),g=new Set(norm(got).split(' '));let hit=0;
@@ -1280,8 +1338,8 @@ function wordDiff(target,got){
  return {html,score:t.length?hit/t.length:0};
 }
 R.dict=(it,done)=>{
- stage.innerHTML=head('Ditado: escute e escreva o que ouviu')+listenCtl()+`<input type="text" id="din" autocomplete="off" spellcheck="false" placeholder="Escreva aqui"><div class="row" style="margin-top:14px"><button class="btn y" id="dok">Conferir</button></div><p class="sent diff" id="dres" style="margin-top:16px;font-size:20px"></p>`;
- bindListen(it.text);
+ stage.innerHTML=head('Ditado: escute e escreva o que ouviu')+listenCtl2()+`<p class="small" style="margin:-8px 0 8px">${String(it.text).split(/\s+/).length} palavras. Pontuação e maiúsculas não contam.</p><input type="text" id="din" autocomplete="off" spellcheck="false" placeholder="Escreva aqui"><div class="row" style="margin-top:14px"><button class="btn y" id="dok">Conferir</button></div><p class="sent diff" id="dres" style="margin-top:16px;font-size:20px"></p>`;
+ bindListen2(it.text);
  const go=()=>{const v=$('#din').value;if(!v.trim())return;$('#dok').disabled=true;$('#din').disabled=true;const d=wordDiff(it.text,v);$('#dres').innerHTML=d.html;done(d.score>=.9,v,it.text)};
  $('#dok').onclick=go;$('#din').onkeydown=e=>{if(e.key==='Enter')go()};
 };
@@ -1347,11 +1405,26 @@ function collect(types){
  allPacks().forEach(p=>{const d=lv<0?0:Math.abs(lvIdx(p.level)-lv);if(d<=1)p.items.forEach(it=>{if(types.includes(it.t))out.push(it)})});
  return out;
 }
+// pergunta de episódio
+R.epq=(it,done)=>{
+ stage.innerHTML=head(`${esc(GENRE[it.genre]||'Escuta')} · ${it.kind==='gist'?'ideia geral':'detalhe'}${it.qn?` · pergunta ${it.qn} de ${it.qt}`:''}`)+(it.title?`<p style="font-weight:700;margin:-6px 0 10px">${esc(it.title)}</p>`:'')+listenCtl2()+`<h2 class="q">${esc(it.q)}</h2><div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="trx"></div>`;
+ bindListen2(it.text);
+ stage.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;const i=+b.dataset.i;lockAll('.opt');stage.querySelectorAll('.opt')[it.a].classList.add('good');if(i!==it.a)b.classList.add('badx','shake');$('#trx').innerHTML=transcriptHTML(it.text);bindTranscript(it.text);done(i===it.a,it.opts[i],it.opts[it.a])};
+};
+R.ep=(it,done)=>done(null);
 function renderListen(){
- const n=collect(['listen','dict']).length;$('#listencount').textContent=n+' trechos perto do seu nível.';
+ const eps=allEps(),lv=lvIdx(S.profile.level);const near=eps.filter(e=>lv<0||Math.abs(lvIdx(e.level)-lv)<=1);
+ $('#listencount').textContent=`${near.length} episódios e ${dictSentences().length} frases de ditado perto do seu nível.`;
+ const show=(epFilter==='all'?eps:near).sort((a,b)=>lvIdx(a.level)-lvIdx(b.level));
+ $$('#epf button').forEach(b=>b.classList.toggle('on',b.dataset.f===epFilter));
+ $('#eplist').innerHTML=show.map(e=>{const d=S.done['ep:'+e.id];const st=d?d.stars:0;return `<button class="lesson" data-ep="${esc(e.id)}"><span class="lv">${esc(e.level||'')}<em>${esc(GENRE[e.genre]||'Escuta')}</em></span><span class="bd"><strong>${esc(e.title||'Episódio')}</strong><span class="small">${(e.qs||[]).length} perguntas · ditado</span><span class="stars">${[0,1,2].map(i=>`<span class="${i<st?'on':'off'}">★</span>`).join('')}</span></span></button>`}).join('')||'<div class="empty">Nenhum episódio ainda.</div>';
  const band=(S.profile.level||'B')[0];
  $('#sources').innerHTML=(SOURCES[band]||SOURCES.B).map(([t,u,d])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>: ${esc(d)}</li>`).join('')+'<li class="small">Links externos. Escolha um trecho do tema da aula, ouça sem legenda e depois com legenda em inglês.</li>';
 }
+let epFilter='near';
+$('#epf').onclick=e=>{const b=e.target.closest('button');if(b){epFilter=b.dataset.f;renderListen()}};
+$('#eplist').onclick=e=>{const b=e.target.closest('[data-ep]');if(b)startEp(b.dataset.ep)};
+$('#startdict').onclick=()=>{const ss=shuffle(dictSentences()).slice(0,6);if(!ss.length){toast('Sem frases ainda.');return}startPack({id:'x-dict',title:'Ditado dos seus temas',level:S.profile.level,topic:'Escuta',items:[]},{items:ss.map(t=>({t:'dict',text:t,cat:'listen'})),practice:true})};
 $('#startlisten').onclick=()=>{const it=shuffle(collect(['listen','dict'])).slice(0,8);if(!it.length){toast('Sem trechos ainda. Peça ao Claude.');return}startPack({id:'x-listen',title:'Treino de escuta',level:S.profile.level,topic:'Escuta',items:it},{items:it,practice:true})};
 $('#startspeak').onclick=()=>{const it=shuffle(collect(['speak'])).slice(0,6);if(!it.length){toast('Sem frases ainda. Peça uma aula ao Claude.');return}startPack({id:'x-speak',title:'Treino de fala',level:S.profile.level,topic:'Fala',items:it},{items:it,practice:true})};
 
@@ -1374,7 +1447,7 @@ function prompts(kind){
  if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON.\n${FORMAT_HINT}
 
 ${progressMd()}`;
- if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nvarie: notícia, podcast, cena de série, entrevista. Só itens listen e dict.\n${FORMAT_HINT}\n\n${progressMd()}`;
+ if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nGere 3 episódios de gêneros diferentes (news, podcast, interview, series, voicemail), com 5 a 8 frases cada, no nível ${lv}, falados como na vida real. Cada episódio é um item assim: {"t":"ep","genre":"podcast","title":"..","text":"A: ..\\nB: ..","qs":[{"kind":"gist","q":"pergunta de ideia geral em inglês","opts":["..","..",".."],"a":0,"why":"porquê em português"},{"kind":"detail","q":"..","opts":[..],"a":1,"why":".."},{"kind":"detail",...}],"dict":[índice de 1 ou 2 frases do texto para ditado]}. Diálogos com A: e B: no começo de cada fala. Pode usar o campo c com o id do conceito da trilha.\n${FORMAT_HINT}\n\n${progressMd()}`;
  if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com um bloco json com 5 cartões novos em \"items\" ({\"t\":\"card\",\"front\":\"en\",\"back\":\"pt\",\"ex\":\"..\",\"hint\":\"..\"}) e as notas em \"coach\" ({\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\"]}).\n\n${progressMd()}`;
  if(kind==='instr')return $('#instr').textContent.trim();
  if(kind==='progress')return progressMd();
@@ -1475,6 +1548,8 @@ function valid(it){
   case 'card':return !!it.front&&!!it.back;
   case 'type':return !!it.q&&Array.isArray(it.acc)&&it.acc.length>0;
   case 'write':return !!it.prompt;
+  case 'ep':return !!it.text&&A(it.qs)&&it.qs.some(q=>q&&A(q.opts)&&Number.isInteger(q.a)&&q.a>=0&&q.a<q.opts.length&&q.q);
+  case 'epq':return !!it.text&&A(it.opts)&&Number.isInteger(it.a);
  }return false;
 }
 function importText(src,msg){try{let {pack,skipped,coach,diario}=parsePack(src.value);if(!pack&&!coach&&!diario)throw new Error('nenhum exercício válido.');

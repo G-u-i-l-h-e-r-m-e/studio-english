@@ -86,7 +86,7 @@ Os comandos já vão prontos nos botões do app.
 | Comando | Para que serve |
 |---|---|
 | `AULA` | Gera uma aula de 10 a 12 exercícios no nível, no tema e nos pontos fracos dela. |
-| `ESCUTA` | Gera só exercícios de escuta e ditado (notícia, podcast, cena de série, entrevista). |
+| `ESCUTA` | Gera 3 episódios de gêneros diferentes no formato `ep` (texto, perguntas de ideia geral e de detalhe, frases para ditado). |
 | `CONVERSA` | Role-play no tema, com correções curtas. Ao dizer "fim", o Claude manda cartões de palavras novas e as notas do coach. |
 | `RELATÓRIO` | Corrige os textos, analisa os padrões de erro e devolve as notas do coach. |
 | `PROVA` | Gera a prova final do nível: 20 a 24 questões que cobrem todos os conceitos da trilha. |
@@ -208,8 +208,14 @@ Mostra só a evolução dela, sem comparar com ninguém:
 - **Criar um cartão:** inglês, português e uma associação opcional.
 
 ### Escuta
-- **Começar treino:** 8 trechos de escuta e ditado das aulas próximas ao nível dela.
-- **Pedir trechos novos ao Claude:** copia o comando `ESCUTA`.
+- **Episódios:** áudios curtos (notícia, podcast, entrevista, cena de série, recado de voz). O app traz 12, dois por nível, e os que o Claude manda entram na mesma lista. O filtro mostra *Perto do meu nível* (o nível dela, um acima e um abaixo) ou *Todos*. Cada cartão guarda as estrelas.
+  - Cada episódio tem 1 pergunta de **ideia geral** (sempre a primeira) e 2 de **detalhe**, e termina com **ditado** de 1 ou 2 frases do próprio áudio.
+  - **Player:** *Ouvir* (inteiro), *Devagar* (70%), *Parar* e **frase por frase** (botões 1, 2, 3...). Nos diálogos, cada pessoa fala com uma voz.
+  - A **transcrição** só aparece depois da resposta, frase por frase, com um ▶ para ouvir cada uma.
+  - Cada resposta conta na área *Compreensão auditiva* e, quando erra, o exercício vai para a fila de erros.
+- **Ditado dos seus temas:** 6 frases de ditado tiradas das aulas e episódios perto do nível dela, com peso dobrado para as aulas dos temas favoritos. Mostra o número de palavras. Pontuação e maiúsculas não contam, e acerta com 90% das palavras.
+- **Treino rápido:** 8 itens soltos de escuta e ditado das aulas.
+- **Pedir episódios novos ao Claude:** copia o comando `ESCUTA` já com o formato de episódio e abre o projeto.
 - **Para ouvir de verdade:** fontes reais e gratuitas, escolhidas conforme a faixa de nível (A, B ou C).
 
 ### Diário
@@ -367,6 +373,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
   {"t":"fix","s":"She have two projects.","wrong":1,"right":"has","opts":["has","haves","is"],"why":"...","cat":"agree"},
   {"t":"sort","buckets":["in","on"],"words":[["May",0],["Monday",1]],"why":"...","cat":"prep"},
   {"t":"listen","text":"A: ...\nB: ...","q":"Pergunta","opts":["a","b","c"],"a":0,"why":"...","cat":"listen"},
+  {"t":"ep","genre":"podcast","title":"...","text":"A: ...\nB: ...","qs":[{"kind":"gist","q":"...","opts":["a","b","c"],"a":0,"why":"..."},{"kind":"detail","q":"...","opts":["a","b"],"a":1}],"dict":[1]},
   {"t":"dict","text":"One sentence.","cat":"listen"},
   {"t":"speak","text":"Sentence to say.","tip":"dica de pronúncia"},
   {"t":"write","prompt":"Tarefa em português","min":40}
@@ -426,7 +433,7 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v12` para `studio-english-v13`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v13` para `studio-english-v14`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 
