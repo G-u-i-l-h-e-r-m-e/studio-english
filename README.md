@@ -11,13 +11,14 @@ Studio English é um app gamificado para aprender inglês, feito para falantes d
 2. [Como instalar](#como-instalar)
 3. [Primeiro uso](#primeiro-uso)
 4. [O ciclo de estudo com o Claude](#o-ciclo-de-estudo-com-o-claude)
-5. [Telas e funcionalidades](#telas-e-funcionalidades)
-6. [Tipos de exercício](#tipos-de-exercício)
-7. [Regras de negócio](#regras-de-negócio)
-8. [Formato das aulas (JSON)](#formato-das-aulas-json)
-9. [Dados, privacidade e backup](#dados-privacidade-e-backup)
-10. [Estrutura do repositório](#estrutura-do-repositório)
-11. [Limitações conhecidas](#limitações-conhecidas)
+5. [Trilha de estudos e prova de nível](#trilha-de-estudos-e-prova-de-nível)
+6. [Telas e funcionalidades](#telas-e-funcionalidades)
+7. [Tipos de exercício](#tipos-de-exercício)
+8. [Regras de negócio](#regras-de-negócio)
+9. [Formato das aulas (JSON)](#formato-das-aulas-json)
+10. [Dados, privacidade e backup](#dados-privacidade-e-backup)
+11. [Estrutura do repositório](#estrutura-do-repositório)
+12. [Limitações conhecidas](#limitações-conhecidas)
 
 ---
 
@@ -79,6 +80,7 @@ Os comandos já vão prontos nos botões do app.
 | `ESCUTA` | Gera só exercícios de escuta e ditado (notícia, podcast, cena de série, entrevista). |
 | `CONVERSA` | Role-play no tema, com correções curtas. Ao dizer "fim", o Claude manda cartões de palavras novas e as notas do coach. |
 | `RELATÓRIO` | Corrige os textos, analisa os padrões de erro e devolve as notas do coach. |
+| `PROVA` | Gera a prova final do nível: 20 a 24 questões que cobrem todos os conceitos da trilha. |
 | `NIVELAMENTO` | Teste de 12 perguntas (A1 a C2) que termina com o nível sugerido. |
 
 ### O bloco PROGRESSO
@@ -108,7 +110,45 @@ Vocabulário a reforçar: ...
 - Cada campo de texto **substitui** o anterior (o Claude reescreve juntando o antigo e o novo). O app guarda até 600 caracteres por campo e até 4 focos.
 - Se `nivel` vier diferente do nível do perfil, o app mostra o botão **"O Claude sugere o nível X: mudar"**. O nível só muda se ela tocar no botão.
 - O mesmo bloco pode trazer `items` com cartões, que viram uma aula *Do Claude*.
+- Um bloco com `"exam":true` é uma **prova**: vai para a aba Trilha, e não para a lista de aulas.
 - As notas ficam visíveis na aba **Pontos fracos**.
+
+---
+
+## Trilha de estudos e prova de nível
+
+Cada nível (A1 a C2) tem uma trilha com **8 conceitos**, baseados no que o QECR espera daquele nível. A lista é uma curadoria própria e pode ser ajustada.
+
+| Nível | Conceitos |
+|---|---|
+| A1 | verbo to be · artigos a/an/the · present simple · plural e this/that · there is/are · possessivos · preposições de lugar · ordem da frase |
+| A2 | past simple regular · verbos irregulares · present continuous · futuro (going to/will) · comparativos e superlativos · contáveis e incontáveis · in/on/at de tempo · perguntas e negativas no passado |
+| B1 | present perfect · present perfect x past simple · condicionais 1 e 2 · modais de obrigação e conselho · voz passiva básica · orações relativas · falsos cognatos · preposições com verbos e adjetivos |
+| B2 | present perfect continuous · past perfect · terceira condicional · passiva avançada · discurso indireto · modais de dedução · collocations de trabalho · phrasal verbs de trabalho |
+| C1 | condicionais mistas · conectores de contraste · hedging · frases de ênfase (cleft) · inversão básica · idioms profissionais · nominalização e registro formal · argumentação escrita |
+| C2 | inversões avançadas · registro e tom · idioms e expressões · precisão de vocabulário · formas formais e subjuntivo · coesão e estilo · crítica e avaliação · implicação e ironia |
+
+### Como o domínio é medido
+- Cada exercício conta para um conceito. As aulas do Claude trazem o campo `c` com o id do conceito. Nas aulas sem esse campo (como as de exemplo), o app associa pela área do exercício, dando preferência a um conceito ainda não dominado do mesmo nível.
+- O app guarda as últimas 10 respostas de cada conceito.
+
+| Estado | Regra |
+|---|---|
+| **novo** | Nenhuma resposta ainda. |
+| **praticando** | Já tem respostas, mas ainda não chegou ao domínio. |
+| **dominado** | Pelo menos 6 respostas e 80% de acerto nas últimas 8. |
+| **reforçar** | Ficou fraco na prova. Volta a "dominado" quando cumprir a regra de novo. |
+
+### O caminho até o próximo nível
+1. **Aulas da trilha:** cada pedido de aula leva os 3 próximos conceitos, na ordem: primeiro os de *reforçar*, depois os em *praticando* com menor acerto, e por fim os *novos* na ordem da trilha.
+2. **Prova liberada:** quando os 8 conceitos estão dominados, a aba Trilha libera **Copiar pedido da prova** (comando `PROVA`). Quem já domina o nível pode usar **Já domino: pedir a prova antes**.
+3. **A prova:** a resposta do Claude é colada no passo 2 da aba Claude, e a prova aparece na aba Trilha. São só exercícios corrigíveis, sem explicação entre as questões. Cada prova pode ser feita uma vez: para tentar de novo, é preciso pedir uma nova ao Claude, com questões diferentes.
+4. **Resultado:**
+   - **Aprovada** com pelo menos 80% no total **e** pelo menos 60% em cada conceito: o nível do perfil sobe, a trilha seguinte é liberada e ela ganha +100 XP e a conquista *Nível conquistado*.
+   - **Não aprovada:** os conceitos com menos de 70% na prova voltam para *reforçar* e perdem o histórico de domínio. As próximas aulas focam neles, e uma nova prova libera quando estiverem dominados de novo. Ela ganha +20 XP pelo esforço.
+5. O histórico de tentativas (data e nota) fica na aba Trilha.
+
+As notas de corte (80%, 60% e 70%) e as regras de domínio são um ponto de partida e podem ser ajustadas.
 
 ---
 
@@ -118,8 +158,23 @@ Vocabulário a reforçar: ...
 - **Prédio:** desenho de um prédio em obra que ganha um andar a cada **120 XP**. Mostra o andar atual, a porcentagem do andar em construção, quanto falta para o próximo e o "projeto" em blocos de 6 andares.
 - **Meta de hoje:** barra de XP do dia contra a meta diária.
 - **Continuar:** abre a próxima aula do nível dela que ainda não foi concluída.
+- **Trilha:** quantos conceitos do nível atual já estão dominados, com atalho para a trilha.
 - **Onde focar:** as 3 áreas com menor acerto.
 - **Aulas:** lista de aulas filtrável por nível (Todos, A1 a C2) e por origem (*Do Claude*). Cada cartão mostra nível, título, tema, número de exercícios e estrelas.
+
+### Trilha
+- Sequência de níveis A1 a C2, com o atual em destaque e os já aprovados marcados.
+- Os 8 conceitos do nível atual, cada um com estado, barra de acerto recente e porcentagem.
+- Caixa da prova final: o que falta para liberar, o pedido da prova, o botão para fazer a prova e as tentativas anteriores.
+
+### Painel
+Mostra só a evolução dela, sem comparar com ninguém:
+- **Trilha:** nível atual e conceitos dominados.
+- **Atividade nas últimas 12 semanas:** calendário de dias estudados, com cor mais forte quanto mais XP. Também mostra quantos dos últimos 28 dias tiveram estudo e a sequência atual.
+- **Acerto por semana:** as últimas 8 semanas.
+- **Áreas e tendência:** acerto de cada área, comparando os últimos 14 dias com o período anterior. Fica *subindo* com mais de 5 pontos de melhora, *pede atenção* com mais de 5 pontos de queda, *estável* no meio, e *começando* quando ainda não há dados dos dois períodos.
+- **Vocabulário:** cartões aprendendo (caixas 1 e 2), revisando (3 e 4) e dominados (5).
+- **Conquistas recentes:** as 4 últimas, com data.
 
 ### Revisão (cartões)
 - Repetição espaçada em 5 caixas, com um gráfico de prateleiras mostrando quantos cartões há em cada caixa e quantos vencem hoje.
@@ -182,6 +237,7 @@ Depois de cada resposta aparece a explicação: a regra, **por que** é assim e 
 | Exercício sem correção (cartão, escrita, fala autoavaliada como boa) | 8 |
 | Concluir uma aula | 15 |
 | Revisão de cartão: Errei / Difícil ou Fácil | 1 / 4 |
+| Prova final: aprovada / não aprovada | 100 / 20 |
 
 - **Andar:** a cada 120 XP. Ao subir de andar, toca uma comemoração.
 - **Meta diária:** padrão de 60 XP, ajustável no Perfil (mínimo 20).
@@ -219,6 +275,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 | Caneta solta | Entregar 3 textos |
 | Ouvido afiado | 10 exercícios de escuta |
 | Parceria | Importar uma aula do Claude |
+| Nível conquistado | Passar na prova final de um nível |
 
 ### Importação do que o Claude manda
 - O app procura blocos de código na resposta colada e usa o primeiro que tiver `items` ou `coach`.
@@ -254,6 +311,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 
 - `a` é o índice da resposta certa, começando em 0.
 - `wrong` é a posição da palavra errada na frase, contando a partir de 0.
+- `c` (opcional) é o id do conceito da trilha, como `b1-pp`. A prova usa o mesmo formato, com `"exam":true`.
 - O app já vem com **6 aulas de exemplo**, uma por nível, com temas de arquitetura, trabalho, sustentabilidade e arte.
 
 ---
@@ -274,7 +332,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v5` para `studio-english-v6`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v6` para `studio-english-v7`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 

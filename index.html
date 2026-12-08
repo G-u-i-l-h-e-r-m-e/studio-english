@@ -193,6 +193,35 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}.tower{min-height:330px}.lvls{grid-template-columns:repeat(2,minmax(0,1fr))}.wrow{grid-template-columns:minmax(7em,9em) minmax(0,1fr) 3em}}
 @media(max-width:420px){.stats .pill:nth-child(n+3){display:none}.shelves{height:130px}}
+.lvchain{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.lvstep{border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;background:var(--surf)}
+.lvstep b{display:block;font-size:20px}
+.lvstep span{font-size:13px;color:var(--mut)}
+.lvstep.done{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.lvstep.done b{color:var(--ok)}
+.lvstep.cur{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.lvstep.cur span{color:var(--onpri)}
+.lvstep.lock{opacity:.55}
+.lvstep.prev b{color:var(--pri)}
+.concept{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(60px,110px) 3em;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.concept:last-child{border-bottom:0}
+.tag{font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.tag.okc{background:var(--okbg);color:var(--ok)}
+.tag.pc{background:var(--pri2);color:var(--pri)}
+.tag.rc{background:var(--errbg);color:var(--err)}
+.tag.nc{background:var(--surf2);color:var(--mut)}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dash .wide{grid-column:1/-1}
+.cal{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;max-width:400px}
+.cal i{display:block;aspect-ratio:1;border-radius:4px}
+.arow{display:grid;grid-template-columns:minmax(7em,10em) minmax(0,1fr) 3em auto;gap:10px;align-items:center;font-size:15px;margin-bottom:8px}
+.arow .meter b{background:var(--pri)}
+.stackbar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--surf2)}
+.s0{background:var(--acc)}
+.s1{background:var(--pri)}
+.s2{background:var(--ok)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+@media(max-width:760px){.dash{grid-template-columns:minmax(0,1fr)}.lvchain{grid-template-columns:repeat(3,minmax(0,1fr))}.concept{grid-template-columns:minmax(0,1fr) auto;}.concept .meter{grid-column:1}.arow{grid-template-columns:minmax(6em,8em) minmax(0,1fr) 3em}.arow .tag{grid-column:1/-1;justify-self:start}}
 </style>
 </head>
 <body>
@@ -204,6 +233,8 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   </div>
   <nav class="tabs" id="tabs">
    <button data-v="home" class="on">Obra</button>
+   <button data-v="trail">Trilha</button>
+   <button data-v="dash">Painel</button>
    <button data-v="review">Revisão</button>
    <button data-v="listen">Escuta</button>
    <button data-v="speak">Fala</button>
@@ -224,6 +255,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
      <div class="meter"><b id="goalbar" style="width:0"></b></div>
     </div>
     <div class="row"><button class="btn y big" id="cont">Continuar</button><button class="btn" id="gorev">Revisar cartões</button></div>
+    <div class="panel"><div class="row between"><h3 id="hometrail" style="margin:0"></h3><button class="btn" id="hometrailbtn">Ver trilha</button></div><div class="meter" style="margin-top:10px"><b id="hometrailbar" style="width:0"></b></div></div>
     <div class="panel"><h3>Onde focar</h3><div class="weak" id="weakmini"></div></div>
    </div>
   </div>
@@ -239,6 +271,28 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   <div class="phead"><button class="x" id="quit" aria-label="Sair da aula">×</button><div class="meter"><b id="pbar" style="width:0"></b></div><span class="combo" id="combo"></span></div>
   <div class="stage" id="stage"></div>
  </div></section>
+
+ <section class="view" id="v-trail">
+  <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Trilha de estudos</h2>
+  <p class="small" style="margin:6px 0 16px;max-width:75ch">Cada nível tem 8 conceitos. Domine todos, faça a prova final e suba de nível. Se não passar, os conceitos fracos voltam para reforço até a próxima prova.</p>
+  <div id="trailchain"></div>
+  <div class="two" style="margin-top:16px">
+   <div class="panel"><h3 id="trailtitle"></h3><div class="meter" style="margin-bottom:8px"><b id="trailbar" style="width:0"></b></div><div id="concepts"></div></div>
+   <div class="panel" id="exambox" style="align-self:start"></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-dash">
+  <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Painel</h2>
+  <p class="small" style="margin:6px 0 16px">O seu caminho, comparado só com você mesma.</p>
+  <div class="dash">
+   <div class="panel wide"><h3>Trilha</h3><div id="dashtrail"></div></div>
+   <div class="panel"><h3>Atividade nas últimas 12 semanas</h3><div class="cal" id="cal"></div><p class="small" id="calnote" style="margin-top:10px"></p></div>
+   <div class="panel"><h3>Acerto por semana</h3><div class="weak" id="weekacc"></div></div>
+   <div class="panel"><h3>Áreas e tendência</h3><p class="small" style="margin-bottom:10px">Tendência: últimos 14 dias comparados com antes.</p><div id="areas"></div></div>
+   <div style="display:grid;gap:16px;align-content:start"><div class="panel"><h3>Vocabulário</h3><div id="vocab"></div></div><div class="panel"><h3>Conquistas recentes</h3><div class="badges" id="recentb"></div></div></div>
+  </div>
+ </section>
 
  <section class="view" id="v-review">
   <div class="two">
@@ -383,7 +437,7 @@ Você é o coach de inglês da aluna. Ela é brasileira, arquiteta, e estuda com
 - Responda SOMENTE com um bloco ```json válido, sem texto antes ou depois (o plano gratuito tem limite de mensagens).
 - 10 a 12 itens, misturando tipos. Pelo menos: 2 card, 1 listen ou dict, 1 speak, 1 write e 2 jogos (order, match, sort ou fix).
 - Use o tópico pedido e situações reais da vida e da profissão dela.
-- Dedique cerca de 60% dos itens aos pontos fracos e próximos focos do bloco de progresso. Reaproveite palavras de "Vocabulário a reforçar".
+- Trilha: a mensagem traz os "conceitos da trilha" com ids (ex.: b1-pp). Cerca de 70% dos itens devem treinar esses conceitos, e TODO item que treina um conceito leva o campo "c" com o id (o app usa isso para medir o domínio). O resto vai para os pontos fracos e os próximos focos. Reaproveite palavras de "Vocabulário a reforçar".
 - Todo item corrigível tem "why": explique em português a regra, POR QUE é assim e como funciona nos outros casos (1 a 3 frases, com mais um exemplo).
 - Inglês adequado ao nível do QECR (A1: frases curtas no presente; C2: nuance, inversões, idioms).
 - Trechos de escuta: escreva no estilo de notícia, podcast, entrevista ou cena de série, ORIGINAIS (não copie textos reais). 40 a 80 palavras até B1; 80 a 140 a partir de B2. Para diálogo, use linhas "A: ..." e "B: ..." separadas por \n (o app usa duas vozes).
@@ -394,7 +448,7 @@ Formato:
  "intro":{"rule":"Regra principal em português, com o porquê.","ex":["Example sentence 1.","Example 2."]},
  "items":[
   {"t":"card","front":"deadline","back":"prazo final","ex":"We need to meet the deadline.","hint":"dead + line: passou da linha, o projeto morre"},
-  {"t":"mc","q":"Pergunta","opts":["a","b","c"],"a":1,"why":"...","cat":"tense"},
+  {"t":"mc","q":"Pergunta","opts":["a","b","c"],"a":1,"why":"...","cat":"tense","c":"b1-pp"},
   {"t":"gap","s":"She is interested ___ design.","opts":["in","on","at"],"a":0,"why":"...","cat":"prep"},
   {"t":"order","s":"The plans are on the table","why":"...","cat":"order"},
   {"t":"match","pairs":[["beam","viga"],["column","pilar"],["slab","laje"],["roof","telhado"]],"why":"...","cat":"vocab"},
@@ -442,6 +496,13 @@ Regras de cada tipo:
 - Pronúncia: no modo de voz você recebe a transcrição, não o som. Se uma palavra vier trocada (por exemplo "tree" no lugar de "three"), aponte como provável problema de pronúncia, explique o som e peça que ela repita a frase.
 - Quando ela disser "fim" ou "end": resumo com 3 acertos e 3 pontos a melhorar, e depois UM bloco json com {"v":1,"title":"Conversa: ...","level":"..","topic":"..","items":[5 cards de palavras novas],"coach":{...}}. Diga para colar no app, no passo 2.
 
+### PROVA: prova final do nível
+- Responda SOMENTE com um bloco ```json no mesmo formato da AULA, com "exam":true e "title":"Prova final A2" (o nível certo).
+- 20 a 24 itens, de 2 a 3 por conceito listado, todos com "c" (id do conceito) e "cat".
+- Só tipos corrigíveis: mc, gap, order, fix, sort, match, listen, dict. Sem card, speak ou write.
+- Sem "intro" e sem dicas nos enunciados; "why" pode ir (o app só mostra depois).
+- Dificuldade de fim de nível: frases novas, sem repetir as das aulas.
+
 ### ESCUTA: igual à AULA, mas só itens listen e dict (6 a 8), variando gêneros: notícia, podcast, cena de série, entrevista, anúncio de aeroporto. Depois do JSON, indique em uma linha uma fonte real e gratuita para ouvir mais do mesmo tema (BBC Learning English, VOA Learning English, o podcast 99% Invisible, o canal da Dezeen), dizendo o que procurar, sem inventar links.
 
 ### NIVELAMENTO: teste de nível em conversa, com 12 perguntas progressivas (A1 até C2), uma por vez, sem corrigir durante. No fim, diga o nível provável e por quê, e termine com o bloco de notas do coach com "nivel" preenchido.
@@ -461,7 +522,7 @@ const CATS={vocab:'Vocabulário',tense:'Tempos verbais',agree:'Concordância',ar
 const LEVELS=[['A1','Iniciante','frases do dia a dia'],['A2','Básico','rotina, passado simples'],['B1','Intermediário','trabalho, viagens, opinião'],['B2','Interm. superior','reuniões, nuances'],['C1','Avançado','argumentar com fluência'],['C2','Proficiente','precisão e estilo']];
 const TOPICS=['Arquitetura','Design de interiores','Urbanismo','Sustentabilidade','Arte e museus','Viagens','Reuniões e trabalho','Cotidiano','Séries e filmes','Comida'];
 const SOURCES={A:[['VOA Learning English','https://learningenglish.voanews.com/','notícias lidas devagar, com texto'],['BBC Learning English','https://www.bbc.co.uk/learningenglish/','séries curtas para iniciantes'],['Peppa Pig (YouTube oficial)','https://www.youtube.com/@PeppaPigOfficial','inglês britânico simples e claro']],B:[['BBC 6 Minute English','https://www.bbc.co.uk/learningenglish/english/features/6-minute-english','podcast curto com transcrição'],['Dezeen (YouTube)','https://www.youtube.com/@Dezeen','vídeos curtos de arquitetos falando dos projetos'],['TED Talks','https://www.ted.com/talks','palestras com legenda em inglês; busque "architecture"']],C:[['99% Invisible','https://99percentinvisible.org/','podcast sobre design e arquitetura'],['Abstract: The Art of Design','https://www.netflix.com/title/80057883','série; episódio de Bjarke Ingels'],['The B1M (YouTube)','https://www.youtube.com/@TheB1M','construção e engenharia, ritmo natural']]};
-const BADGES=[['first','Pedra fundamental','Primeira aula concluída'],['perfect','Sem retrabalho','Aula com 100% de acerto'],['streak3','Três dias seguidos','Estudou 3 dias em sequência'],['streak7','Uma semana de obra','Estudou 7 dias em sequência'],['floor5','Quinto andar','Chegou ao 5º andar'],['floor10','Cobertura','Chegou ao 10º andar'],['cards50','Memória de arquivo','50 cartões revisados'],['speak','Primeira fala','Gravou a primeira frase'],['writer','Caneta solta','Entregou 3 textos'],['ear','Ouvido afiado','10 trechos de escuta'],['claude','Parceria','Importou uma aula do Claude']];
+const BADGES=[['first','Pedra fundamental','Primeira aula concluída'],['perfect','Sem retrabalho','Aula com 100% de acerto'],['streak3','Três dias seguidos','Estudou 3 dias em sequência'],['streak7','Uma semana de obra','Estudou 7 dias em sequência'],['floor5','Quinto andar','Chegou ao 5º andar'],['floor10','Cobertura','Chegou ao 10º andar'],['cards50','Memória de arquivo','50 cartões revisados'],['speak','Primeira fala','Gravou a primeira frase'],['writer','Caneta solta','Entregou 3 textos'],['ear','Ouvido afiado','10 trechos de escuta'],['claude','Parceria','Importou uma aula do Claude'],['levelup','Nível conquistado','Passou na prova final de um nível']];
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -473,7 +534,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"
 const catName=c=>CATS[c]||c||'Geral';
 
 const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
-const blank=()=>({v:1,theme:'auto',coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+const blank=()=>({v:1,theme:'auto',mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -601,12 +662,12 @@ function addXP(n){
  const t=today(),before=Math.floor(S.xp/FLOOR);
  if(S.daily.d!==t)S.daily={d:t,xp:0};
  if(S.streak.last!==t){S.streak.n=S.streak.last===addDays(-1)?S.streak.n+1:1;S.streak.last=t}
- S.xp+=n;S.daily.xp+=n;
+ S.xp+=n;S.daily.xp+=n;S.days[t]=(S.days[t]||0)+n;
  const after=Math.floor(S.xp/FLOOR);
  if(after>before){sfx.up();confetti();toast('Novo andar concluído: '+(after)+'º andar!')}
  badges();save();renderStats();
 }
-function grant(id){if(S.badges.includes(id))return;S.badges.push(id);const b=BADGES.find(x=>x[0]===id);setTimeout(()=>{toast('Conquista: '+b[1]);sfx.up()},700);save()}
+function grant(id){if(S.badges.includes(id))return;S.badges.push(id);S.badgeDates[id]=today();const b=BADGES.find(x=>x[0]===id);setTimeout(()=>{toast('Conquista: '+b[1]);sfx.up()},700);save()}
 function badges(){
  const fl=Math.floor(S.xp/FLOOR);
  if(Object.keys(S.done).length)grant('first');
@@ -618,6 +679,8 @@ function badges(){
 function record(it,ok,given,exp){
  const cat=it.cat||({listen:'listen',dict:'listen',speak:'pron',write:'writing'}[it.t])||'vocab';
  const st=S.stats[cat]||(S.stats[cat]={n:0,ok:0});st.n++;if(ok)st.ok++;
+ const dc=S.dayCat[today()]||(S.dayCat[today()]={});const dv=dc[cat]||(dc[cat]=[0,0]);dv[0]++;if(ok)dv[1]++;
+ trackMastery(it,ok);
  const q=it.q||it.s||it.text||(it.pairs?'Pares: '+it.pairs.map(p=>p[0]).join(', '):'')||(it.buckets?'Separar em '+it.buckets.join(' / '):'')||'';
  S.sess.answers.push({cat,ok,q,given:given??'',exp:exp??''});
  if(!ok)S.errs.unshift({d:today(),cat,q,given:given??'',exp:exp??'',why:it.why||''});
@@ -642,7 +705,7 @@ function show(v){
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('#tabs').style.display=v==='play'?'none':'';
  if(v!=='play'&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);
- ({home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
+ ({trail:renderTrail,dash:renderDash,home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
  scrollTo(0,0);
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
@@ -705,6 +768,7 @@ function renderHome(){
  $('#goaltxt').textContent=`${dx} de ${S.goal} XP`;$('#goalbar').style.width=Math.min(100,dx/S.goal*100)+'%';
  const np=nextPack();$('#cont').textContent=np?'Continuar: '+np.title:'Começar';
  $('#weakmini').innerHTML=weakRows(3);
+ {const t=trailInfo();$('#hometrail').textContent=`Trilha ${t.lv}: ${t.dom} de ${t.total} conceitos`;$('#hometrailbar').style.width=(t.total?t.dom/t.total*100:0)+'%'}
  if(lvFilter===null)lvFilter=S.profile.level||'all';
  $('#lvfilter').innerHTML=[['all','Todos'],...LEVELS.map(l=>[l[0],l[0]]),['mine','Do Claude']].map(([k,t])=>`<button class="chip ${lvFilter===k?'on':''}" data-k="${k}">${t}</button>`).join('');
  const ps=allPacks().filter(p=>lvFilter==='all'||(lvFilter==='mine'?!p.id.startsWith('b-'):p.level===lvFilter));
@@ -715,6 +779,7 @@ $('#lvfilter').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('#lessons').addEventListener('click',e=>{const b=e.target.closest('.lesson');if(b)startPack(getPack(b.dataset.id))});
 $('#cont').onclick=()=>{const p=nextPack();if(p)startPack(p)};
 $('#gorev').onclick=()=>show('review');
+$('#hometrailbtn').onclick=()=>show('trail');
 
 /* ---------- player ---------- */
 let P=null;
@@ -722,7 +787,7 @@ const host=$('#stage');let stage=host;
 const fresh=()=>{host.innerHTML='';stage=document.createElement('div');host.appendChild(stage)};
 function startPack(pack,opts={}){
  if(!pack)return;
- P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice};
+ P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,examRes:[]};
  show('play');fresh();
  const intro=pack.intro&&!opts.items?(typeof pack.intro==='string'?{rule:pack.intro}:pack.intro):null;
  if(intro&&intro.rule){
@@ -747,6 +812,7 @@ function next(){
  fresh();r(it,(ok,given,exp)=>feedback(it,ok,given,exp));
 }
 function feedback(it,ok,given,exp){
+ if(P.exam){if(ok!==null){P.graded++;if(ok)P.ok++;P.examRes.push({c:mapConcept(it,P.pack.level),ok})}updHead();setTimeout(()=>{if(P&&P.exam)next()},ok===null?0:800);return}
  let gain=0;
  if(ok===true){P.ok++;P.graded++;P.combo++;gain=10+Math.min(P.combo-1,5)*2;sfx.ok();buzz(30)}
  else if(ok===false){P.graded++;P.combo=0;gain=2;P.wrong.push(it);sfx.no();buzz([60,40,60])}
@@ -761,6 +827,7 @@ function feedback(it,ok,given,exp){
  const nx=$('#nx');nx.onclick=next;nx.focus({preventScroll:true});fb.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function finish(){
+ if(P.exam)return finishExam();
  const pct=P.graded?P.ok/P.graded:1;const stars=pct>=.9?3:pct>=.7?2:pct>=.4?1:0;
  if(!P.practice){
   const d=S.done[P.pack.id]||{stars:0,best:0};d.stars=Math.max(d.stars,stars);d.best=Math.max(d.best,Math.round(pct*100));d.last=today();S.done[P.pack.id]=d;
@@ -947,7 +1014,7 @@ function prompts(kind){
  const weak=weakList().filter(w=>w[1]<80).slice(0,3).map(w=>`${w[0]} (${catName(w[0])}, ${w[1]}% de acerto)`);
  const errs=S.errs.slice(0,5).map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n');
  const done=Object.keys(S.done).map(id=>getPack(id)?.title).filter(Boolean).slice(-8).join(', ');
- if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON no formato das instruções do projeto.
+ if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON no formato das instruções do projeto.
 
 ${progressMd()}`;
  if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nvarie: notícia, podcast, cena de série, entrevista.\nResponda com o JSON no formato das instruções do projeto.\n\n${progressMd()}`;
@@ -969,6 +1036,7 @@ Pronúncia: ${c.pronuncia||'nada registrado'}
 Situações já praticadas: ${c.situacoes||'nenhuma'}
 Próximos focos: ${(c.focos||[]).join('; ')||'definir'}
 Vocabulário a reforçar: ${hardC||'nenhum'}
+${trailLine()}
 Últimas aulas: ${S.hist.slice(0,5).map(h=>`${h.title} ${h.score}`).join('; ')||'nenhuma'}
 --- FIM DO PROGRESSO ---`;
 }
@@ -1022,7 +1090,7 @@ function parsePack(txt){
  }
  let pack=null,skipped=0;
  if(Array.isArray(p.items)&&p.items.length){const ok=p.items.filter(it=>it&&R[it.t]&&valid(it));skipped=p.items.length-ok.length;
-  pack={id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:String(p.level||S.profile.level||''),topic:String(p.topic||''),intro:p.intro||null,items:ok};if(!ok.length)pack=null}
+  pack={exam:!!p.exam,id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:String(p.level||S.profile.level||''),topic:String(p.topic||''),intro:p.intro||null,items:ok};if(!ok.length)pack=null}
  return {pack,skipped,coach:p.coach&&typeof p.coach==='object'?p.coach:null};
 }
 function valid(it){
@@ -1037,14 +1105,132 @@ function valid(it){
   case 'write':return !!it.prompt;
  }return false;
 }
-$('#importpack').onclick=()=>{const msg=$('#importmsg');try{const {pack,skipped,coach}=parsePack($('#packin').value);if(!pack&&!coach)throw new Error('nenhum exercício válido.');
+$('#importpack').onclick=()=>{const msg=$('#importmsg');try{let {pack,skipped,coach}=parsePack($('#packin').value);if(!pack&&!coach)throw new Error('nenhum exercício válido.');
  const out=[];
  if(coach){const c=S.coach;['padroes','pronuncia','situacoes'].forEach(k=>{if(typeof coach[k]==='string'&&coach[k].trim())c[k]=coach[k].trim().slice(0,600)});if(Array.isArray(coach.focos)&&coach.focos.length)c.focos=coach.focos.map(String).slice(0,4);if(coach.nivel)c.nivel=String(coach.nivel).toUpperCase().slice(0,2);c.d=today();out.push('Progresso atualizado com as notas do coach.')}
+ if(pack&&pack.exam){const lv=lvIdx(pack.level)>=0?pack.level:S.profile.level;pack.level=lv;pack.items=pack.items.filter(it=>!['card','write','speak'].includes(it.t));const ex=S.exams[lv]||(S.exams[lv]={tries:[],pack:null,passed:false});ex.pack=pack;out.push(`Prova do ${lv} pronta, com ${pack.items.length} questões. Abra a aba Trilha para fazer.`);pack=null}
  if(pack){S.packs.push(pack);out.push(`Aula "${pack.title}" importada com ${pack.items.length} exercícios${skipped?` (${skipped} ignorados por formato)`:''}.`)}
  save();badges();$('#packin').value='';msg.textContent=out.join(' ');
  if(pack){msg.insertAdjacentHTML('beforeend',' <button class="btn y" id="playnew">Jogar agora</button>');$('#playnew').onclick=()=>startPack(pack)}
  const nv=S.coach.nivel;if(coach&&nv&&lvIdx(nv)>=0&&nv!==S.profile.level){msg.insertAdjacentHTML('beforeend',` <button class="btn" id="setlv">O Claude sugere o nível ${esc(nv)}: mudar</button>`);$('#setlv').onclick=()=>{S.profile.level=nv;lvFilter=null;save();renderStats();msg.textContent='Nível alterado para '+nv+'.'}}
  sfx.up()}catch(e){msg.textContent='Não deu: '+e.message;sfx.no()}};
+
+/* ---------- study trail (CEFR) ---------- */
+const TRAIL={
+A1:[['a1-be','Verbo to be','I am, you are, she is: apresentar-se e descrever',['agree']],['a1-art','Artigos a, an, the','quando usar cada um, pelo som',['art']],['a1-pres','Present simple','rotina: I work, she works, do/does',['tense','question']],['a1-plur','Plural, this e that','houses, people; this/these, that/those',['plural']],['a1-there','There is e there are','descrever lugares: there is a window',['vocab']],['a1-poss','Possessivos','my, your, her, our e o \'s',['agree']],['a1-prep','Preposições de lugar','in, on, under, next to, between',['prep']],['a1-order','Ordem da frase','sujeito + verbo + complemento, adjetivo antes do nome',['order']]],
+A2:[['a2-past','Past simple regular','-ed e a pronúncia /t/ /d/ /ɪd/',['tense','pron']],['a2-irr','Verbos irregulares','went, made, built, saw: os mais usados',['tense']],['a2-cont','Present continuous','o que está acontecendo agora',['tense']],['a2-fut','Futuro: going to e will','planos e decisões',['tense','modal']],['a2-comp','Comparativos e superlativos','bigger, more modern, the best',['vocab','order']],['a2-count','Contáveis e incontáveis','some/any, much/many, a lot of',['plural']],['a2-time','In, on, at de tempo','at 9, on Monday, in May',['prep']],['a2-neg','Perguntas e negativas no passado','did you see? I didn\'t go',['question','order']]],
+B1:[['b1-pp','Present perfect','experiência e resultado: have you ever...?',['tense']],['b1-ppps','Present perfect x past simple','tempo aberto ou fechado',['tense']],['b1-cond','Condicionais 1 e 2','if it rains, we will / if I had, I would',['cond']],['b1-modal','Modais de obrigação e conselho','must, have to, should',['modal']],['b1-pass','Voz passiva básica','it was built, it is made',['passive']],['b1-rel','Orações relativas','who, which, that, where',['connect','order']],['b1-false','Falsos cognatos','actually, pretend, library',['false']],['b1-prepv','Preposições com verbos e adjetivos','interested in, depend on, good at',['prep']]],
+B2:[['b2-ppc','Present perfect continuous','we have been working since...',['tense']],['b2-pastp','Past perfect','tinha acontecido antes de outra ação',['tense']],['b2-cond3','Terceira condicional','if we had known, we would have...',['cond']],['b2-pass','Passiva avançada','has been converted, is being built',['passive']],['b2-rep','Discurso indireto','she said that...',['tense','order']],['b2-ded','Modais de dedução','must be, might have, can\'t be',['modal']],['b2-coll','Collocations de trabalho','meet a deadline, raise a concern',['vocab']],['b2-phr','Phrasal verbs de trabalho','carry out, set up, look into',['phrasal']]],
+C1:[['c1-mix','Condicionais mistas','if I had studied, I would be...',['cond']],['c1-link','Conectores de contraste','despite, although, whereas, nevertheless',['connect']],['c1-hedge','Hedging','suavizar: it might be worth...',['vocab','modal']],['c1-cleft','Frases de ênfase (cleft)','what we need is..., it was X that...',['order']],['c1-inv','Inversão básica','not only..., never before...',['order']],['c1-idiom','Idioms profissionais','a trade-off, on the same page',['vocab']],['c1-nom','Nominalização e registro formal','the implementation of, a reduction in',['vocab','writing']],['c1-arg','Argumentar por escrito','tese, objeção e resposta',['writing','connect']]],
+C2:[['c2-inv','Inversões avançadas','seldom, had we known, so... that',['order','cond']],['c2-reg','Registro e tom','formal x informal, commence x kick off',['vocab']],['c2-idiom','Idioms e expressões','back to the drawing board, cut corners',['vocab']],['c2-nuance','Precisão de vocabulário','understated, derivative, juxtapose',['vocab','false']],['c2-subj','Formas formais e subjuntivo','it is essential that he be...',['tense','modal']],['c2-coh','Coesão e estilo','referência, elipse, ritmo do texto',['connect','writing']],['c2-crit','Crítica e avaliação','elogio e ressalva com nuance',['writing','vocab']],['c2-impl','Implicação e ironia','entender o que não é dito',['listen','vocab']]]
+};
+const CONCEPT={};Object.entries(TRAIL).forEach(([lv,l])=>l.forEach(c=>CONCEPT[c[0]]={id:c[0],lv,n:c[1],d:c[2],cats:c[3]}));
+const PASS={total:.8,each:.6,weak:.7};
+function mStat(cid){
+ const m=S.mastery[cid];if(!m||!m.n)return {st:'novo',acc:0,cnt:0};
+ const h=m.h.slice(-8);const acc=h.length?h.reduce((a,b)=>a+b,0)/h.length:0;
+ const dom=m.h.length>=6&&acc>=.8;
+ return {st:dom?'dominado':m.rf?'reforçar':'praticando',acc,cnt:m.n};
+}
+function mapConcept(it,lv){
+ if(it.c&&CONCEPT[it.c])return it.c;
+ const list=TRAIL[lv]||[];const cat=it.cat;if(!cat)return null;
+ const cand=list.filter(c=>c[3].includes(cat));if(!cand.length)return null;
+ return (cand.find(c=>mStat(c[0]).st!=='dominado')||cand[0])[0];
+}
+function trackMastery(it,ok){
+ const lv=(P&&P.pack&&lvIdx(P.pack.level)>=0)?P.pack.level:S.profile.level;
+ const cid=mapConcept(it,lv);if(!cid)return;
+ const m=S.mastery[cid]||(S.mastery[cid]={n:0,ok:0,h:[]});m.n++;if(ok)m.ok++;m.h.push(ok?1:0);m.h=m.h.slice(-10);
+ if(m.rf&&mStat(cid).st==='dominado')m.rf=false;
+}
+function trailInfo(lv){
+ lv=lv||S.profile.level||'A1';const list=TRAIL[lv]||[];
+ const rows=list.map(c=>({id:c[0],n:c[1],d:c[2],...mStat(c[0])}));
+ const dom=rows.filter(r=>r.st==='dominado').length;
+ return {lv,rows,dom,total:rows.length,ready:rows.length>0&&dom===rows.length,ex:S.exams[lv]||{tries:[],pack:null,passed:false}};
+}
+function trailFocus(){
+ const t=trailInfo();const rk={'reforçar':0,'praticando':1,'novo':2,'dominado':3};
+ return t.rows.filter(r=>r.st!=='dominado').sort((a,b)=>rk[a.st]-rk[b.st]||(a.st==='praticando'?a.acc-b.acc:0)).slice(0,3);
+}
+function trailLine(){
+ const t=trailInfo();const by=s=>t.rows.filter(r=>r.st===s).map(r=>r.n).join(', ')||'nenhum';
+ const last=t.ex.tries.slice(-1)[0];
+ return `Trilha ${t.lv}: ${t.dom}/${t.total} conceitos dominados · reforçar: ${by('reforçar')} · em prática: ${by('praticando')} · prova: ${t.ex.passed?'aprovada':last?`última ${Math.round(last.pct*100)}% (não passou)`:t.ready?'liberada':'ainda não'}`;
+}
+const nextLv=lv=>LEVELS[lvIdx(lv)+1]?.[0]||null;
+function examPrompt(){
+ const t=trailInfo();
+ return `PROVA\nnível: ${t.lv}\nconceitos (use o id no campo "c"):\n${t.rows.map(r=>`- ${r.id}: ${r.n} (${r.d})`).join('\n')}\nGere a prova final do nível no formato das instruções, com "exam":true.\n\n${progressMd()}`;
+}
+function startExam(){
+ const t=trailInfo();const pack=t.ex.pack;if(!pack)return;
+ startPack(pack,{items:shuffle(pack.items),practice:true,exam:true});
+}
+function finishExam(){
+ const lv=P.pack.level;const by={};
+ P.examRes.forEach(r=>{if(!r.c)return;const b=by[r.c]||(by[r.c]=[0,0]);b[0]++;if(r.ok)b[1]++});
+ const pct=P.graded?P.ok/P.graded:0;
+ const weak=Object.entries(by).filter(([,v])=>v[1]/v[0]<PASS.weak).map(([k])=>k);
+ const pass=pct>=PASS.total&&Object.values(by).every(v=>v[1]/v[0]>=PASS.each);
+ const ex=S.exams[lv]||(S.exams[lv]={tries:[],pack:null,passed:false});
+ ex.tries.push({d:today(),pct,by});ex.pack=null;
+ let msg;
+ if(pass){ex.passed=true;const nx=nextLv(lv);if(nx&&S.profile.level===lv)S.profile.level=nx;lvFilter=null;grant('levelup');confetti();sfx.up();addXP(100);
+  msg=`<h2 class="q" style="font-size:clamp(30px,5vw,46px)">Aprovada no ${esc(lv)}!</h2><p style="font-size:19px">${Math.round(pct*100)}% de acerto. ${nx?`A trilha do <b>${nx}</b> está liberada.`:'Você concluiu a trilha inteira, até o C2.'} +100 XP</p>`}
+ else{weak.forEach(c=>{const m=S.mastery[c]||(S.mastery[c]={n:0,ok:0,h:[]});m.h=[];m.rf=true});addXP(20);
+  msg=`<h2 class="q" style="font-size:clamp(28px,4.5vw,40px)">Quase lá: ${Math.round(pct*100)}%</h2><p style="font-size:18px">Para passar: ${PASS.total*100}% no total e pelo menos ${PASS.each*100}% em cada conceito. Os conceitos abaixo voltaram para reforço. Pratique-os até ficarem dominados de novo e peça uma nova prova.</p>`}
+ save();renderStats();
+ stage.innerHTML=`<p class="kind">Prova final · ${esc(lv)}</p>${msg}<div class="panel" style="margin-top:16px;display:grid;gap:8px">${Object.entries(by).map(([k,v])=>`<div class="wrow ${v[1]/v[0]<PASS.weak?'bad':''}"><span>${esc(CONCEPT[k]?.n||k)}</span><div class="meter"><b style="width:${Math.round(v[1]/v[0]*100)}%"></b></div><span>${v[1]}/${v[0]}</span></div>`).join('')}</div><div class="row" style="margin-top:20px"><button class="btn y big" id="totrail">Ver a trilha</button></div>`;
+ $('#totrail').onclick=()=>{P=null;show('trail')};
+}
+function lvChain(cur){
+ return `<div class="lvchain">${LEVELS.map(([l])=>{const ex=S.exams[l];const pas=ex&&ex.passed;const st=l===cur?'cur':pas?'done':lvIdx(l)<lvIdx(cur)?'prev':'lock';return `<div class="lvstep ${st}"><b>${l}</b><span>${st==='done'?'aprovado':st==='cur'?'atual':st==='prev'?'anterior':'a seguir'}</span></div>`}).join('')}</div>`;
+}
+const ST_CLS={'dominado':'okc','praticando':'pc','reforçar':'rc','novo':'nc'};
+function renderTrail(){
+ const t=trailInfo();
+ $('#trailchain').innerHTML=lvChain(t.lv);
+ $('#trailtitle').textContent=`Conceitos do ${t.lv}: ${t.dom} de ${t.total} dominados`;
+ $('#trailbar').style.width=(t.total?t.dom/t.total*100:0)+'%';
+ $('#concepts').innerHTML=t.rows.map(r=>`<div class="concept"><div><b>${esc(r.n)}</b><p class="small">${esc(r.d)}</p></div><span class="tag ${ST_CLS[r.st]}">${r.st}</span><div class="meter"><b style="width:${Math.round(r.acc*100)}%"></b></div><span class="small" style="text-align:right">${r.cnt?Math.round(r.acc*100)+'%':'-'}</span></div>`).join('');
+ const ex=t.ex,last=ex.tries.slice(-1)[0];let h='<h3>Prova final do nível</h3>';
+ if(ex.passed)h+=`<p>Você já passou no ${t.lv}. Mude o nível no Perfil se quiser seguir para o próximo.</p>`;
+ else if(ex.pack)h+=`<p>A prova está pronta: ${ex.pack.items.length} questões, sem dicas durante. Para passar: ${PASS.total*100}% no total e pelo menos ${PASS.each*100}% em cada conceito.</p><div class="row"><button class="btn y big" id="doexam">Fazer a prova</button></div>`;
+ else if(t.ready)h+=`<p>Todos os conceitos dominados. A prova está liberada!</p><ol class="small" style="padding-left:18px;margin:6px 0 0"><li>Copie o pedido e cole no Claude.</li><li>Cole a resposta no passo 2 da aba Claude.</li><li>Volte aqui e faça a prova.</li></ol><div class="row" style="margin-top:10px"><button class="btn y" id="askexam">Copiar pedido da prova</button></div>`;
+ else h+=`<p>A prova libera quando todos os conceitos estiverem dominados (pelo menos 6 respostas e 80% de acerto nas últimas 8). Faltam ${t.total-t.dom}.</p><p class="small" style="margin-top:8px">As aulas pedidas ao Claude já focam nos próximos conceitos da trilha.</p><div class="row" style="margin-top:10px"><button class="btn y" data-copy="lesson">Copiar pedido de aula da trilha</button><button class="btn" id="askexam">Já domino: pedir a prova antes</button></div>`;
+ if(last)h+=`<p class="small" style="margin-top:12px">Tentativas: ${ex.tries.map(x=>`${esc(x.d)} ${Math.round(x.pct*100)}%`).join(' · ')}</p>`;
+ $('#exambox').innerHTML=h;
+ if($('#doexam'))$('#doexam').onclick=startExam;
+ if($('#askexam'))$('#askexam').onclick=()=>copy(examPrompt(),'Pedido da prova copiado. Cole no Claude.');
+}
+
+/* ---------- dashboard ---------- */
+const weekStart=d=>{const x=new Date(d);x.setHours(12);x.setDate(x.getDate()-((x.getDay()+6)%7));return today(x)};
+function renderDash(){
+ const t=trailInfo();
+ $('#dashtrail').innerHTML=lvChain(t.lv)+`<div class="row between" style="margin-top:12px"><span>Trilha ${t.lv}: <b>${t.dom} de ${t.total}</b> conceitos dominados</span><button class="btn" id="gotrail">Abrir a trilha</button></div><div class="meter" style="margin-top:8px"><b style="width:${t.total?t.dom/t.total*100:0}%"></b></div>`;
+ $('#gotrail').onclick=()=>show('trail');
+ const days=[];for(let i=83;i>=0;i--)days.push(addDays(-i));
+ const pad=(new Date().getDay()+6)%7;const cells=days.slice(6-pad);
+ const mx=Math.max(1,...cells.map(d=>S.days[d]||0));
+ const act=days.slice(-28).filter(d=>S.days[d]).length;
+ $('#cal').innerHTML=cells.map(d=>{const v=S.days[d]||0;return `<i title="${d}: ${v} XP" style="background:${v?`color-mix(in srgb,var(--pri) ${Math.round(25+v/mx*75)}%,var(--surf2))`:'var(--surf2)'}"></i>`}).join('');
+ $('#calnote').textContent=act?`Você estudou em ${act} dos últimos 28 dias. Sequência atual: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}.`:'Seu primeiro dia de estudo vai aparecer aqui.';
+ const wk={};Object.entries(S.dayCat).forEach(([d,cs])=>{const w=weekStart(d+'T12:00');const b=wk[w]||(wk[w]=[0,0]);Object.values(cs).forEach(v=>{b[0]+=v[0];b[1]+=v[1]})});
+ const ws=Object.keys(wk).sort().slice(-8);
+ $('#weekacc').innerHTML=ws.length?ws.map(w=>{const v=wk[w];const p=v[0]?v[1]/v[0]:0;return `<div class="wrow"><span>semana de ${w.slice(8,10)}/${w.slice(5,7)}</span><div class="meter"><b style="width:${Math.round(p*100)}%"></b></div><span>${Math.round(p*100)}%</span></div>`}).join(''):'<p class="small">Faça algumas aulas para ver a evolução semanal.</p>';
+ const cut=addDays(-14),rec={},old={};
+ Object.entries(S.dayCat).forEach(([d,cs])=>{const tg=d>=cut?rec:old;Object.entries(cs).forEach(([c,v])=>{const b=tg[c]||(tg[c]=[0,0]);b[0]+=v[0];b[1]+=v[1]})});
+ const rows=Object.entries(S.stats).filter(([,v])=>v.n>=2).map(([c,v])=>{const r=rec[c],o=old[c];let tr='novo';if(r&&o&&r[0]>=2&&o[0]>=2){const df=r[1]/r[0]-o[1]/o[0];tr=df>.05?'up':df<-.05?'down':'flat'}return [c,v.ok/v.n,v.n,tr]}).sort((a,b)=>a[1]-b[1]);
+ const TR={up:['↑','subindo','okc'],down:['↓','pede atenção','rc'],flat:['→','estável','pc'],novo:['·','começando','nc']};
+ $('#areas').innerHTML=rows.length?rows.map(([c,p,n,tr])=>`<div class="arow"><span>${esc(catName(c))}</span><div class="meter"><b style="width:${Math.round(p*100)}%"></b></div><span>${Math.round(p*100)}%</span><span class="tag ${TR[tr][2]}">${TR[tr][0]} ${TR[tr][1]}</span></div>`).join(''):'<p class="small">As áreas aparecem depois das primeiras respostas.</p>';
+ const cs=Object.values(S.cards);const g=[cs.filter(c=>c.box<=2).length,cs.filter(c=>c.box===3||c.box===4).length,cs.filter(c=>c.box>=5).length];const tot=Math.max(1,cs.length);
+ $('#vocab').innerHTML=`<div class="stackbar">${g.map((v,i)=>`<b class="s${i}" style="width:${v/tot*100}%"></b>`).join('')}</div><div class="row" style="margin-top:10px;gap:18px">${['aprendendo','revisando','dominadas'].map((l,i)=>`<span><i class="dot s${i}"></i><b>${g[i]}</b> ${l}</span>`).join('')}</div>`;
+ const rb=S.badges.map(id=>[id,S.badgeDates[id]||'']).sort((a,b)=>b[1]<a[1]?-1:1).slice(0,4);
+ $('#recentb').innerHTML=rb.length?rb.map(([id,d])=>{const b=BADGES.find(x=>x[0]===id);return b?`<div class="badge"><b>${esc(b[1])}</b><span class="small">${esc(b[2])}${d?' · '+esc(d):''}</span></div>`:''}).join(''):'<p class="small">A primeira conquista vem com a primeira aula concluída.</p>';
+}
 
 /* ---------- profile, onboarding, backup ---------- */
 let draft=null;
@@ -1098,7 +1284,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 applyTheme();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 renderStats();
 const start=location.hash.slice(1);
-show(['home','review','listen','speak','errors','claude','profile'].includes(start)?start:'home');
+show(['home','trail','dash','review','listen','speak','errors','claude','profile'].includes(start)?start:'home');
 if(!S.profile.level)onboard();
 }
 </script>
