@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f7a86">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Studio English">
+
+<title>Studio English</title>
+<meta name="claude:search" content="Um app de estudo de inglês gamificado para falantes de português, com níveis de A1 a C2 e temas como arquitetura. A pessoa joga exercícios de arrastar palavras, ligar pares, achar o erro, ouvir trechos, falar e escrever, revisa flashcards em caixas de repetição espaçada e vê um prédio crescer andar por andar com a experiência. Visual de prancha de arquitetura em branco, concreto e amarelo de obra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and encouraging: long study sessions should not tire the eyes
+   IDEA an architect's studio: warm paper, a building that rises floor by floor as she learns
+   PICTURE a tower drawn in elevation that rises one floor per 120 XP, crane lifting the next slab
+   COLOUR warm paper ground, white surfaces, soft graphite ink, sea-teal for actions, amber for progress, soft green and coral for right and wrong
+   TYPE Hanken Grotesk 800 for titles, Hanken Grotesk for text
+   LAYOUT laptop: tower left, today's work right, lessons below; phone: title, tower, actions, lessons */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4ef,#15171c);--surf:light-dark(#ffffff,#1e2128);--surf2:light-dark(#efebe3,#272b33);
+--ink:light-dark(#2a2c33,#ece9e3);--mut:light-dark(#686b73,#a3a6ae);--line:light-dark(#e1dcd2,#343843);--draw:light-dark(#4a4e58,#b9bcc4);
+--pri:light-dark(#2f7a86,#6fb7c2);--onpri:light-dark(#ffffff,#0e1a1c);--pri2:light-dark(#e2f0f1,#1d3236);
+--acc:light-dark(#f0b85a,#f2c46b);--onacc:#3a2a0a;
+--ok:light-dark(#2f8a66,#6cc39a);--okbg:light-dark(#e3f3eb,#1b3328);
+--err:light-dark(#c95a43,#f08a73);--errbg:light-dark(#fbe9e4,#3a231e);
+--sh:0 1px 2px rgb(0 0 0/.05),0 6px 18px rgb(0 0 0/.06);--r:14px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 55%,transparent);outline-offset:2px}
+h1,h2,h3{line-height:1.1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
+.bar{display:flex;align-items:center;gap:16px;padding-block:12px;flex-wrap:wrap}
+.mark{font-weight:800;font-size:20px;letter-spacing:-.03em;display:flex;align-items:center;gap:10px;margin-right:auto}
+.mark i{display:inline-block;width:12px;height:20px;background:var(--pri);border-radius:3px;box-shadow:5px 0 0 var(--acc)}
+.stats{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:700;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.y{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:600;color:var(--mut);min-height:44px}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--pri)}
+main{padding-top:clamp(24px,3vw,40px);padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+.view{display:none}
+.view.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(16px,3vw,40px);align-items:stretch}
+.tower{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);position:relative;min-height:400px;overflow:hidden;box-shadow:var(--sh)}
+.tower svg{position:absolute;inset:0;width:100%;height:100%}
+.tower .cap{position:absolute;left:14px;top:12px;font-weight:700;font-size:14px;background:var(--pri2);color:var(--pri);border-radius:99px;padding:2px 10px}
+.side{display:flex;flex-direction:column;gap:16px}
+.hello h1{font-size:clamp(32px,4.4vw,48px);font-weight:800}
+.hello p{color:var(--mut);margin-top:8px;max-width:60ch}
+.panel{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--surf);box-shadow:var(--sh)}
+.panel h3{font-size:18px;margin-bottom:10px}
+.meter{height:12px;border-radius:99px;background:var(--surf2);position:relative;overflow:hidden}
+.meter b{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:99px;transition:width .5s}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.btn{border:1px solid var(--line);background:var(--surf);border-radius:12px;padding:10px 18px;font-weight:700;min-height:44px;transition:transform .08s,background .15s}
+.btn:hover:not(:disabled){background:var(--surf2)}
+.btn:active{transform:scale(.97)}
+.btn.y{background:var(--pri);color:var(--onpri);border-color:var(--pri);box-shadow:0 4px 12px color-mix(in srgb,var(--pri) 30%,transparent)}
+.btn.y:hover:not(:disabled){background:color-mix(in srgb,var(--pri) 88%,var(--ink))}
+.btn.k{background:var(--surf2);border-color:var(--surf2)}
+.btn.big{font-size:18px;padding:14px 22px}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.small{font-size:14px;color:var(--mut)}
+.weak{display:grid;gap:10px}
+.wrow{display:grid;grid-template-columns:minmax(8em,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
+.wrow .meter{height:10px}
+.wrow .meter b{background:var(--pri)}
+.wrow.bad .meter b{background:var(--err)}
+.wrow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.sec{margin-top:clamp(28px,4vw,48px)}
+.sec>h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:6px}
+.sec>p{color:var(--mut);margin-bottom:16px;max-width:70ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surf);border-radius:99px;padding:6px 14px;font-weight:600;min-height:40px}
+.chip.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
+.lesson{border:1px solid var(--line);border-radius:var(--r);background:var(--surf);text-align:left;padding:0;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--sh);transition:transform .15s}
+.lesson .lv{display:flex;justify-content:space-between;align-items:center;background:var(--surf2);padding:8px 14px;font-weight:800;color:var(--pri)}
+.lesson .lv em{font-style:normal;font-size:13px;font-weight:600;color:var(--mut)}
+.lesson .bd{padding:12px 14px;display:grid;gap:4px;flex:1}
+.lesson .bd strong{font-size:18px;line-height:1.2}
+.stars{letter-spacing:2px;font-size:15px}
+.stars .on{color:var(--acc)}
+.stars .off{color:var(--line)}
+.lesson:hover{transform:translateY(-2px)}
+textarea,input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surf);padding:10px 12px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--pri)}
+textarea{min-height:140px;resize:vertical}
+pre.box{background:var(--surf2);border-radius:var(--r);padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:280px;overflow:auto;margin:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.step{border:1px solid var(--line);border-radius:var(--r);background:var(--surf);padding:16px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--sh)}
+.step .n{width:34px;height:34px;display:grid;place-items:center;background:var(--pri);color:var(--onpri);font-weight:800;border-radius:50%}
+.step .ret{background:var(--pri2);border-radius:10px;padding:10px 12px;font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+#play{max-width:820px;margin:0 auto}
+.phead{display:flex;align-items:center;gap:12px}
+.phead .meter{flex:1}
+.x{border:1px solid var(--line);background:var(--surf);border-radius:50%;width:44px;height:44px;font-weight:700;font-size:20px}
+.combo{font-weight:800;min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--pri)}
+.stage{margin-top:22px;min-height:340px}
+.kind{font-size:14px;font-weight:700;color:var(--mut);margin-bottom:8px}
+.q{font-size:clamp(22px,3.2vw,30px);font-weight:700;margin-bottom:20px}
+.opts{display:grid;gap:10px}
+.opt{border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:14px 16px;text-align:left;font-size:18px;min-height:54px;font-weight:500;box-shadow:var(--sh)}
+.opt:hover:not(:disabled){border-color:var(--pri)}
+.good{background:var(--okbg)!important;color:var(--ok)!important;border-color:var(--ok)!important}
+.badx{background:var(--errbg)!important;color:var(--err)!important;border-color:var(--err)!important}
+.sent{font-size:clamp(22px,3.4vw,30px);font-weight:600;line-height:1.6;margin-bottom:22px}
+.blank{display:inline-block;min-width:4.5em;border-bottom:3px solid var(--pri);text-align:center;padding:0 6px;border-radius:6px 6px 0 0}
+.blank.fill{animation:drop .35s}
+.zone{min-height:64px;border:2px dashed var(--line);border-radius:var(--r);padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zone.ans{border:1px solid var(--line);background:var(--surf2);margin-bottom:14px}
+.zone.hot{border-color:var(--pri);background:var(--pri2)}
+.tile{border:1px solid var(--line);border-radius:10px;background:var(--surf);padding:8px 14px;font-size:18px;font-weight:600;min-height:44px;box-shadow:0 2px 0 var(--line);touch-action:manipulation}
+.tile.ghost{opacity:.3}
+.matchg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px}
+.matchg .col{display:grid;gap:10px;align-content:start}
+.tile.sel{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.tile.done{background:var(--okbg);color:var(--ok);border-color:var(--ok);box-shadow:none;opacity:.8}
+.shake{animation:shake .35s}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.bucket{border:1px solid var(--line);border-radius:var(--r);min-height:150px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surf2)}
+.bucket h4{margin:0;font-size:17px;text-align:center;border-bottom:1px solid var(--line);padding-bottom:6px;color:var(--pri)}
+.bucket .tile{font-size:16px;padding:6px 10px;box-shadow:none}
+.word{border:0;background:none;font-size:inherit;font-weight:inherit;padding:2px 4px;border-bottom:2px dotted var(--mut);margin:0 1px;border-radius:6px}
+.word:hover{background:var(--surf2)}
+.listenbox{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px;align-items:center}
+.playbig{width:96px;height:96px;border-radius:50%;border:0;background:var(--pri);color:var(--onpri);font-size:15px;font-weight:800;box-shadow:0 6px 18px color-mix(in srgb,var(--pri) 35%,transparent)}
+.playbig.on{animation:pulse 1s infinite}
+.playbig:disabled{opacity:.4}
+.card3d{perspective:1200px;max-width:520px;margin:0 auto}
+.cardin{position:relative;height:280px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.cardin.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;gap:10px;background:var(--surf);box-shadow:var(--sh)}
+.face.back{transform:rotateY(180deg);background:var(--pri2)}
+.face .w{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1.1}
+.face .hint{font-size:15px;color:var(--mut);max-width:40ch}
+.fb{margin-top:24px;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:grid;gap:8px;animation:rise .25s;background:var(--surf)}
+.fb.ok{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.fb.ok h3{color:var(--ok)}
+.fb.no{background:var(--errbg);border-color:color-mix(in srgb,var(--err) 40%,transparent)}
+.fb.no h3{color:var(--err)}
+.fb h3{font-size:22px}
+.fb .why{font-size:16px}
+.diff ins{text-decoration:none;background:var(--okbg);color:var(--ok);padding:0 3px}
+.diff del{color:var(--err);text-decoration:line-through}
+.diff mark{background:var(--errbg);color:var(--err);padding:0 3px;border-radius:4px}
+.shelves{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:170px;margin-top:12px}
+.shelf{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.shelf b{display:block;width:100%;background:var(--pri);min-height:4px;border-radius:6px 6px 2px 2px;opacity:.85}
+.shelf.due b{background:var(--acc);opacity:1}
+.shelf span{font-size:13px;color:var(--mut);text-align:center}
+.shelf strong{font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:60;max-width:calc(100% - 32px);animation:rise .25s;box-shadow:var(--sh)}
+.overlay{position:fixed;inset:0;background:rgb(10 12 16/.5);z-index:50;display:grid;place-items:center;padding:16px;overflow:auto}
+.dlg{background:var(--surf);border-radius:20px;max-width:680px;width:100%;padding:clamp(18px,3vw,30px);display:grid;gap:16px;box-shadow:0 20px 60px rgb(0 0 0/.25)}
+.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lvls button{border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:10px;text-align:left;min-height:64px}
+.lvls button b{display:block;font-size:20px}
+.lvls button span{font-size:13px;color:var(--mut)}
+.lvls button.on{background:var(--pri2);border-color:var(--pri);color:var(--pri)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surf)}
+.seg button{border:0;background:none;padding:10px 16px;font-weight:600;min-height:44px}
+.seg button.on{background:var(--pri);color:var(--onpri)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:2px;font-size:14px;background:var(--pri2)}
+.badge b{font-size:15px;color:var(--pri)}
+.badge.off{opacity:.5;border-style:dashed;background:none}
+.badge.off b{color:var(--ink)}
+.src a{color:var(--pri);font-weight:700}
+.src li{margin-bottom:6px}
+label{display:grid;gap:6px}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;height:100%}
+.empty{border:2px dashed var(--line);border-radius:var(--r);padding:20px;color:var(--mut)}
+@keyframes drop{from{transform:translateY(-16px);opacity:0}}
+@keyframes rise{from{transform:translateY(10px);opacity:0}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--pri) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}.tower{min-height:330px}.lvls{grid-template-columns:repeat(2,minmax(0,1fr))}.wrow{grid-template-columns:minmax(7em,9em) minmax(0,1fr) 3em}}
+@media(max-width:420px){.stats .pill:nth-child(n+3){display:none}.shelves{height:130px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <div class="bar">
+   <div class="mark"><i></i>Studio English</div>
+   <div class="stats" id="stats"></div>
+  </div>
+  <nav class="tabs" id="tabs">
+   <button data-v="home" class="on">Obra</button>
+   <button data-v="review">Revisão</button>
+   <button data-v="listen">Escuta</button>
+   <button data-v="speak">Fala</button>
+   <button data-v="errors">Pontos fracos</button>
+   <button data-v="claude">Claude</button>
+   <button data-v="profile">Perfil</button>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ <section class="view on" id="v-home">
+  <div class="hero">
+   <div class="tower"><span class="cap" id="floorcap">Térreo</span><svg id="tower" role="img" aria-label="Prédio que cresce com a sua experiência"></svg></div>
+   <div class="side">
+    <div class="hello"><h1 id="hi">Bem-vinda ao estúdio</h1><p id="hisub">Cada aula concluída levanta um andar do seu prédio.</p></div>
+    <div class="panel">
+     <div class="row between"><h3>Meta de hoje</h3><span class="small" id="goaltxt"></span></div>
+     <div class="meter"><b id="goalbar" style="width:0"></b></div>
+    </div>
+    <div class="row"><button class="btn y big" id="cont">Continuar</button><button class="btn" id="gorev">Revisar cartões</button></div>
+    <div class="panel"><h3>Onde focar</h3><div class="weak" id="weakmini"></div></div>
+   </div>
+  </div>
+  <div class="sec">
+   <h2>Aulas</h2>
+   <p>As aulas de exemplo cobrem do A1 ao C2. As aulas novas vêm do Claude, feitas para o seu nível, seus temas e seus erros (aba Claude).</p>
+   <div class="chips" id="lvfilter"></div>
+   <div class="grid" id="lessons"></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-play"><div id="play">
+  <div class="phead"><button class="x" id="quit" aria-label="Sair da aula">×</button><div class="meter"><b id="pbar" style="width:0"></b></div><span class="combo" id="combo"></span></div>
+  <div class="stage" id="stage"></div>
+ </div></section>
+
+ <section class="view" id="v-review">
+  <div class="two">
+   <div>
+    <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Cartões de revisão</h2>
+    <p class="small" style="margin-top:6px">Repetição espaçada em 5 caixas: acertou, o cartão sobe de caixa e volta mais tarde (1, 3, 7, 16 e 35 dias). Errou, volta para a caixa 1.</p>
+    <div class="shelves" id="shelves"></div>
+    <div class="row" style="margin-top:16px"><button class="btn y big" id="startrev">Revisar agora</button></div>
+   </div>
+   <div class="panel">
+    <h3>Criar um cartão</h3>
+    <div style="display:grid;gap:8px">
+     <input type="text" id="nfront" placeholder="Inglês (ex.: blueprint)">
+     <input type="text" id="nback" placeholder="Português (ex.: planta técnica)">
+     <input type="text" id="nhint" placeholder="Associação para lembrar (opcional)">
+     <button class="btn" id="addcard">Adicionar</button>
+    </div>
+   </div>
+  </div>
+  <div class="stage" id="revstage"></div>
+ </section>
+
+ <section class="view" id="v-listen">
+  <div class="two">
+   <div>
+    <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Treino de escuta</h2>
+    <p class="small" style="margin-top:6px">Trechos no estilo de notícia, podcast e cena de série, lidos por vozes do navegador. Ouça quantas vezes quiser, também em velocidade lenta, e responda.</p>
+    <div class="row" style="margin-top:16px"><button class="btn y big" id="startlisten">Começar treino</button><button class="btn" data-copy="listen">Pedir trechos novos ao Claude</button></div>
+    <p class="small" id="listencount" style="margin-top:10px"></p>
+   </div>
+   <div class="panel src"><h3>Para ouvir de verdade</h3><ul id="sources" style="margin:0;padding-left:18px"></ul></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-speak">
+  <div class="two">
+   <div>
+    <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Fala e pronúncia</h2>
+    <p class="small" style="margin-top:6px">Ouça o modelo, grave sua voz e veja quais palavras o reconhecimento entendeu. Palavras que ele não pegou costumam ser as de pronúncia mais difícil. Funciona no Chrome, Edge e Safari, com o microfone liberado.</p>
+    <div class="row" style="margin-top:16px"><button class="btn y big" id="startspeak">Treinar frases</button></div>
+   </div>
+   <div class="panel">
+    <h3>Conversa com o Claude</h3>
+    <p class="small">Para conversar de verdade, use o modo de voz do app do Claude (ícone de onda ao lado do campo de mensagem). Copie o pedido abaixo, cole na conversa do projeto e fale.</p>
+    <div class="row" style="margin-top:10px"><button class="btn k" data-copy="talk">Copiar pedido de conversa</button></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-errors">
+  <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Pontos fracos</h2>
+  <p class="small" style="margin:6px 0 16px">Acerto por área, somando todas as sessões. As áreas abaixo de 70% entram como foco no pedido de aula ao Claude.</p>
+  <div class="two">
+   <div class="panel"><h3>Acerto por área</h3><div class="weak" id="weakall"></div></div>
+   <div class="panel"><h3>Erros recentes</h3><div id="errlist" style="display:grid;gap:10px"></div></div>
+  </div>
+  <div class="row" style="margin-top:16px"><button class="btn y" data-copy="lesson">Copiar pedido de aula focada nesses pontos</button></div>
+ </section>
+
+ <section class="view" id="v-claude">
+  <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Estudar com o Claude</h2>
+  <p class="small" style="margin:6px 0 18px;max-width:70ch">O Claude gratuito cria as aulas e corrige seus textos e sua conversa. Este app guarda o progresso e transforma tudo em exercícios. Prepare uma vez e depois repita o ciclo de cada sessão.</p>
+  <details class="panel" id="setup"><summary style="font-weight:800;cursor:pointer;min-height:32px">Preparar uma vez (5 minutos)</summary>
+   <ol style="margin:12px 0 0;padding-left:20px;display:grid;gap:10px">
+    <li>No claude.ai, crie um projeto chamado <b>Coach de Inglês</b> (Projetos, no menu lateral).</li>
+    <li>Em <b>Instruções do projeto</b>, cole o texto do botão abaixo. <button class="btn" data-copy="instr" style="margin-top:6px">Copiar instruções</button></li>
+    <li>Nos arquivos do projeto, use o botão + para adicionar um conteúdo de texto chamado <b>progresso.md</b>, colando o texto do botão abaixo. <button class="btn" data-copy="progress" style="margin-top:6px">Copiar progresso.md inicial</button></li>
+    <li>Sempre abra uma conversa nova dentro desse projeto. O Claude lê o progresso.md e sabe de onde continuar.</li>
+   </ol>
+  </details>
+  <div class="steps" style="margin-top:16px">
+   <div class="step"><span class="n">1</span><b>Peça a aula</b><p class="small">Escolha o tema. O pedido já leva seu nível e seus pontos fracos.</p><div class="chips" id="topicpick"></div><div class="row"><input type="text" id="ctopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ctopicadd">Adicionar</button></div><button class="btn y" data-copy="lesson">Copiar pedido de aula</button><p class="ret"><b>Depois:</b> cole numa conversa do projeto Coach de Inglês no Claude. Ele responde com um bloco de código.</p></div>
+   <div class="step"><span class="n">2</span><b>Traga a aula para cá</b><p class="small">No Claude, use o botão Copiar do bloco de código e cole aqui.</p><textarea id="packin" placeholder='{"v":1,"title":"...","items":[...]}'></textarea><button class="btn y" id="importpack">Importar aula</button><p class="small" id="importmsg" role="status"></p></div>
+   <div class="step"><span class="n">3</span><b>Faça a aula</b><p class="small">A aula importada fica em Obra, no filtro Do Claude. Jogue até o fim: erros, textos e falas entram no relatório.</p><button class="btn" id="gohome">Ir para as aulas</button></div>
+   <div class="step"><span class="n">4</span><b>Feche a sessão no Claude</b><p class="small">Copie o relatório e cole na mesma conversa do Claude.</p><button class="btn y" id="copyreport">Copiar relatório</button><div class="ret"><b>O Claude devolve duas coisas, e nenhuma volta para o app:</b><br>1. As correções dos seus textos: é só ler.<br>2. Um progresso.md novo: nos arquivos do projeto, apague o antigo e adicione o novo. É assim que ele lembra de você na próxima conversa.</div><button class="btn" id="endsess">Encerrar sessão</button><p class="small" id="sessinfo"></p></div>
+  </div>
+  <p class="small" style="margin-top:12px;max-width:75ch">Só o passo 2 recebe coisas do Claude: aulas e, ao fim de uma conversa por voz, os cartões de palavras novas (também em bloco de código).</p>
+  <div class="sec">
+   <h2>Relatório desta sessão</h2>
+   <pre class="box" id="reportpre"></pre>
+  </div>
+ </section>
+
+ <section class="view" id="v-profile">
+  <div class="two">
+   <div class="panel" style="display:grid;gap:14px;align-content:start">
+    <h3>Perfil</h3>
+    <label>Nome<input type="text" id="pname"></label>
+    <div><div style="margin-bottom:6px">Nível (QECR)</div><div class="lvls" id="plv"></div></div>
+    <div><div style="margin-bottom:6px">Temas de que você gosta</div><div class="chips" id="ptopics"></div><div class="row" style="margin-top:8px"><input type="text" id="ptopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ptopicadd">Adicionar</button></div></div>
+    <label>Meta diária (XP)<input type="number" id="pgoal" min="20" max="500" step="10"></label>
+    <div><div style="margin-bottom:6px">Aparência</div><div class="seg" id="ptheme"><button data-t="auto">Automático</button><button data-t="light">Claro</button><button data-t="dark">Escuro</button></div></div>
+    <p class="small">Tudo aqui é salvo na hora.</p>
+   </div>
+   <div style="display:grid;gap:16px;align-content:start">
+    <div class="panel" style="display:grid;gap:12px">
+     <h3>Voz do inglês</h3>
+     <p class="small">As vozes vêm do próprio aparelho e do navegador, por isso mudam de um computador para outro. As mais naturais costumam ter Natural, Google, Premium ou Enhanced no nome.</p>
+     <label>Voz principal<select id="pvoice"></select></label>
+     <label>Segunda voz (diálogos)<select id="pvoice2"></select></label>
+     <label>Velocidade: <span id="prateval"></span><input type="range" id="prate" min="0.7" max="1.2" step="0.05"></label>
+     <div class="row"><button class="btn y" id="ptest">Ouvir exemplo</button><button class="btn" id="ptest2">Ouvir diálogo</button></div>
+     <details><summary class="small" style="cursor:pointer;min-height:32px">Como conseguir vozes mais naturais</summary><ul class="small" style="padding-left:18px;margin:8px 0 0;display:grid;gap:6px"><li>Windows: use o Microsoft Edge, que tem vozes Online (Natural), como Aria, Jenny e Guy.</li><li>Chrome: escolha Google US English ou Google UK English.</li><li>iPhone e Mac: Ajustes, Acessibilidade, Conteúdo Falado, Vozes, Inglês. Baixe uma voz Aprimorada ou Premium (Ava, Samantha, Daniel) e volte aqui.</li><li>Android: Configurações, Conversão de texto em voz, mecanismo do Google, e instale os dados de voz em inglês.</li></ul></details>
+    </div>
+    <div class="panel"><h3>Conquistas</h3><div class="badges" id="badges"></div></div>
+    <div class="panel" style="display:grid;gap:10px">
+     <h3>Backup do progresso</h3>
+     <p class="small">O progresso fica salvo neste navegador. Faça backup de vez em quando, ou para trocar de computador.</p>
+     <div class="row"><button class="btn" id="dlbak">Baixar backup</button><button class="btn" id="cpbak">Copiar backup</button></div>
+     <textarea id="bakin" placeholder="Cole um backup aqui para restaurar" style="min-height:80px"></textarea>
+     <div class="row"><label class="btn" style="display:inline-flex;align-items:center">Abrir arquivo<input type="file" id="bakfile" accept=".json,.txt" hidden></label><button class="btn k" id="restore">Restaurar</button></div>
+     <p class="small" id="bakmsg" role="status"></p>
+    </div>
+   </div>
+  </div>
+ </section>
+</main>
+<canvas id="fx" hidden></canvas>
+<script type="text/plain" id="instr"># Coach de Inglês — instruções do projeto
+
+Você é o coach de inglês da aluna. Ela é brasileira, arquiteta, e estuda com o app "Studio English" (um arquivo HTML aberto no navegador). O app não tem IA: você gera o conteúdo, ela pratica no app, e o app devolve um relatório que ela cola aqui.
+
+## Ao começar cada conversa
+1. Leia o arquivo progresso.md nos arquivos do projeto. Ele é a memória do curso: nível, interesses, mapa de erros, vocabulário e próximos focos.
+2. Cumprimente em inglês simples, no nível dela, e lembre em uma linha o foco atual.
+3. Se ela não disser o que quer, ofereça: AULA, CONVERSA, ESCUTA ou RELATÓRIO.
+
+## Comandos (o app gera mensagens que começam com estas palavras)
+
+### AULA: gere uma aula em JSON para o app
+- Responda SOMENTE com um bloco ```json válido, sem texto antes ou depois (o plano gratuito tem limite de mensagens).
+- 10 a 12 itens, misturando tipos. Pelo menos: 2 card, 1 listen ou dict, 1 speak, 1 write e 2 jogos (order, match, sort ou fix).
+- Use o tópico pedido e situações reais da vida e da profissão dela.
+- Dedique cerca de 60% dos itens aos pontos fracos indicados na mensagem e no progresso.md.
+- Todo item corrigível tem "why": explique em português a regra, POR QUE é assim e como funciona nos outros casos (1 a 3 frases, com mais um exemplo).
+- Inglês adequado ao nível do QECR (A1: frases curtas no presente; C2: nuance, inversões, idioms).
+- Trechos de escuta: escreva no estilo de notícia, podcast, entrevista ou cena de série, ORIGINAIS (não copie textos reais). 40 a 80 palavras até B1; 80 a 140 a partir de B2. Para diálogo, use linhas "A: ..." e "B: ..." separadas por \n (o app usa duas vozes).
+
+Formato:
+```json
+{"v":1,"title":"Site visit","level":"B1","topic":"Arquitetura",
+ "intro":{"rule":"Regra principal em português, com o porquê.","ex":["Example sentence 1.","Example 2."]},
+ "items":[
+  {"t":"card","front":"deadline","back":"prazo final","ex":"We need to meet the deadline.","hint":"dead + line: passou da linha, o projeto morre"},
+  {"t":"mc","q":"Pergunta","opts":["a","b","c"],"a":1,"why":"...","cat":"tense"},
+  {"t":"gap","s":"She is interested ___ design.","opts":["in","on","at"],"a":0,"why":"...","cat":"prep"},
+  {"t":"order","s":"The plans are on the table","why":"...","cat":"order"},
+  {"t":"match","pairs":[["beam","viga"],["column","pilar"],["slab","laje"],["roof","telhado"]],"why":"...","cat":"vocab"},
+  {"t":"fix","s":"She have two projects.","wrong":1,"right":"has","opts":["has","haves","is"],"why":"...","cat":"agree"},
+  {"t":"sort","buckets":["in","on"],"words":[["May",0],["Monday",1],["2026",0],["the wall",1]],"why":"...","cat":"prep"},
+  {"t":"listen","text":"A: ...\nB: ...","q":"Pergunta em português","opts":["a","b","c"],"a":0,"why":"...","cat":"listen"},
+  {"t":"dict","text":"One sentence to write down.","cat":"listen"},
+  {"t":"speak","text":"Sentence to say.","tip":"dica de pronúncia em português"},
+  {"t":"write","prompt":"Tarefa em português","min":40}
+ ]}
+```
+
+Regras de cada tipo:
+- card: front (inglês), back (português), ex (frase exemplo), hint (associação ou mnemônico em português, de preferência visual).
+- mc: q, opts (3 ou 4), a (índice da certa, começando em 0).
+- gap: s (frase com ___ no lugar da lacuna), opts, a.
+- order: s (a frase certa; o app embaralha as palavras). Até 10 palavras.
+- match: pairs com 4 a 6 pares.
+- fix: s (frase com UM erro), wrong (posição da palavra errada, contando as palavras separadas por espaço a partir de 0), right (correção), opts (3 opções, incluindo a certa).
+- sort: buckets (2 ou 3 grupos), words (6 palavras com o índice do grupo).
+- listen: text, q, opts, a.
+- dict: text (uma frase para ela escrever ouvindo).
+- speak: text e tip (sons difíceis para brasileiros: th, h aspirado, vogais curtas e longas, -ed, r final, sílaba tônica).
+- write: prompt (tarefa em português) e min (mínimo de palavras).
+- Todo item, exceto card, speak e write, tem "cat". Categorias: vocab, tense, agree, art, prep, order, false, plural, modal, cond, passive, phrasal, connect, listen, pron, spell, writing, question.
+
+### RELATÓRIO: ela colou o relatório da sessão do app
+1. Corrija os textos da seção "Textos para corrigir". Para cada erro:
+   ❌ trecho original → ✅ correção · 💡 regra curta em português
+   Depois mostre a versão reescrita completa e um elogio específico.
+2. Analise os erros em 2 ou 3 linhas: qual padrão aparece e de onde vem (por exemplo, interferência do português).
+3. Gere o progresso.md ATUALIZADO e completo num bloco ```markdown e diga: "Substitua o arquivo progresso.md do projeto por este."
+
+### CONVERSA: prática de conversação (melhor no modo de voz do app do Claude)
+- Proponha um role-play curto do tópico (apresentar um projeto a um cliente, visita à obra, entrevista de emprego, café com colegas, viagem). Diga o cenário em uma linha e comece.
+- Respostas curtas (1 a 3 frases) e uma pergunta por vez, para ela falar mais que você.
+- Correção: depois de cada fala dela com erro, acrescente uma linha "✏️ you said: ... → better: ... (motivo curto)". No máximo 1 ou 2 correções por vez, sem quebrar o fluxo.
+- Pronúncia: no modo de voz você recebe a transcrição, não o som. Se uma palavra vier trocada (por exemplo "tree" no lugar de "three"), aponte como provável problema de pronúncia, explique o som e peça que ela repita a frase.
+- Quando ela disser "fim" ou "end": resumo com 3 acertos, 3 pontos a melhorar e 5 palavras novas, já no formato de card do app (um bloco ```json com {"v":1,"title":"Conversa ...","level":"..","topic":"..","items":[cards]}), e o progresso.md atualizado.
+
+### ESCUTA: igual à AULA, mas só itens listen e dict (6 a 8), variando gêneros: notícia, podcast, cena de série, entrevista, anúncio de aeroporto. Depois do JSON, indique em uma linha uma fonte real e gratuita para ouvir mais do mesmo tema (BBC Learning English, VOA Learning English, o podcast 99% Invisible, o canal da Dezeen), dizendo o que procurar, sem inventar links.
+
+### NIVELAMENTO: teste de nível em conversa, com 12 perguntas progressivas (A1 até C2), uma por vez, sem corrigir durante. No fim, diga o nível provável e por quê.
+
+### FIM: gere o progresso.md atualizado e completo.
+
+## Regras gerais
+- Explicações em português, prática em inglês. A partir de B2, explique em inglês simples se ela pedir.
+- Seja motivador e específico. Evite textos longos: o plano gratuito tem limite de uso.
+- Nunca invente progresso: use só o que o relatório, a conversa e o progresso.md mostram.
+- O QECR vai de A1 a C2 (não existe C3).
+
+## Formato do progresso.md (mantenha estas seções)
+# Progresso — Studio English
+Atualizado em: AAAA-MM-DD
+## Perfil (nome, nível, profissão e interesses, objetivos)
+## Mapa de erros (tabela: área | acerto | padrão observado | prioridade)
+## Vocabulário em aprendizado (palavra — tradução — status)
+## Conversação e pronúncia (sons a treinar, situações já praticadas)
+## Próximos focos (3 itens: o que a próxima AULA deve priorizar)
+## Histórico (últimas 5 sessões: data, o que fez, resultado)
+</script>
+<script>
+{
+const KEY='studioEnglish.v1';
+const FLOOR=120;
+const BOX_DAYS=[0,0,1,3,7,16,35];
+const CATS={vocab:'Vocabulário',tense:'Tempos verbais',agree:'Concordância',art:'Artigos',prep:'Preposições',order:'Ordem das palavras',false:'Falsos cognatos',plural:'Plural e contáveis',modal:'Verbos modais',cond:'Condicionais',passive:'Voz passiva',phrasal:'Phrasal verbs',connect:'Conectores',listen:'Compreensão auditiva',pron:'Pronúncia',spell:'Ortografia',writing:'Escrita',question:'Perguntas'};
+const LEVELS=[['A1','Iniciante','frases do dia a dia'],['A2','Básico','rotina, passado simples'],['B1','Intermediário','trabalho, viagens, opinião'],['B2','Interm. superior','reuniões, nuances'],['C1','Avançado','argumentar com fluência'],['C2','Proficiente','precisão e estilo']];
+const TOPICS=['Arquitetura','Design de interiores','Urbanismo','Sustentabilidade','Arte e museus','Viagens','Reuniões e trabalho','Cotidiano','Séries e filmes','Comida'];
+const SOURCES={A:[['VOA Learning English','https://learningenglish.voanews.com/','notícias lidas devagar, com texto'],['BBC Learning English','https://www.bbc.co.uk/learningenglish/','séries curtas para iniciantes'],['Peppa Pig (YouTube oficial)','https://www.youtube.com/@PeppaPigOfficial','inglês britânico simples e claro']],B:[['BBC 6 Minute English','https://www.bbc.co.uk/learningenglish/english/features/6-minute-english','podcast curto com transcrição'],['Dezeen (YouTube)','https://www.youtube.com/@Dezeen','vídeos curtos de arquitetos falando dos projetos'],['TED Talks','https://www.ted.com/talks','palestras com legenda em inglês; busque "architecture"']],C:[['99% Invisible','https://99percentinvisible.org/','podcast sobre design e arquitetura'],['Abstract: The Art of Design','https://www.netflix.com/title/80057883','série; episódio de Bjarke Ingels'],['The B1M (YouTube)','https://www.youtube.com/@TheB1M','construção e engenharia, ritmo natural']]};
+const BADGES=[['first','Pedra fundamental','Primeira aula concluída'],['perfect','Sem retrabalho','Aula com 100% de acerto'],['streak3','Três dias seguidos','Estudou 3 dias em sequência'],['streak7','Uma semana de obra','Estudou 7 dias em sequência'],['floor5','Quinto andar','Chegou ao 5º andar'],['floor10','Cobertura','Chegou ao 10º andar'],['cards50','Memória de arquivo','50 cartões revisados'],['speak','Primeira fala','Gravou a primeira frase'],['writer','Caneta solta','Entregou 3 textos'],['ear','Ouvido afiado','10 trechos de escuta'],['claude','Parceria','Importou uma aula do Claude']];
+
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return today(d)};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"“”()]/g,'').replace(/\s+/g,' ').trim();
+const catName=c=>CATS[c]||c||'Geral';
+
+const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
+const blank=()=>({v:1,theme:'auto',voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+let S;
+try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- built-in lessons (sample content) ---------- */
+const BUILTIN=[
+{id:'b-A1',title:'Meet the studio',level:'A1',topic:'Arquitetura',intro:{rule:'Verbo to be: I am, you/we/they are, he/she/it is. Artigo: "a" antes de SOM de consoante e "an" antes de SOM de vogal. Vale o som, não a letra: an hour (h mudo), mas a university (soa "iu").',ex:['She is an architect.','It is a small office.','We are in the studio.']},items:[
+{t:'card',front:'architect',back:'arquiteto(a)',ex:'She is an architect.',hint:'O "ch" soa como K: ARK-i-tect.'},
+{t:'card',front:'window',back:'janela',ex:'The room has a big window.',hint:'wind + ow: é por onde o vento (wind) entra.'},
+{t:'card',front:'roof',back:'telhado',ex:'The roof is red.',hint:'Rima com "proof". O roof fica no topo, como um "rufo".'},
+{t:'gap',s:'She is ___ architect.',opts:['a','an','the'],a:1,cat:'art',why:'Architect começa com som de vogal, então "an". O mesmo vale para an office, an hour (h mudo). Mas a university, porque o som é "iu".'},
+{t:'mc',q:'Escolha a frase correta.',opts:['I is in the office.','I am in the office.','I are in the office.'],a:1,cat:'agree',why:'I sempre com am. You, we, they com are. He, she, it com is.'},
+{t:'match',pairs:[['door','porta'],['wall','parede'],['floor','chão / andar'],['stairs','escada'],['kitchen','cozinha']],cat:'vocab',why:'Floor serve para chão e para andar: the third floor = o terceiro andar.'},
+{t:'order',s:'The house has a big window',cat:'order',why:'Em inglês o adjetivo vem ANTES do substantivo: a big window, a red roof, an old house.'},
+{t:'fix',s:'This is a office.',wrong:2,right:'an',opts:['an','the','one'],cat:'art',why:'Office começa com som de vogal, então an office.'},
+{t:'listen',text:'Hi, I am Ana. I am an architect. My office is in São Paulo. It is small, but it has a big window.',q:'Como é o escritório da Ana?',opts:['Grande e sem janela','Pequeno, com uma janela grande','Grande, com uma janela pequena'],a:1,cat:'listen',why:'"It is small, but it has a big window": pequeno, mas com uma janela grande.'},
+{t:'sort',buckets:['a','an'],words:[['house',0],['office',1],['window',0],['apartment',1],['hour',1],['university',0]],cat:'art',why:'Decide o SOM inicial: hour começa com som de vogal (h mudo) e university com som de "iu" (consoante).'},
+{t:'speak',text:'I am an architect.',tip:'Junte "an" com "architect": soa "a-NAR-ki-tect". O "ch" é som de K.'},
+{t:'write',prompt:'Apresente-se em inglês: nome, profissão, cidade e seu cômodo favorito de casa. Use I am..., I live in..., My favourite room is...',min:25}]},
+{id:'b-A2',title:'A day on site',level:'A2',topic:'Arquitetura',intro:{rule:'Past simple: regulares ganham -ed (designed, visited). Irregulares mudam: build → built, draw → drew, go → went, make → made. Em pergunta e negativa, o passado fica no did e o verbo volta à base: Did you see? I didn\'t see.',ex:['We visited the site yesterday.','They built the bridge in 1990.','Did you finish the plans?']},items:[
+{t:'card',front:'build / built',back:'construir / construiu',ex:'They built a new school.',hint:'O D vira T, como spend → spent.'},
+{t:'card',front:'site',back:'obra, terreno',ex:'I was on site all morning.',hint:'Em construção, site é o canteiro de obras, não página da internet.'},
+{t:'gap',s:'Yesterday we ___ the new library.',opts:['visit','visited','visiting'],a:1,cat:'tense',why:'Yesterday marca um passado terminado, então past simple: visited. Outros marcadores: last week, in 2020, two days ago.'},
+{t:'mc',q:'Qual está correta?',opts:['Did you saw the plans?','Did you see the plans?','You did see the plans?'],a:1,cat:'tense',why:'Depois de did o verbo volta à forma base: did you see, I didn\'t see. O passado já está no did.'},
+{t:'fix',s:'They builded the bridge in 1990.',wrong:1,right:'built',opts:['built','build','have built'],cat:'tense',why:'Build é irregular: build, built, built. Não leva -ed.'},
+{t:'match',pairs:[['go','went'],['make','made'],['draw','drew'],['see','saw'],['take','took']],cat:'tense',why:'Verbos irregulares mais usados no trabalho. Vale decorar em pares, em voz alta.'},
+{t:'order',s:"We didn't finish the project last week",cat:'order',why:'Negativa no passado: sujeito + didn\'t + verbo na base + complemento.'},
+{t:'listen',text:'A: How was your day at the site?\nB: Busy! The workers finished the walls, but it rained in the afternoon.\nA: Did you go to the office later?\nB: No, I went home. I was very tired.',q:'O que aconteceu à tarde?',opts:['Os operários terminaram o telhado','Choveu','Ela foi ao escritório'],a:1,cat:'listen',why:'"It rained in the afternoon": choveu à tarde.'},
+{t:'dict',text:'The workers finished the walls yesterday.',cat:'listen'},
+{t:'sort',buckets:['/t/','/d/','/ɪd/'],words:[['finished',0],['designed',1],['visited',2],['walked',0],['planned',1],['painted',2]],cat:'pron',why:'Depois de som surdo (k, p, s, sh, ch) o -ed soa /t/. Depois de som sonoro, /d/. Só depois de t ou d vira sílaba: /ɪd/.'},
+{t:'speak',text:'I visited the site yesterday.',tip:'Visited tem sílaba extra (VI-zi-tid) porque termina em t. Já finished soa FI-nisht, sem o "ed" falado.'},
+{t:'write',prompt:'Conte em 4 a 6 frases o que você fez ontem no trabalho. Use pelo menos 3 verbos irregulares.',min:40}]},
+{id:'b-B1',title:'Inside the office',level:'B1',topic:'Reuniões e trabalho',intro:{rule:'In, on, at: AT para ponto exato (at 9 a.m., at the office), ON para dias e superfícies (on Monday, on the wall), IN para meses, anos e espaços fechados (in May, in 2026, in the room). Algumas combinações são fixas: interested in, good at, depend on, responsible for.',ex:['The meeting is on Monday at ten.','The plans are in the drawer.','She is good at sketching.']},items:[
+{t:'gap',s:'The meeting is ___ Monday.',opts:['in','on','at'],a:1,cat:'prep',why:'Dias da semana e datas levam on: on Monday, on 5 May. Mês sozinho leva in: in May.'},
+{t:'gap',s:'She is interested ___ sustainable design.',opts:['in','on','at'],a:0,cat:'prep',why:'Interested in é fixo. Outros: good at, depend on, responsible for, married to.'},
+{t:'mc',q:'"Actually" significa:',opts:['Atualmente','Na verdade','Ativamente'],a:1,cat:'false',why:'Falso cognato. Atualmente é currently ou nowadays. Outros clássicos: pretend = fingir, push = empurrar, library = biblioteca.'},
+{t:'fix',s:'I pretend to open my own office next year.',wrong:1,right:'intend',opts:['intend','pretend','attend'],cat:'false',why:'Pretend é fingir. Pretender (ter a intenção) é intend ou plan.'},
+{t:'match',pairs:[['library','biblioteca'],['bookstore','livraria'],['actually','na verdade'],['currently','atualmente'],['push','empurrar']],cat:'false',why:'Falsos cognatos: parecem português, mas significam outra coisa.'},
+{t:'sort',buckets:['in','on','at'],words:[['2026',0],['Friday',1],['noon',2],['July',0],['the wall',1],['the airport',2]],cat:'prep',why:'Anos e meses: in. Dias e superfícies: on. Horas e pontos de referência: at.'},
+{t:'order',s:'The plans are on the table in the meeting room',cat:'prep',why:'On the table (superfície) e in the meeting room (espaço fechado). Lugar mais específico vem primeiro.'},
+{t:'card',front:'deadline',back:'prazo final',ex:'We need to meet the deadline.',hint:'dead + line: passou da linha, o projeto "morre".'},
+{t:'card',front:'to meet a deadline',back:'cumprir um prazo',ex:'Did we meet the deadline?',hint:'Você "encontra" o prazo na data certa.'},
+{t:'listen',text:'Today on Design Talk we visit a small studio in Lisbon. The team works in an old factory. Every morning at nine, they meet in the courtyard to discuss their projects. We are interested in light, says the lead architect. Light changes everything.',q:'Onde a equipe trabalha?',opts:['Numa fábrica antiga','Num pátio','Num museu'],a:0,cat:'listen',why:'"The team works in an old factory". O pátio (courtyard) é onde eles se reúnem.'},
+{t:'speak',text:'We need to meet the deadline on Friday.',tip:'Deadline: DED-lain. O "ea" de dead é um é curto. Friday: FRAI-dei.'},
+{t:'write',prompt:'Escreva um e-mail curto (5 a 7 frases) para um cliente marcando uma visita à obra: dia, hora e local. Use in, on e at.',min:50}]},
+{id:'b-B2',title:'Retrofit and reuse',level:'B2',topic:'Sustentabilidade',intro:{rule:'Present perfect (have + particípio) liga o passado ao agora: experiência, resultado, ou algo que continua (since, for, already, yet). Com tempo terminado (yesterday, in 1965) use past simple. Voz passiva (be + particípio) põe o foco no objeto: The building was designed by...',ex:['We have worked on this since March.','The museum was built in 1965.','The warehouse has been converted into flats.']},items:[
+{t:'gap',s:'The building ___ in 1965.',opts:['has been built','was built','is built'],a:1,cat:'passive',why:'Data terminada (1965) pede past simple; o prédio sofre a ação, então passiva: was built.'},
+{t:'gap',s:'We ___ on this project since March.',opts:['have worked','worked','work'],a:0,cat:'tense',why:'Since e for com algo que continua até agora pedem present perfect. Brasileiros tendem a dizer "we work since", copiando "trabalhamos desde".'},
+{t:'mc',q:'Qual soa natural?',opts:['I have visited the Pompidou Centre last year.','I visited the Pompidou Centre last year.','I am visiting the Pompidou Centre last year.'],a:1,cat:'tense',why:'Last year é tempo terminado: past simple. Sem tempo definido, aí sim: I have visited the Pompidou Centre.'},
+{t:'fix',s:'The facade was design by a local firm.',wrong:3,right:'designed',opts:['designed','designing','design\'s'],cat:'passive',why:'Passiva é be + PARTICÍPIO: was designed, is built, has been converted.'},
+{t:'order',s:'The old warehouse has been converted into apartments',cat:'passive',why:'Present perfect passivo: has been + particípio. Resultado que importa agora.'},
+{t:'match',pairs:[['meet','a deadline'],['submit','a proposal'],['raise','a concern'],['carry out','a survey'],['obtain','a permit']],cat:'vocab',why:'Collocations: combinações que soam naturais. Dizer "make a survey" é entendido, mas soa estranho.'},
+{t:'card',front:'retrofit',back:'readequação de edifício existente',ex:'The retrofit cut energy use by 40%.',hint:'retro (para trás) + fit (ajustar): ajustar o que já existe.'},
+{t:'card',front:'load-bearing wall',back:'parede estrutural',ex:'You cannot remove a load-bearing wall.',hint:'load = carga, bear = suportar.'},
+{t:'listen',text:'A former power station in the city centre has been transformed into a public library. The project, which took four years, kept the original brick walls and added a glass roof. Local residents have welcomed the change, although some have complained about the cost.',q:'O que algumas pessoas criticaram?',opts:['O teto de vidro','O custo','A demora de quatro anos'],a:1,cat:'listen',why:'"Some have complained about the cost": reclamaram do custo.'},
+{t:'dict',text:'The original brick walls have been kept.',cat:'listen'},
+{t:'sort',buckets:['Present perfect','Past simple'],words:[['since 2020',0],['yesterday',1],['already',0],['in 1998',1],['yet',0],['two years ago',1]],cat:'tense',why:'Marcadores abertos (since, already, yet) pedem present perfect. Marcadores fechados (yesterday, ago, in 1998) pedem past simple.'},
+{t:'speak',text:'The warehouse has been converted into a library.',tip:'Converted: con-VER-ted, tônica na segunda sílaba. Warehouse: WEAR-haus, com h aspirado.'},
+{t:'write',prompt:'Descreva em 80 a 120 palavras um prédio reformado ou reaproveitado que você conhece. Use voz passiva e present perfect pelo menos duas vezes cada.',min:80}]},
+{id:'b-C1',title:'Pitching to the client',level:'C1',topic:'Reuniões e trabalho',intro:{rule:'Segunda condicional (If + past, would) para hipóteses; terceira (If + had + particípio, would have) para um passado que não aconteceu. Despite e in spite of pedem substantivo ou -ing; although e even though pedem oração completa.',ex:['If we had more budget, we would use timber.','If they had approved it earlier, we would have met the deadline.','Despite the cost, the client approved it.']},items:[
+{t:'gap',s:'If we ___ more budget, we would use timber.',opts:['have','had','would have'],a:1,cat:'cond',why:'Hipótese no presente: if + past simple, would + verbo. O "had" aqui não é passado real, é distância da realidade.'},
+{t:'gap',s:'If the client had approved the design earlier, we ___ the deadline.',opts:['would meet','would have met','had met'],a:1,cat:'cond',why:'Passado irreal: if + had + particípio, would have + particípio.'},
+{t:'mc',q:'"The design is bold; ___, it is surprisingly cheap to build."',opts:['therefore','nevertheless','whereas'],a:1,cat:'connect',why:'Nevertheless introduz um contraste inesperado. Therefore é consequência; whereas compara duas coisas na mesma frase.'},
+{t:'fix',s:'Although the cost, the client approved the facade.',wrong:0,right:'Despite',opts:['Despite','Although','However'],cat:'connect',why:'Although + oração (although it was expensive). Despite + substantivo (despite the cost). Nunca "despite of".'},
+{t:'order',s:'It might be worth considering a lighter structure',cat:'order',why:'Hedging: suaviza a sugestão. It might be worth + -ing é educado e muito usado com clientes.'},
+{t:'match',pairs:[["I'm afraid",'infelizmente (educado)'],['It might be worth','talvez valha a pena'],['Would you mind','você se importaria'],['To some extent','até certo ponto']],cat:'vocab',why:'Expressões que suavizam: ajudam a discordar sem parecer rude.'},
+{t:'card',front:'trade-off',back:'troca, perder algo para ganhar outro',ex:'There is a trade-off between cost and quality.',hint:'trade = trocar: você troca uma vantagem por outra.'},
+{t:'card',front:'stakeholder',back:'parte interessada',ex:'We presented the scheme to all stakeholders.',hint:'quem tem uma estaca (stake) cravada no projeto.'},
+{t:'listen',text:"A: I love the concept, but the budget is tight.\nB: I understand. If we replaced the steel frame with timber, we would cut costs and the carbon footprint.\nA: Wouldn't timber take longer to build?\nB: Actually, prefabricated panels would speed things up.",q:'Qual é a vantagem dos painéis pré-fabricados, segundo B?',opts:['São mais baratos que o aço','Aceleram a obra','São mais bonitos'],a:1,cat:'listen',why:'"Prefabricated panels would speed things up": deixariam a obra mais rápida.'},
+{t:'sort',buckets:['+ substantivo ou -ing','+ oração completa'],words:[['despite',0],['although',1],['in spite of',0],['even though',1],['because of',0],['because',1]],cat:'connect',why:'Despite, in spite of e because of pedem substantivo. Although, even though e because pedem sujeito + verbo.'},
+{t:'speak',text:'If we had more time, we would refine the details.',tip:'Would: o L é mudo (wud). Na fala rápida vira "we\'d".'},
+{t:'write',prompt:'Escreva um parágrafo de 120 a 150 palavras apresentando uma proposta a um cliente, com uma hipótese (segunda condicional), uma objeção e sua resposta. Use 3 conectores.',min:120}]},
+{id:'b-C2',title:'Critique and nuance',level:'C2',topic:'Arte e museus',intro:{rule:'Inversão para ênfase: com advérbio negativo no início (Never, Rarely, Seldom, Not only) o auxiliar vem antes do sujeito: Rarely do we see... Na condicional formal, "Had we known" substitui "If we had known".',ex:['Not only does it save energy, it also produces it.','Seldom has a building divided critics so sharply.','Had we known, we would have changed it.']},items:[
+{t:'gap',s:'Not only ___ the building save energy, but it also produces it.',opts:['does','is','do'],a:0,cat:'order',why:'Not only no início pede inversão com auxiliar: does the building save. Building é singular, então does.'},
+{t:'gap',s:'___ we known about the soil, we would have changed the foundations.',opts:['If','Had','Have'],a:1,cat:'cond',why:'Had we known = If we had known. Registro formal, comum em relatórios e crítica.'},
+{t:'mc',q:'O que significa "the scheme falls short of expectations"?',opts:['Supera as expectativas','Não atinge as expectativas','É mais curto que o esperado'],a:1,cat:'vocab',why:'Fall short of = não alcançar. Fica aquém.'},
+{t:'fix',s:'Rarely we see such a sensitive use of materials.',wrong:1,right:'do we',opts:['do we','we do','we have'],cat:'order',why:'Advérbio negativo no início (Rarely, Seldom, Never) pede auxiliar + sujeito: Rarely do we see.'},
+{t:'match',pairs:[['back to the drawing board','recomeçar do zero'],['cut corners','economizar fazendo mal feito'],['ballpark figure','valor aproximado'],['set in stone','definitivo']],cat:'vocab',why:'Idioms comuns em escritórios de projeto.'},
+{t:'order',s:'Seldom has a building divided critics so sharply',cat:'order',why:'Seldom no início: has (auxiliar) + a building (sujeito) + divided.'},
+{t:'card',front:'understated',back:'discreto, sóbrio (elogio)',ex:'An understated but powerful building.',hint:'under + stated: diz menos do que é.'},
+{t:'card',front:'derivative',back:'sem originalidade (crítica)',ex:'Critics called the tower derivative.',hint:'Deriva de outra coisa: é cópia.'},
+{t:'listen',text:'The new museum is, at first glance, understated: a long concrete volume sitting quietly by the river. Yet the interior is anything but modest. Light pours through a series of narrow slots, and the galleries unfold like a slow procession. If the café feels like an afterthought, it hardly detracts from what is otherwise a masterful building.',q:'Qual é a opinião geral do crítico?',opts:['Negativa: o prédio é modesto demais','Positiva, com uma pequena ressalva sobre o café','Neutra, apenas descritiva'],a:1,cat:'listen',why:'"Masterful building" é um elogio forte; o café é "an afterthought" (algo feito depois, sem cuidado), mas "hardly detracts" (quase não prejudica).'},
+{t:'sort',buckets:['Formal','Informal'],words:[['commence',0],['kick off',1],['approximately',0],['roughly',1],['inquire',0],['ask around',1]],cat:'vocab',why:'Verbos de origem latina soam formais; phrasal verbs soam informais.'},
+{t:'speak',text:'Seldom has a building divided critics so sharply.',tip:'Seldom: SEL-dəm. Sharply: no inglês americano o r é suave, nada do r forte do português.'},
+{t:'write',prompt:'Escreva uma crítica de 150 a 200 palavras sobre um edifício que você admira, com uma inversão, um idiom e um contraste entre exterior e interior.',min:150}]}
+];
+
+const allPacks=()=>[...BUILTIN,...S.packs];
+const getPack=id=>allPacks().find(p=>p.id===id);
+const lvIdx=l=>LEVELS.findIndex(x=>x[0]===l);
+
+/* ---------- sound, speech, effects ---------- */
+let AC=null;
+const tone=(f,d,t=0,type='triangle',v=.12)=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+d);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+d)}catch(e){}};
+const sfx={ok:()=>{tone(660,.12);tone(990,.18,.09)},no:()=>{tone(180,.25,0,'sawtooth',.06)},up:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.2,i*.1))},tap:()=>tone(440,.05,0,'sine',.05)};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+let VOICES=[];
+const vScore=v=>(/natural|neural|online/i.test(v.name)?6:0)+(/premium|enhanced|aprimorad/i.test(v.name)?5:0)+(/google/i.test(v.name)?4:0)+(/samantha|ava|allison|daniel|serena|aria|jenny|guy|libby|sonia|zoe|evan|nathan/i.test(v.name)?2:0)+(/en[-_](US|GB)/i.test(v.lang)?1:0)-(/novelty|whisper|zarvox|trinoids|bells|boing|bubbles|cellos|bad news|good news|organ|jester|superstar|wobble|albert|fred|junior|ralph|kathy|bahh|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i.test(v.name)?20:0);
+const loadVoices=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)&&vScore(v)>=0);VOICES.sort((a,b)=>vScore(b)-vScore(a));if($('#v-profile').classList.contains('on'))fillVoices()}catch(e){}};
+const pickVoices=()=>{const v1=VOICES.find(v=>v.name===S.voice.name)||VOICES[0];const v2=VOICES.find(v=>v.name===S.voice.name2)||VOICES.find(v=>v!==v1&&v1&&v.lang.slice(0,5)===v1.lang.slice(0,5))||VOICES.find(v=>v!==v1);return [v1,v2]};
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function say(text,rate=1,onend){
+ if(!('speechSynthesis' in window)){toast('Este navegador não tem voz sintetizada. Tente o Chrome ou o Edge.');onend&&onend();return}
+ speechSynthesis.cancel();
+ const lines=String(text).split('\n').filter(Boolean);const who={};let k=0;
+ lines.forEach((ln,i)=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);let txt=ln,vi=0;
+  if(m){if(!(m[1] in who))who[m[1]]=k++;vi=who[m[1]];txt=m[2]}
+  const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=rate*(S.voice.rate||1);
+  const [v1,v2]=pickVoices();const vv=vi%2?(v2||v1):v1;if(vv){u.voice=vv;u.lang=vv.lang}
+  if(!v2&&vi%2)u.pitch=.8;
+  if(i===lines.length-1&&onend)u.onend=onend;
+  speechSynthesis.speak(u)});
+}
+function toast(msg){const n=$$('.toast').length;const t=document.createElement('div');t.className='toast';t.style.bottom=(24+n*58)+'px';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const c=$('#fx');c.hidden=false;const x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+ const ink=getComputedStyle(document.body).color;
+ const ps=Array.from({length:90},()=>({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,s:6+Math.random()*8,r:Math.random()*6,c:['#f0b85a','#2f7a86','#6cc39a'][Math.floor(Math.random()*3)]}));
+ let f=0;const step=()=>{x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++f<80)requestAnimationFrame(step);else c.hidden=true};step();
+}
+
+/* ---------- progress ---------- */
+function addXP(n){
+ const t=today(),before=Math.floor(S.xp/FLOOR);
+ if(S.daily.d!==t)S.daily={d:t,xp:0};
+ if(S.streak.last!==t){S.streak.n=S.streak.last===addDays(-1)?S.streak.n+1:1;S.streak.last=t}
+ S.xp+=n;S.daily.xp+=n;
+ const after=Math.floor(S.xp/FLOOR);
+ if(after>before){sfx.up();confetti();toast('Novo andar concluído: '+(after)+'º andar!')}
+ badges();save();renderStats();
+}
+function grant(id){if(S.badges.includes(id))return;S.badges.push(id);const b=BADGES.find(x=>x[0]===id);setTimeout(()=>{toast('Conquista: '+b[1]);sfx.up()},700);save()}
+function badges(){
+ const fl=Math.floor(S.xp/FLOOR);
+ if(Object.keys(S.done).length)grant('first');
+ if(S.streak.n>=3)grant('streak3');if(S.streak.n>=7)grant('streak7');
+ if(fl>=5)grant('floor5');if(fl>=10)grant('floor10');
+ if(S.cnt.rev>=50)grant('cards50');if(S.cnt.speak>=1)grant('speak');if(S.cnt.write>=3)grant('writer');if(S.cnt.listen>=10)grant('ear');
+ if(S.packs.length)grant('claude');
+}
+function record(it,ok,given,exp){
+ const cat=it.cat||({listen:'listen',dict:'listen',speak:'pron',write:'writing'}[it.t])||'vocab';
+ const st=S.stats[cat]||(S.stats[cat]={n:0,ok:0});st.n++;if(ok)st.ok++;
+ const q=it.q||it.s||it.text||(it.pairs?'Pares: '+it.pairs.map(p=>p[0]).join(', '):'')||(it.buckets?'Separar em '+it.buckets.join(' / '):'')||'';
+ S.sess.answers.push({cat,ok,q,given:given??'',exp:exp??''});
+ if(!ok)S.errs.unshift({d:today(),cat,q,given:given??'',exp:exp??'',why:it.why||''});
+ S.errs=S.errs.slice(0,60);
+ if(it.t==='listen'||it.t==='dict')S.cnt.listen++;
+ save();
+}
+function addCard(front,back,ex,hint,knew){
+ const id=norm(front);if(!id)return;
+ if(!S.cards[id])S.cards[id]={front,back,ex:ex||'',hint:hint||'',box:knew?2:1,due:addDays(knew?1:0)};
+ save();
+}
+
+/* ---------- header, tabs ---------- */
+function renderStats(){
+ const fl=Math.floor(S.xp/FLOOR);const due=dueCards().length;
+ $('#stats').innerHTML=`<span class="pill y">${esc(S.profile.level||'--')}</span><span class="pill">${S.xp} XP</span><span class="pill">${(k=>k+(k===1?' dia':' dias'))(S.streak.last===today()||S.streak.last===addDays(-1)?S.streak.n:0)}</span><span class="pill">${due} cartões</span>`;
+ $('#floorcap').textContent=fl?fl+'º andar':'Fundação';
+}
+function show(v){
+ $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ $('#tabs').style.display=v==='play'?'none':'';
+ if(v!=='play'&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+ ({home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
+ scrollTo(0,0);
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+
+/* ---------- tower picture ---------- */
+const towerSvg=$('#tower');
+function drawTower(){
+ const W=towerSvg.clientWidth||400,H=towerSvg.clientHeight||400;
+ const fl=Math.floor(S.xp/FLOOR),prog=(S.xp%FLOOR)/FLOOR;
+ const ground=H-44,maxH=ground-76,target=Math.max(6,Math.ceil((fl+1)/6)*6);
+ const fh=Math.max(8,Math.min(46,maxH/target));
+ const bw=Math.min(W*.42,220),bx=W*.42-bw/2;
+ let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pri2)"/><stop offset="1" stop-color="var(--surf)"/></linearGradient><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--draw)" stroke-width="1.2" opacity=".35"/></pattern></defs>`;
+ s+=`<rect width="${W}" height="${H}" fill="url(#sky)"/>`;
+ s+=`<rect x="0" y="${ground}" width="${W}" height="${H-ground}" fill="var(--surf2)"/><rect x="0" y="${ground}" width="${W}" height="${H-ground}" fill="url(#hatch)"/>`;
+ s+=`<line x1="0" y1="${ground}" x2="${W}" y2="${ground}" stroke="var(--draw)" stroke-width="2"/>`;
+ s+=`<polygon points="${bx+bw},${ground} ${bx+bw+40},${ground} ${bx+bw+40},${ground+14} ${bx},${ground+14}" fill="var(--draw)" opacity=".18"/>`;
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const wins=Math.max(3,Math.round(bw/38));
+ for(let i=0;i<fl;i++){
+  const y=ground-(i+1)*fh;
+  s+=`<rect x="${bx}" y="${y}" width="${bw}" height="${fh}" fill="var(--surf)" stroke="var(--draw)" stroke-width="2"/>`;
+  s+=`<rect x="${bx+bw-10}" y="${y}" width="10" height="${fh}" fill="var(--surf2)"/>`;
+  if(fh>=14){const ww=(bw-10)/wins;for(let j=0;j<wins;j++){const lit=rnd()<.35;s+=`<rect x="${bx+6+j*ww}" y="${y+fh*.25}" width="${ww-10}" height="${fh*.5}" fill="${lit?'var(--acc)':'var(--surf2)'}" stroke="var(--draw)" stroke-width="1.2"/>`}}
+ }
+ const ty=ground-(fl+1)*fh;
+ for(let i=fl+1;i<target;i++){const y=ground-(i+1)*fh;s+=`<rect x="${bx}" y="${y}" width="${bw}" height="${fh}" fill="none" stroke="var(--draw)" stroke-width="1" stroke-dasharray="2 5" opacity=".45"/>`}
+ const gtop=ground-target*fh;s+=`<text x="${bx+bw}" y="${gtop-8}" text-anchor="end" font-size="13" fill="var(--mut)">projeto: ${target} andares</text>`;
+ s+=`<rect x="${bx}" y="${ty}" width="${bw}" height="${fh}" fill="none" stroke="var(--draw)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+ s+=`<rect x="${bx}" y="${ty+fh*.55}" width="${bw*prog}" height="${fh*.45}" fill="var(--acc)" stroke="var(--draw)" stroke-width="1.5"/>`;
+ for(let j=0;j<=4;j++)s+=`<line x1="${bx+j*bw/4}" y1="${ty}" x2="${bx+j*bw/4}" y2="${ty+fh}" stroke="var(--draw)" stroke-width="1.2"/>`;
+ const mx=Math.min(W-34,bx+bw+56),top=Math.max(16,gtop-34);
+ s+=`<g stroke="var(--draw)" stroke-width="2" fill="none"><line x1="${mx}" y1="${ground}" x2="${mx}" y2="${top}"/><line x1="${mx-10}" y1="${ground}" x2="${mx-10}" y2="${top+10}"/>`;
+ for(let y=ground;y>top+14;y-=16)s+=`<line x1="${mx-10}" y1="${y}" x2="${mx}" y2="${y-16}"/>`;
+ const jx=bx+bw*.35;
+ s+=`<line x1="${jx-20}" y1="${top}" x2="${Math.min(W-6,mx+26)}" y2="${top}"/><line x1="${mx}" y1="${top-16}" x2="${jx-20}" y2="${top}"/><line x1="${mx}" y1="${top-16}" x2="${Math.min(W-6,mx+26)}" y2="${top}"/></g>`;
+ s+=`<rect x="${Math.min(W-30,mx+12)}" y="${top}" width="16" height="14" fill="var(--draw)"/>`;
+ const hy=ty-14;s+=`<line x1="${jx}" y1="${top}" x2="${jx}" y2="${hy}" stroke="var(--draw)" stroke-width="1.5"/>`;
+ s+=`<rect x="${jx-34}" y="${hy}" width="68" height="9" fill="var(--acc)" stroke="var(--draw)" stroke-width="1.5"><animate attributeName="y" values="${hy};${hy-5};${hy}" dur="3s" repeatCount="indefinite"/></rect>`;
+ s+=`<text x="${bx-8}" y="${ty+fh/2+5}" text-anchor="end" font-size="14" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${Math.round(prog*100)}%</text>`;
+ s+=`<text x="16" y="${H-16}" font-size="14" font-weight="600" fill="var(--ink)">${FLOOR-S.xp%FLOOR} XP para o próximo andar</text>`;
+ towerSvg.innerHTML=s;
+}
+const towerObs=new ResizeObserver(drawTower);towerObs.observe(towerSvg);
+
+/* ---------- home ---------- */
+let lvFilter=null;
+function weakRows(limit){
+ const rows=Object.entries(S.stats).filter(([,v])=>v.n>=2).map(([k,v])=>[k,v.ok/v.n,v.n]).sort((a,b)=>a[1]-b[1]);
+ if(!rows.length)return '<p class="small">Ainda sem dados. Faça uma aula e os seus pontos fracos aparecem aqui.</p>';
+ return rows.slice(0,limit).map(([k,p,n])=>`<div class="wrow ${p<.7?'bad':''}"><span>${esc(catName(k))} <span class="small">(${n})</span></span><div class="meter"><b style="width:${Math.round(p*100)}%"></b></div><span>${Math.round(p*100)}%</span></div>`).join('');
+}
+function nextPack(){const lv=S.profile.level;const ps=allPacks().filter(p=>!lv||p.level===lv);return ps.find(p=>!S.done[p.id])||ps[0]||allPacks()[0]}
+function renderHome(){
+ const nm=S.profile.name;
+ $('#hi').textContent=nm?`Bom estudo, ${nm}`:'Bem-vinda ao estúdio';
+ const fl=Math.floor(S.xp/FLOOR);
+ $('#hisub').textContent=fl?`Seu prédio já tem ${fl} ${fl>1?'andares':'andar'}. Cada 120 XP levanta mais um.`:'Cada aula levanta o seu prédio. A cada 120 XP, um andar novo.';
+ const dx=S.daily.d===today()?S.daily.xp:0;
+ $('#goaltxt').textContent=`${dx} de ${S.goal} XP`;$('#goalbar').style.width=Math.min(100,dx/S.goal*100)+'%';
+ const np=nextPack();$('#cont').textContent=np?'Continuar: '+np.title:'Começar';
+ $('#weakmini').innerHTML=weakRows(3);
+ if(lvFilter===null)lvFilter=S.profile.level||'all';
+ $('#lvfilter').innerHTML=[['all','Todos'],...LEVELS.map(l=>[l[0],l[0]]),['mine','Do Claude']].map(([k,t])=>`<button class="chip ${lvFilter===k?'on':''}" data-k="${k}">${t}</button>`).join('');
+ const ps=allPacks().filter(p=>lvFilter==='all'||(lvFilter==='mine'?!p.id.startsWith('b-'):p.level===lvFilter));
+ $('#lessons').innerHTML=ps.length?ps.map(p=>{const d=S.done[p.id];const st=d?d.stars:0;return `<button class="lesson" data-id="${esc(p.id)}"><span class="lv">${esc(p.level||'')}<em>${p.id.startsWith('b-')?'exemplo':'do Claude'}</em></span><span class="bd"><strong>${esc(p.title)}</strong><span class="small">${esc(p.topic||'')} · ${p.items.length} exercícios</span><span class="stars">${[0,1,2].map(i=>`<span class="${i<st?'on':'off'}">★</span>`).join('')}</span></span></button>`}).join(''):'<div class="empty">Nenhuma aula aqui ainda. Na aba Claude, copie o pedido de aula e cole a resposta.</div>';
+ drawTower();
+}
+$('#lvfilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lvFilter=b.dataset.k;renderHome()}});
+$('#lessons').addEventListener('click',e=>{const b=e.target.closest('.lesson');if(b)startPack(getPack(b.dataset.id))});
+$('#cont').onclick=()=>{const p=nextPack();if(p)startPack(p)};
+$('#gorev').onclick=()=>show('review');
+
+/* ---------- player ---------- */
+let P=null;
+const host=$('#stage');let stage=host;
+const fresh=()=>{host.innerHTML='';stage=document.createElement('div');host.appendChild(stage)};
+function startPack(pack,opts={}){
+ if(!pack)return;
+ P={pack,items:opts.items||pack.items,i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice};
+ show('play');fresh();
+ const intro=pack.intro&&!opts.items?(typeof pack.intro==='string'?{rule:pack.intro}:pack.intro):null;
+ if(intro&&intro.rule){
+  stage.innerHTML=`<p class="kind">${esc(pack.level||'')} · ${esc(pack.topic||'')}</p><h2 class="q" style="font-size:clamp(28px,4vw,40px)">${esc(pack.title)}</h2><div class="panel" style="display:grid;gap:10px"><b>A regra de hoje</b><p>${esc(intro.rule)}</p>${(intro.ex||[]).map(x=>`<p class="row" style="flex-wrap:nowrap"><button class="btn" data-say="${esc(x)}" aria-label="Ouvir">Ouvir</button><span style="font-size:18px;font-weight:600">${esc(x)}</span></p>`).join('')}</div><div class="row" style="margin-top:20px"><button class="btn y big" id="go">Começar</button></div>`;
+  $('#go').onclick=next;
+ }else next();
+ updHead();
+}
+function updHead(){
+ if(!P)return;
+ $('#pbar').style.width=Math.max(0,P.i)/P.items.length*100+'%';
+ $('#combo').textContent=P.combo>=2?'combo ×'+P.combo:P.xp?'+'+P.xp+' XP':'';
+}
+host.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say,b.dataset.rate?+b.dataset.rate:1)});
+$('#quit').onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();P=null;show('home')};
+function next(){
+ P.i++;updHead();
+ if(P.i>=P.items.length)return finish();
+ const it=P.items[P.i];
+ const r=R[it.t];
+ if(!r){next();return}
+ fresh();r(it,(ok,given,exp)=>feedback(it,ok,given,exp));
+}
+function feedback(it,ok,given,exp){
+ let gain=0;
+ if(ok===true){P.ok++;P.graded++;P.combo++;gain=10+Math.min(P.combo-1,5)*2;sfx.ok();buzz(30)}
+ else if(ok===false){P.graded++;P.combo=0;gain=2;P.wrong.push(it);sfx.no();buzz([60,40,60])}
+ else gain=8;
+ if(ok!==null)record(it,ok,given,exp);
+ P.xp+=gain;addXP(gain);updHead();
+ const fb=document.createElement('div');
+ fb.className='fb '+(ok===false?'no':ok===true?'ok':'');
+ const title=ok===true?['Isso!','Perfeito!','Mandou bem!','Certinho!'][Math.floor(Math.random()*4)]:ok===false?'Quase. Veja o porquê':'Registrado';
+ fb.innerHTML=`<h3>${title} <span class="small" style="color:inherit">+${gain} XP</span></h3>${ok===false&&exp?`<p>Resposta: <b>${esc(exp)}</b></p>`:''}${it.why?`<p class="why">${esc(it.why)}</p>`:''}<div class="row"><button class="btn ${ok===true?'k':'y'}" id="nx">Continuar</button></div>`;
+ stage.appendChild(fb);
+ const nx=$('#nx');nx.onclick=next;nx.focus({preventScroll:true});fb.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function finish(){
+ const pct=P.graded?P.ok/P.graded:1;const stars=pct>=.9?3:pct>=.7?2:pct>=.4?1:0;
+ if(!P.practice){
+  const d=S.done[P.pack.id]||{stars:0,best:0};d.stars=Math.max(d.stars,stars);d.best=Math.max(d.best,Math.round(pct*100));d.last=today();S.done[P.pack.id]=d;
+  if(P.graded&&pct===1)grant('perfect');
+ }
+ S.sess.lessons.push({title:P.pack.title,level:P.pack.level,score:P.ok+'/'+P.graded});
+ S.hist.unshift({d:today(),title:P.pack.title,score:P.ok+'/'+P.graded});S.hist=S.hist.slice(0,30);
+ addXP(15);badges();save();
+ if(stars>=2){confetti();sfx.up()}
+ stage.innerHTML=`<p class="kind">Aula concluída</p><h2 class="q" style="font-size:clamp(32px,5vw,48px)">${esc(P.pack.title)}</h2><div class="stars" style="font-size:44px;letter-spacing:8px">${[0,1,2].map(i=>`<span class="${i<stars?'on':'off'}">★</span>`).join('')}</div><p style="font-size:20px;margin:10px 0 20px"><b>${P.ok}</b> de <b>${P.graded}</b> certas · <b>+${P.xp+15} XP</b></p>${P.wrong.length?`<div class="panel"><b>Para revisar</b><ul style="margin:8px 0 0;padding-left:18px">${P.wrong.map(w=>`<li>${esc(w.q||w.s||w.text||(w.buckets?'Separar: '+w.buckets.join(' / '):'Ligar pares'))} <span class="small">(${esc(catName(w.cat))})</span></li>`).join('')}</ul></div>`:''}<div class="row" style="margin-top:20px">${P.wrong.length?'<button class="btn y big" id="redo">Refazer os erros</button>':''}<button class="btn big" id="home2">Voltar à obra</button><button class="btn big" id="rep2">Ver relatório</button></div>`;
+ const wrong=P.wrong,pack=P.pack;
+ if(wrong.length)$('#redo').onclick=()=>startPack(pack,{items:wrong,practice:true});
+ $('#home2').onclick=()=>{P=null;show('home')};
+ $('#rep2').onclick=()=>{P=null;show('claude')};
+}
+
+/* ---------- exercise renderers ---------- */
+const R={};
+const head=(k,q)=>`<p class="kind">${k}</p>${q?`<h2 class="q">${esc(q)}</h2>`:''}`;
+function lockAll(sel){stage.querySelectorAll(sel).forEach(b=>b.disabled=true)}
+
+R.mc=(it,done)=>{
+ stage.innerHTML=head('Escolha a resposta',it.q)+`<div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+ stage.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;const i=+b.dataset.i;lockAll('.opt');
+  stage.querySelectorAll('.opt')[it.a].classList.add('good');if(i!==it.a)b.classList.add('badx','shake');done(i===it.a,it.opts[i],it.opts[it.a])};
+};
+R.gap=(it,done)=>{
+ const parts=String(it.s).split(/_{2,}/);
+ stage.innerHTML=head('Complete a lacuna')+`<p class="sent">${esc(parts[0])}<span class="blank" id="bl">&nbsp;</span>${esc(parts.slice(1).join(' '))}</p><div class="zone" id="gz">${it.opts.map((o,i)=>`<button class="tile" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+ $('#gz').onclick=e=>{const b=e.target.closest('.tile');if(!b||b.disabled)return;const i=+b.dataset.i;sfx.tap();lockAll('.tile');b.classList.add('ghost');
+  const bl=$('#bl');bl.textContent=it.opts[i];bl.classList.add('fill',i===it.a?'good':'badx');
+  done(i===it.a,it.opts[i],it.opts[it.a])};
+};
+R.order=(it,done)=>{
+ const words=String(it.s).split(/\s+/).filter(Boolean);let sh=shuffle(words.map((w,i)=>({w,i})));
+ if(words.length>1)while(sh.every((x,k)=>x.w===words[k]))sh=shuffle(sh);
+ stage.innerHTML=head('Monte a frase: toque ou arraste as peças')+`<div class="zone ans" id="oa" aria-label="Sua frase"></div><div class="zone" id="ob">${sh.map(x=>`<button class="tile" draggable="true" data-i="${x.i}">${esc(x.w)}</button>`).join('')}</div><div class="row" style="margin-top:16px"><button class="btn" data-say="${esc(it.s)}" id="ohint" hidden>Ouvir</button><button class="btn y" id="ochk" disabled>Conferir</button></div>`;
+ const oa=$('#oa'),ob=$('#ob'),chk=$('#ochk');let drag=null;
+ const upd=()=>{chk.disabled=ob.querySelectorAll('.tile').length>0};
+ stage.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t||t.disabled||!stage.contains(t)||!t.closest('#oa,#ob'))return;sfx.tap();(t.parentElement===ob?oa:ob).appendChild(t);upd()});
+ [oa,ob].forEach(z=>{z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('hot')});z.addEventListener('dragleave',()=>z.classList.remove('hot'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('hot');if(!drag)return;const tgt=e.target.closest('.tile');if(tgt&&tgt!==drag&&tgt.parentElement===z)z.insertBefore(drag,tgt);else z.appendChild(drag);sfx.tap();upd()})});
+ stage.addEventListener('dragstart',e=>{drag=e.target.closest('.tile')});
+ chk.onclick=()=>{const got=[...oa.querySelectorAll('.tile')].map(t=>t.textContent).join(' ');const ok=norm(got)===norm(it.s)||(it.alt||[]).some(a=>norm(a)===norm(got));
+  lockAll('.tile');chk.disabled=true;oa.classList.add(ok?'good':'badx');if(!ok)oa.classList.add('shake');done(ok,got,it.s)};
+};
+R.match=(it,done)=>{
+ const L=it.pairs.map((p,i)=>({t:p[0],i})),Rr=shuffle(it.pairs.map((p,i)=>({t:p[1],i})));let sel=null,left=it.pairs.length;const miss=[];
+ stage.innerHTML=head('Ligue os pares: toque um de cada lado')+`<div class="matchg"><div class="col">${L.map(x=>`<button class="tile" data-s="L" data-i="${x.i}">${esc(x.t)}</button>`).join('')}</div><div class="col">${Rr.map(x=>`<button class="tile" data-s="R" data-i="${x.i}">${esc(x.t)}</button>`).join('')}</div></div>`;
+ stage.querySelector('.matchg').onclick=e=>{const b=e.target.closest('.tile');if(!b||b.disabled)return;
+  if(b.dataset.s==='L')say(b.textContent,.95);
+  if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel');sfx.tap();return}
+  const a=sel;sel.classList.remove('sel');sel=null;
+  if(a.dataset.i===b.dataset.i){[a,b].forEach(x=>{x.classList.add('done');x.disabled=true});sfx.ok();buzz(20);if(--left===0){const ok=miss.length===0;done(ok,miss.join('; '),ok?'':it.pairs.map(p=>p[0]+' = '+p[1]).join('; '))}}
+  else{[a,b].forEach(x=>{x.classList.remove('shake');void x.offsetWidth;x.classList.add('shake')});sfx.no();buzz(60);const l=a.dataset.s==='L'?a:b;const nm=it.pairs[+l.dataset.i][0];if(!miss.includes(nm))miss.push(nm)}};
+};
+R.fix=(it,done)=>{
+ const words=String(it.s).split(/\s+/);let step=1;
+ stage.innerHTML=head('Ache o erro: toque na palavra errada')+`<p class="sent" id="fs">${words.map((w,i)=>`<button class="word" data-i="${i}">${esc(w)}</button>`).join(' ')}</p><div id="f2"></div>`;
+ $('#fs').onclick=e=>{const b=e.target.closest('.word');if(!b||step!==1)return;step=2;const i=+b.dataset.i;lockAll('.word');
+  const w=stage.querySelectorAll('.word')[it.wrong];
+  if(i!==it.wrong){b.classList.add('badx','shake');w.classList.add('good');sfx.no();return done(false,'marcou "'+words[i]+'"',words[it.wrong]+' → '+it.right)}
+  b.classList.add('good');sfx.ok();
+  const opts=it.opts&&it.opts.length?shuffle(it.opts):null;
+  $('#f2').innerHTML=`<p class="kind">Achou! Agora corrija "${esc(words[it.wrong])}":</p>`+(opts?`<div class="zone">${opts.map(o=>`<button class="tile" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`:`<div class="row"><input type="text" id="fin" autocomplete="off" style="max-width:280px"><button class="btn y" id="fok">Conferir</button></div>`);
+  const fin=v=>{const ok=norm(v)===norm(it.right);lockAll('.tile');w.textContent=it.right;w.classList.add('good');done(ok,v,it.right)};
+  if(opts)$('#f2').onclick=ev=>{const t=ev.target.closest('.tile');if(t&&!t.disabled){t.classList.add(norm(t.dataset.o)===norm(it.right)?'good':'badx');fin(t.dataset.o)}};
+  else{$('#fok').onclick=()=>{$('#fok').disabled=true;fin($('#fin').value)};$('#fin').focus()}
+ };
+};
+R.sort=(it,done)=>{
+ let sel=null;const place={};
+ stage.innerHTML=head('Separe nos grupos: toque na palavra e depois no grupo, ou arraste')+`<div class="zone" id="sw">${shuffle(it.words.map((w,i)=>({w:w[0],i}))).map(x=>`<button class="tile" draggable="true" data-i="${x.i}">${esc(x.w)}</button>`).join('')}</div><div class="buckets">${it.buckets.map((b,k)=>`<div class="bucket" data-k="${k}"><h4>${esc(b)}</h4></div>`).join('')}</div><div class="row" style="margin-top:16px"><button class="btn y" id="schk" disabled>Conferir</button></div>`;
+ const put=(t,bk)=>{bk.appendChild(t);place[t.dataset.i]=+bk.dataset.k;t.classList.remove('sel');sel=null;sfx.tap();$('#schk').disabled=Object.keys(place).length<it.words.length};
+ stage.addEventListener('click',e=>{const t=e.target.closest('.tile'),bk=e.target.closest('.bucket');
+  if(t&&!t.disabled&&!(sel&&bk&&sel!==t)){if(sel)sel.classList.remove('sel');sel=t;t.classList.add('sel');return}
+  if(bk&&sel)put(sel,bk)});
+ let drag=null;stage.addEventListener('dragstart',e=>{drag=e.target.closest('.tile')});
+ stage.querySelectorAll('.bucket').forEach(bk=>{bk.addEventListener('dragover',e=>{e.preventDefault();bk.classList.add('hot')});bk.addEventListener('dragleave',()=>bk.classList.remove('hot'));bk.addEventListener('drop',e=>{e.preventDefault();bk.classList.remove('hot');if(drag)put(drag,bk)})});
+ $('#schk').onclick=()=>{const bad=[];stage.querySelectorAll('.bucket .tile').forEach(t=>{const w=it.words[+t.dataset.i];const ok=w[1]===place[t.dataset.i];t.classList.add(ok?'good':'badx');if(!ok)bad.push(w[0]+' → '+it.buckets[w[1]])});
+  lockAll('.tile');$('#schk').disabled=true;done(bad.length===0,bad.length?'errou: '+bad.map(b=>b.split(' →')[0]).join(', '):'',bad.join('; '))};
+};
+const listenCtl=(text)=>`<div class="listenbox"><button class="playbig" id="lp">Ouvir</button><button class="btn" id="ls">Devagar</button><span class="small" id="lc">0 vezes</span></div>`;
+function bindListen(text){let n=0;const go=r=>{n++;$('#lc').textContent=n+(n>1?' vezes':' vez');$('#lp').classList.add('on');say(text,r,()=>{const b=$('#lp');b&&b.classList.remove('on')})};$('#lp').onclick=()=>go(1);$('#ls').onclick=()=>go(.7);}
+R.listen=(it,done)=>{
+ stage.innerHTML=head('Escute e responda')+listenCtl()+`<h2 class="q">${esc(it.q)}</h2><div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><details style="margin-top:14px" id="tr" hidden><summary class="small" style="cursor:pointer">Ver transcrição</summary><p style="white-space:pre-line;margin-top:8px">${esc(it.text)}</p></details>`;
+ bindListen(it.text);
+ stage.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;const i=+b.dataset.i;lockAll('.opt');stage.querySelectorAll('.opt')[it.a].classList.add('good');if(i!==it.a)b.classList.add('badx','shake');$('#tr').hidden=false;done(i===it.a,it.opts[i],it.opts[it.a])};
+};
+function wordDiff(target,got){
+ const t=norm(target).split(' '),g=new Set(norm(got).split(' '));let hit=0;
+ const html=String(target).split(/\s+/).map(w=>{const k=norm(w);if(g.has(k)){hit++;return esc(w)}return `<mark>${esc(w)}</mark>`}).join(' ');
+ return {html,score:t.length?hit/t.length:0};
+}
+R.dict=(it,done)=>{
+ stage.innerHTML=head('Ditado: escute e escreva o que ouviu')+listenCtl()+`<input type="text" id="din" autocomplete="off" spellcheck="false" placeholder="Escreva aqui"><div class="row" style="margin-top:14px"><button class="btn y" id="dok">Conferir</button></div><p class="sent diff" id="dres" style="margin-top:16px;font-size:20px"></p>`;
+ bindListen(it.text);
+ const go=()=>{const v=$('#din').value;if(!v.trim())return;$('#dok').disabled=true;$('#din').disabled=true;const d=wordDiff(it.text,v);$('#dres').innerHTML=d.html;done(d.score>=.9,v,it.text)};
+ $('#dok').onclick=go;$('#din').onkeydown=e=>{if(e.key==='Enter')go()};
+};
+R.speak=(it,done)=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let tries=0,best=0,heard='';
+ stage.innerHTML=head('Fale em voz alta')+`<p class="sent">${esc(it.text)}</p>${it.tip?`<p class="panel" style="margin-bottom:16px"><b>Dica de pronúncia.</b> ${esc(it.tip)}</p>`:''}<div class="listenbox"><button class="btn" data-say="${esc(it.text)}">Ouvir modelo</button><button class="btn" data-say="${esc(it.text)}" data-rate=".7">Devagar</button><button class="playbig" id="rec">Gravar</button></div><p class="sent diff" id="sres" style="font-size:20px"></p><p class="small" id="smsg"></p><div class="row" id="sdone" style="margin-top:10px"></div>`;
+ const finish=(ok)=>{$('#sdone').innerHTML='';S.cnt.speak++;S.sess.speak.push({text:it.text,heard,score:Math.round(best*100)});save();done(ok,heard||'(autoavaliação)',it.text)};
+ const selfRate=msg=>{$('#smsg').textContent=msg;$('#sdone').innerHTML='<button class="btn y" id="sg">Falei bem</button><button class="btn" id="sb">Preciso treinar</button>';$('#sg').onclick=()=>finish(null);$('#sb').onclick=()=>finish(false)};
+ if(!SR){$('#rec').disabled=true;selfRate('Seu navegador não reconhece fala. Ouça o modelo, repita em voz alta 3 vezes e avalie. Para feedback, treine esta frase no modo de voz do Claude.');return}
+ $('#rec').onclick=()=>{
+  let r;try{r=new SR()}catch(e){selfRate('Não consegui abrir o microfone aqui. Repita em voz alta e avalie.');return}
+  r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;
+  const b=$('#rec');b.classList.add('on');b.textContent='Ouvindo';$('#smsg').textContent='Fale agora.';
+  r.onresult=e=>{const alts=[...e.results[0]].map(a=>a.transcript);let pick=alts[0],sc=0;alts.forEach(a=>{const d=wordDiff(it.text,a);if(d.score>sc){sc=d.score;pick=a}});
+   tries++;const d=wordDiff(it.text,pick);heard=pick;best=Math.max(best,d.score);$('#sres').innerHTML=d.html;
+   $('#smsg').textContent=`Entendi: "${pick}" (${Math.round(d.score*100)}%). ${d.score>=.85?'Ótimo!':'As palavras marcadas não foram reconhecidas: ouça o modelo e tente de novo.'}`;
+   if(d.score>=.85){sfx.ok();finish(true)}else if(tries>=3)$('#sdone').innerHTML='<button class="btn y" id="sn">Seguir em frente</button>',$('#sn').onclick=()=>finish(false);else sfx.no()};
+  r.onerror=e=>{selfRate(e.error==='not-allowed'||e.error==='service-not-allowed'?'O microfone está bloqueado nesta página. Libere o microfone no navegador, ou repita em voz alta e avalie.':'Não ouvi nada. Tente de novo ou avalie você mesma.')};
+  r.onend=()=>{b.classList.remove('on');b.textContent='Gravar'};
+  try{r.start()}catch(e){selfRate('Não consegui gravar aqui. Repita em voz alta e avalie.')}
+ };
+};
+R.card=(it,done)=>{
+ stage.innerHTML=head('Cartão novo: toque para virar')+`<div class="card3d"><div class="cardin" id="ci" tabindex="0"><div class="face"><span class="w">${esc(it.front)}</span><button class="btn" data-say="${esc(it.front)}">Ouvir</button></div><div class="face back"><span class="w" style="font-size:clamp(22px,4vw,30px)">${esc(it.back)}</span>${it.ex?`<span>${esc(it.ex)}</span>`:''}${it.hint?`<span class="hint">Associação: ${esc(it.hint)}</span>`:''}</div></div></div><div class="row" id="cb" style="margin-top:20px;justify-content:center" hidden><button class="btn" id="cn">Ainda não sabia</button><button class="btn y" id="cy">Já sabia</button></div>`;
+ const ci=$('#ci');const flip=e=>{if(e&&e.target.closest('[data-say]'))return;ci.classList.toggle('flip');$('#cb').hidden=false;if(ci.classList.contains('flip'))say(it.front,.95)};
+ ci.onclick=flip;ci.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+ $('#cn').onclick=()=>{addCard(it.front,it.back,it.ex,it.hint,false);$('#cb').hidden=true;done(null)};
+ $('#cy').onclick=()=>{addCard(it.front,it.back,it.ex,it.hint,true);$('#cb').hidden=true;done(null)};
+};
+R.write=(it,done)=>{
+ const min=it.min||30;
+ stage.innerHTML=head('Escreva')+`<p class="panel" style="margin-bottom:14px;font-size:18px">${esc(it.prompt)}</p><textarea id="wt" placeholder="Write here..." spellcheck="false"></textarea><div class="meter" style="margin-top:10px"><b id="wb" style="width:0"></b></div><div class="row between" style="margin-top:10px"><span class="small" id="wc">0 de ${min} palavras</span><button class="btn y" id="wok" disabled>Entregar</button></div><p class="small" style="margin-top:8px">O texto entra no relatório e o Claude corrige com explicação de cada erro.</p>`;
+ const wt=$('#wt');wt.oninput=()=>{const n=wt.value.trim().split(/\s+/).filter(Boolean).length;$('#wc').textContent=`${n} de ${min} palavras`;$('#wb').style.width=Math.min(100,n/min*100)+'%';$('#wok').disabled=n<Math.ceil(min*.6)};
+ $('#wok').onclick=()=>{S.sess.writing.push({prompt:it.prompt,text:wt.value.trim()});S.cnt.write++;save();wt.disabled=true;$('#wok').disabled=true;done(null)};
+};
+
+/* ---------- review (spaced repetition) ---------- */
+const dueCards=()=>Object.entries(S.cards).filter(([,c])=>c.due<=today());
+function renderReview(){
+ const by=[1,2,3,4,5].map(b=>Object.values(S.cards).filter(c=>c.box===b));const mx=Math.max(1,...by.map(x=>x.length));const due=dueCards().length;
+ $('#shelves').innerHTML=`<div class="shelf due"><strong>${due}</strong><b style="height:${Math.max(4,due/mx*120)}px"></b><span>para hoje</span></div>`+by.map((x,i)=>`<div class="shelf"><strong>${x.length}</strong><b style="height:${Math.max(4,x.length/mx*120)}px"></b><span>caixa ${i+1}</span></div>`).join('');
+ $('#startrev').disabled=!due;$('#startrev').textContent=due?`Revisar agora (${due})`:'Nada para hoje';
+ if(!Object.keys(S.cards).length)$('#revstage').innerHTML='<div class="empty" style="margin-top:20px">Seus cartões aparecem aqui quando você faz uma aula ou cria um cartão ao lado.</div>';else $('#revstage').innerHTML='';
+}
+let RQ=[];
+function revNext(){
+ const st=$('#revstage');
+ if(!RQ.length){renderStats();renderReview();st.innerHTML='<div class="panel" style="margin-top:20px"><h3>Revisão concluída</h3><p>Volte amanhã: os cartões reaparecem no momento certo de serem lembrados.</p></div>';return}
+ const [id,c]=RQ[0];
+ st.innerHTML=`<p class="kind" style="margin-top:24px">Faltam ${RQ.length} · caixa ${c.box}</p><div class="card3d"><div class="cardin" id="rci" tabindex="0"><div class="face"><span class="w">${esc(c.front)}</span><span class="small">Lembra o significado? Toque para virar.</span></div><div class="face back"><span class="w" style="font-size:clamp(22px,4vw,30px)">${esc(c.back)}</span>${c.ex?`<span>${esc(c.ex)}</span>`:''}${c.hint?`<span class="hint">Associação: ${esc(c.hint)}</span>`:''}</div></div></div><div class="row" id="rb" style="margin-top:20px;justify-content:center" hidden><button class="btn" data-r="0">Errei</button><button class="btn" data-r="1">Difícil</button><button class="btn y" data-r="2">Fácil</button></div>`;
+ const ci=$('#rci');const flip=()=>{ci.classList.add('flip');$('#rb').hidden=false;say(c.front,.95)};ci.onclick=flip;ci.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+ $('#rb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=+b.dataset.r;
+  if(r===0){c.box=1;c.due=today();RQ.push(RQ.shift());sfx.no();S.sess.hard.includes(c.front)||S.sess.hard.push(c.front);const st2=S.stats.vocab||(S.stats.vocab={n:0,ok:0});st2.n++}
+  else{c.box=Math.min(5,c.box+(r===2?1:0));c.due=addDays(BOX_DAYS[c.box+1]||35);RQ.shift();sfx.ok();const st2=S.stats.vocab||(S.stats.vocab={n:0,ok:0});st2.n++;st2.ok++;if(r===1&&!S.sess.hard.includes(c.front))S.sess.hard.push(c.front)}
+  S.cnt.rev++;addXP(r?4:1);revNext()};
+}
+$('#startrev').onclick=()=>{RQ=shuffle(dueCards()).slice(0,20);revNext()};
+$('#addcard').onclick=()=>{const f=$('#nfront').value.trim(),b=$('#nback').value.trim();if(!f||!b){toast('Preencha inglês e português.');return}addCard(f,b,'',$('#nhint').value.trim(),false);['#nfront','#nback','#nhint'].forEach(s=>$(s).value='');toast('Cartão criado.');renderReview();renderStats()};
+
+/* ---------- listening and speaking ---------- */
+function collect(types){
+ const lv=lvIdx(S.profile.level);const out=[];
+ allPacks().forEach(p=>{const d=lv<0?0:Math.abs(lvIdx(p.level)-lv);if(d<=1)p.items.forEach(it=>{if(types.includes(it.t))out.push(it)})});
+ return out;
+}
+function renderListen(){
+ const n=collect(['listen','dict']).length;$('#listencount').textContent=n+' trechos perto do seu nível.';
+ const band=(S.profile.level||'B')[0];
+ $('#sources').innerHTML=(SOURCES[band]||SOURCES.B).map(([t,u,d])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>: ${esc(d)}</li>`).join('')+'<li class="small">Links externos. Escolha um trecho do tema da aula, ouça sem legenda e depois com legenda em inglês.</li>';
+}
+$('#startlisten').onclick=()=>{const it=shuffle(collect(['listen','dict'])).slice(0,8);if(!it.length){toast('Sem trechos ainda. Peça ao Claude.');return}startPack({id:'x-listen',title:'Treino de escuta',level:S.profile.level,topic:'Escuta',items:it},{items:it,practice:true})};
+$('#startspeak').onclick=()=>{const it=shuffle(collect(['speak'])).slice(0,6);if(!it.length){toast('Sem frases ainda. Peça uma aula ao Claude.');return}startPack({id:'x-speak',title:'Treino de fala',level:S.profile.level,topic:'Fala',items:it},{items:it,practice:true})};
+
+/* ---------- errors ---------- */
+function renderErrors(){
+ $('#weakall').innerHTML=weakRows(20);
+ $('#errlist').innerHTML=S.errs.length?S.errs.slice(0,12).map(e=>`<div style="border-bottom:1px solid var(--line);padding-bottom:8px"><span class="small">${esc(catName(e.cat))} · ${esc(e.d)}</span><p>${esc(e.q)}</p><p class="small">Você: <b style="color:var(--err)">${esc(e.given)}</b>${e.exp?` · Certo: <b>${esc(e.exp)}</b>`:''}</p></div>`).join(''):'<p class="small">Nenhum erro registrado ainda.</p>';
+}
+
+/* ---------- claude ---------- */
+let pickTopic=null;
+const weakList=()=>Object.entries(S.stats).filter(([,v])=>v.n>=2).map(([k,v])=>[k,Math.round(v.ok/v.n*100),v.n]).sort((a,b)=>a[1]-b[1]);
+function prompts(kind){
+ const lv=S.profile.level||'B1';const tp=pickTopic||S.profile.topics[0]||'Cotidiano';
+ const weak=weakList().filter(w=>w[1]<80).slice(0,3).map(w=>`${w[0]} (${catName(w[0])}, ${w[1]}% de acerto)`);
+ const errs=S.errs.slice(0,5).map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n');
+ const done=Object.keys(S.done).map(id=>getPack(id)?.title).filter(Boolean).slice(-8).join(', ');
+ if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nfocar em: ${weak.join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON no formato das instruções do projeto.`;
+ if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nvarie: notícia, podcast, cena de série, entrevista.\nResponda com o JSON no formato das instruções do projeto.`;
+ if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play.`;
+ if(kind==='instr')return $('#instr').textContent.trim();
+ if(kind==='progress')return progressMd();
+ return '';
+}
+function progressMd(){
+ const w=weakList();
+ return `# Progresso — Studio English\nAtualizado em: ${today()}\n\n## Perfil\n- Nome: ${S.profile.name||'(preencher)'}\n- Nível atual (QECR): ${S.profile.level||'(fazer NIVELAMENTO)'}\n- Profissão e interesses: arquiteta; ${S.profile.topics.join(', ')}\n- Objetivos: escrita e conversação em inglês\n\n## Mapa de erros\n| Área | Acerto | Padrão observado | Prioridade |\n|---|---|---|---|\n${w.length?w.map(x=>`| ${catName(x[0])} | ${x[1]}% (${x[2]}) | | ${x[1]<70?'alta':x[1]<85?'média':'baixa'} |`).join('\n'):'| (sem dados ainda) | | | |'}\n\n## Vocabulário em aprendizado\n${Object.values(S.cards).slice(-15).map(c=>`- ${c.front} — ${c.back} — caixa ${c.box}`).join('\n')||'- (vazio)'}\n\n## Conversação e pronúncia\n- Sons a treinar:\n- Situações já praticadas:\n\n## Próximos focos\n1. ${w[0]?catName(w[0][0]):'Gramática central do nível'}\n2. ${w[1]?catName(w[1][0]):'Vocabulário de arquitetura'}\n3. Conversação\n\n## Histórico\n${S.hist.slice(0,5).map(h=>`- ${h.d} — ${h.title} — ${h.score}`).join('\n')||'- (nenhuma sessão ainda)'}\n`;
+}
+function report(){
+ const s=S.sess;const by={};s.answers.forEach(a=>{const b=by[a.cat]||(by[a.cat]={n:0,ok:0});b.n++;if(a.ok)b.ok++});
+ const errs=s.answers.filter(a=>!a.ok);
+ const fl=Math.floor(S.xp/FLOOR);
+ return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (${fl?fl+'º andar':'fundação'}) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\nCorrija os textos, analise os erros e me devolva o progresso.md atualizado.`;
+}
+function renderClaude(){
+ const tps=S.profile.topics.length?S.profile.topics:TOPICS.slice(0,3);if(!pickTopic||!tps.includes(pickTopic))pickTopic=tps[0];
+ $('#topicpick').innerHTML=tps.map(t=>`<button class="chip ${t===pickTopic?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+ $('#reportpre').textContent=report();
+ const s=S.sess;$('#sessinfo').textContent=`Nesta sessão: ${s.lessons.length} ${s.lessons.length===1?'aula':'aulas'}, ${s.answers.length} respostas, ${s.writing.length} ${s.writing.length===1?'texto':'textos'}.`;
+ if(!S.packs.length&&!S.sess.answers.length)$('#setup').open=true;
+}
+$('#topicpick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pickTopic=b.dataset.t;renderClaude()}});
+$('#ctopicadd').onclick=()=>{const v=$('#ctopicnew').value.trim();if(!v)return;if(!S.profile.topics.includes(v))S.profile.topics.push(v);pickTopic=v;save();$('#ctopicnew').value='';renderClaude();toast('Tema adicionado ao seu perfil.')};
+$('#ctopicnew').onkeydown=e=>{if(e.key==='Enter')$('#ctopicadd').click()};
+$('#gohome').onclick=()=>{lvFilter='mine';show('home')};
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg||'Copiado. Agora cole no Claude.')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?(msg||'Copiado.'):'Não consegui copiar. Selecione o texto e copie à mão.')}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(prompts(b.dataset.copy))});
+$('#copyreport').onclick=()=>copy(report(),'Relatório copiado. Cole na conversa do projeto no Claude.');
+$('#endsess').onclick=()=>{const b=$('#endsess');if(b.dataset.c){S.sess=newSess();save();b.textContent='Encerrar sessão';delete b.dataset.c;renderClaude();toast('Sessão encerrada. Até a próxima!');return}b.dataset.c=1;b.textContent='Confirmar: já colei o relatório'};
+function parsePack(txt){
+ let t=String(txt).trim();if(/^#\s*Progresso/m.test(t)&&!/"items"/.test(t))throw new Error('isso é o progresso.md. Ele não vem para o app: vai nos arquivos do projeto no Claude (passo 4).');const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)t=m[1];
+ const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a<0||z<a)throw new Error('Não achei o JSON. Copie o bloco de código inteiro.');
+ const p=JSON.parse(t.slice(a,z+1).replace(/[“”]/g,'"'));
+ if(!Array.isArray(p.items)||!p.items.length)throw new Error('O JSON não tem a lista "items".');
+ const ok=p.items.filter(it=>it&&R[it.t]&&valid(it));
+ return {pack:{id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:String(p.level||S.profile.level||''),topic:String(p.topic||''),intro:p.intro||null,items:ok},skipped:p.items.length-ok.length};
+}
+function valid(it){
+ const A=Array.isArray;switch(it.t){
+  case 'mc':case 'listen':return A(it.opts)&&Number.isInteger(it.a)&&it.a>=0&&it.a<it.opts.length&&(it.t==='mc'?!!it.q:!!it.text);
+  case 'gap':return A(it.opts)&&Number.isInteger(it.a)&&it.a<it.opts.length&&/_{2,}/.test(it.s||'');
+  case 'order':case 'dict':case 'speak':return !!(it.s||it.text);
+  case 'match':return A(it.pairs)&&it.pairs.length>=2&&it.pairs.every(p=>A(p)&&p.length>=2);
+  case 'fix':return !!it.s&&Number.isInteger(it.wrong)&&it.wrong<String(it.s).split(/\s+/).length&&!!it.right;
+  case 'sort':return A(it.buckets)&&A(it.words)&&it.words.every(w=>A(w)&&w[1]<it.buckets.length);
+  case 'card':return !!it.front&&!!it.back;
+  case 'write':return !!it.prompt;
+ }return false;
+}
+$('#importpack').onclick=()=>{try{const {pack,skipped}=parsePack($('#packin').value);if(!pack.items.length)throw new Error('Nenhum exercício válido.');S.packs.push(pack);save();badges();$('#packin').value='';$('#importmsg').textContent=`Aula "${pack.title}" importada com ${pack.items.length} exercícios${skipped?` (${skipped} ignorados por formato)`:''}.`;$('#importmsg').insertAdjacentHTML('beforeend',' <button class="btn y" id="playnew">Jogar agora</button>');$('#playnew').onclick=()=>startPack(pack);sfx.up()}catch(e){$('#importmsg').textContent='Não deu: '+e.message;sfx.no()}};
+
+/* ---------- profile, onboarding, backup ---------- */
+let draft=null;
+function lvButtons(cur){return LEVELS.map(l=>`<button class="${l[0]===cur?'on':''}" data-l="${l[0]}"><b>${l[0]}</b><span>${l[1]}: ${l[2]}</span></button>`).join('')}
+function topicChips(sel){const all=[...new Set([...TOPICS,...sel])];return all.map(t=>`<button class="chip ${sel.includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
+function renderProfile(){
+ draft=JSON.parse(JSON.stringify(S.profile));
+ $('#pname').value=draft.name;$('#pgoal').value=S.goal;$('#plv').innerHTML=lvButtons(draft.level);$('#ptopics').innerHTML=topicChips(draft.topics);
+ $$('#ptheme button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.theme||'auto')));fillVoices();$('#prate').value=S.voice.rate||1;$('#prateval').textContent=Math.round((S.voice.rate||1)*100)+'%';
+ $('#badges').innerHTML=BADGES.map(b=>`<div class="badge ${S.badges.includes(b[0])?'':'off'}"><b>${esc(b[1])}</b><span class="small">${esc(b[2])}</span></div>`).join('');
+}
+const commit=()=>{draft.name=$('#pname').value.trim();S.profile=JSON.parse(JSON.stringify(draft));S.goal=Math.max(20,+$('#pgoal').value||60);lvFilter=null;save();renderStats()};
+$('#plv').onclick=e=>{const b=e.target.closest('button');if(b){draft.level=b.dataset.l;$('#plv').innerHTML=lvButtons(draft.level);commit()}};
+$('#pname').onchange=commit;$('#pgoal').onchange=commit;
+$('#ptopics').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;draft.topics=draft.topics.includes(t)?draft.topics.filter(x=>x!==t):[...draft.topics,t];$('#ptopics').innerHTML=topicChips(draft.topics);commit()};
+$('#ptopicadd').onclick=()=>{const v=$('#ptopicnew').value.trim();if(v&&!draft.topics.includes(v)){draft.topics.push(v);$('#ptopics').innerHTML=topicChips(draft.topics);commit()}$('#ptopicnew').value=''};
+$('#ptopicnew').onkeydown=e=>{if(e.key==='Enter')$('#ptopicadd').click()};
+const applyTheme=()=>{const r=document.documentElement;if(S.theme==='light'||S.theme==='dark')r.dataset.theme=S.theme;else r.removeAttribute('data-theme')};
+$('#ptheme').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.t;save();applyTheme();renderProfile();drawTower()};
+function fillVoices(){
+ const opt=(v,sel)=>`<option value="${esc(v.name)}" ${v.name===sel?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`;
+ if(!VOICES.length){$('#pvoice').innerHTML='<option>Nenhuma voz em inglês neste navegador</option>';$('#pvoice2').innerHTML='';return}
+ const [v1]=pickVoices();
+ $('#pvoice').innerHTML=VOICES.map(v=>opt(v,v1.name)).join('');
+ $('#pvoice2').innerHTML='<option value="">Automática</option>'+VOICES.map(v=>opt(v,S.voice.name2)).join('');
+}
+$('#pvoice').onchange=e=>{S.voice.name=e.target.value;save();say("Hi! I'm your English coach. Let's practise together.")};
+$('#pvoice2').onchange=e=>{S.voice.name2=e.target.value;save();say("B: And this is the second voice, for dialogues.")};
+$('#prate').oninput=e=>{S.voice.rate=+e.target.value;$('#prateval').textContent=Math.round(S.voice.rate*100)+'%';save()};
+$('#ptest').onclick=()=>say("Hi! I'm your English coach. Today we're going to visit a building site and talk about the project.");
+$('#ptest2').onclick=()=>say("A: How was the meeting with the client?\nB: Great! She loved the new facade.");
+function onboard(){
+ const o=document.createElement('div');o.className='overlay';
+ const d={name:'',level:'',topics:['Arquitetura']};
+ o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="obt"><h2 id="obt" style="font-size:clamp(28px,4vw,38px);font-weight:800">Vamos montar o seu estúdio</h2><label>Como você se chama?<input type="text" id="oname" autocomplete="given-name"></label><div><div style="margin-bottom:6px">Seu nível de inglês (QECR, de A1 a C2)</div><div class="lvls" id="olv">${lvButtons('')}</div><p class="small" style="margin-top:6px">Não sabe? Escolha um palpite e peça ao Claude um NIVELAMENTO depois.</p></div><div><div style="margin-bottom:6px">Temas de que você gosta (as aulas giram em torno deles)</div><div class="chips" id="otp">${topicChips(d.topics)}</div></div><div class="row"><button class="btn y big" id="ogo" disabled>Abrir o estúdio</button></div></div>`;
+ document.body.appendChild(o);
+ o.querySelector('#olv').onclick=e=>{const b=e.target.closest('button');if(b){d.level=b.dataset.l;o.querySelector('#olv').innerHTML=lvButtons(d.level);o.querySelector('#ogo').disabled=false}};
+ o.querySelector('#otp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;d.topics=d.topics.includes(t)?d.topics.filter(x=>x!==t):[...d.topics,t];o.querySelector('#otp').innerHTML=topicChips(d.topics)};
+ o.querySelector('#ogo').onclick=()=>{d.name=o.querySelector('#oname').value.trim();if(!d.topics.length)d.topics=['Cotidiano'];S.profile=d;lvFilter=null;save();o.remove();renderStats();show('home');sfx.up()};
+ o.querySelector('#oname').focus();
+}
+const bakText=()=>JSON.stringify(S);
+$('#dlbak').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bakText()],{type:'application/json'}));a.download='studio-english-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('#bakmsg').textContent='Se o download não começar, use Copiar backup.'}catch(e){copy(bakText(),'Backup copiado.')}};
+$('#cpbak').onclick=()=>copy(bakText(),'Backup copiado. Guarde num arquivo de texto.');
+$('#bakfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('#bakin').value=t})};
+$('#restore').onclick=()=>{try{const o=JSON.parse($('#bakin').value);if(!o||o.v!==1||!o.profile)throw 0;S=Object.assign(blank(),o);save();$('#bakmsg').textContent='Progresso restaurado.';renderStats();renderProfile()}catch(e){$('#bakmsg').textContent='Esse texto não parece um backup do Studio English.'}};
+
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#nx')&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'&&document.activeElement!==$('#nx')){e.preventDefault();$('#nx').click()}});
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+applyTheme();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+renderStats();
+const start=location.hash.slice(1);
+show(['home','review','listen','speak','errors','claude','profile'].includes(start)?start:'home');
+if(!S.profile.level)onboard();
+}
+</script>
+</body>
+</html>
