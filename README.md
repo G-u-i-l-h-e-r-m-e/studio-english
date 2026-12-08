@@ -16,7 +16,7 @@ Studio English é um app gamificado para aprender inglês, feito para falantes d
 7. [Tipos de exercício](#tipos-de-exercício)
 8. [Regras de negócio](#regras-de-negócio)
 9. [Formato das aulas (JSON)](#formato-das-aulas-json)
-10. [Dados, privacidade e backup](#dados-privacidade-e-backup)
+10. [Dados, privacidade, backup e sincronização](#dados-privacidade-backup-e-sincronização)
 11. [Estrutura do repositório](#estrutura-do-repositório)
 12. [Limitações conhecidas](#limitações-conhecidas)
 
@@ -211,6 +211,7 @@ O ciclo de 4 passos, o *Preparar uma vez* e a prévia do relatório da sessão.
 - Nome, nível, temas e meta diária. **Tudo é salvo na hora.** Um tema novo já aparece na aba Claude.
 - **Aparência:** Automático (segue o sistema), Claro ou Escuro.
 - **Voz do inglês:** voz principal, segunda voz para diálogos, velocidade de 70% a 120% e botões de teste. Inclui dicas de como instalar vozes mais naturais em cada sistema.
+- **Celular e computador:** enviar e receber o progresso por QR code.
 - **Seu projeto no Claude:** o link do projeto e a opção de abrir o Claude ao copiar.
 - **Conquistas** e **Backup do progresso**.
 
@@ -325,10 +326,40 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 
 ---
 
-## Dados, privacidade e backup
+## Dados, privacidade, backup e sincronização
 - Tudo fica no `localStorage` do navegador, na chave `studioEnglish.v1`. Nada é enviado a servidores, e nada sai do aparelho a não ser o que ela mesma copia para o Claude.
 - O app pede ao navegador armazenamento persistente. No iPhone, instalar na Tela de Início evita que os dados sejam apagados por falta de uso.
-- **Backup (Perfil):** *Baixar backup* gera um arquivo `.json`, e *Copiar backup* copia o texto. *Restaurar* aceita o arquivo ou o texto colado e substitui o progresso atual.
+- **Backup (Perfil):** *Baixar backup* gera um arquivo `.json`, e *Copiar backup* copia o texto. *Restaurar* aceita o arquivo ou o texto colado e pergunta se é para **juntar** ou **substituir** (veja abaixo).
+
+### Celular e computador (QR code)
+Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
+1. No aparelho que tem o progresso mais novo, toque em **Enviar meu progresso**. Aparece um QR code.
+2. No outro aparelho, toque em **Receber por QR** e aponte a câmera. Uma barra mostra quantas partes já foram lidas.
+3. Ao terminar, o app mostra o resumo dos dois lados (XP, aulas feitas, cartões) e pergunta:
+   - **Juntar (recomendado):** fica com o que cada aparelho tem de mais avançado.
+   - **Substituir tudo neste aparelho:** apaga o progresso daqui e copia o outro. Pede um segundo toque para confirmar.
+
+**Como funciona por dentro**
+- O progresso é comprimido (deflate) e vira texto. Se passar de 800 caracteres, é dividido em vários QR codes que passam sozinhos em ciclo (um a cada 0,4 s). O leitor junta as partes em qualquer ordem e ignora repetidas. **Mais devagar** aumenta o tempo de cada QR.
+- Um progresso pequeno cabe num QR só. Um progresso grande (muitas aulas do Claude e cartões) pode dar umas 30 partes e cerca de 15 segundos de leitura.
+- Não vão no QR: voz, aparência, sessão em andamento e a opção de abrir o Claude, que são de cada aparelho. Os erros vão só os 40 mais recentes.
+- Sem câmera, **Copiar como código** copia o mesmo conteúdo em texto, e no outro aparelho **Colar código** faz o mesmo papel.
+- A leitura usa o leitor nativo do navegador quando existe (BarcodeDetector) e, se não, a biblioteca jsQR embutida.
+
+**Regras do Juntar** (nunca soma em dobro, fica com o maior):
+| Dado | Regra |
+|---|---|
+| XP, contadores, XP por dia | o maior de cada um |
+| Acerto por área e domínio de cada conceito | o lado com mais respostas |
+| Aulas do Claude | as dos dois, sem repetir (mesmo id, ou mesmo título e nível) |
+| Aulas feitas | mais estrelas, melhor nota e data mais recente |
+| Cartões | os dos dois; no repetido, o que está mais adiantado na revisão |
+| Erros e histórico | os dos dois, sem repetir, mais recentes primeiro (60 erros, 30 aulas) |
+| Conquistas | as dos dois, com a data mais antiga |
+| Provas | aprovada se passou em qualquer um |
+| Notas do coach | as mais recentes |
+| Perfil | nome deste aparelho (ou do outro, se vazio), o nível mais alto e os temas dos dois |
+| Sequência de dias e meta de hoje | a do aparelho que estudou por último |
 
 ---
 
@@ -341,13 +372,22 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v8` para `studio-english-v9`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v9` para `studio-english-v10`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 
 ## Limitações conhecidas
 - O reconhecimento de fala depende do navegador. Funciona bem no Chrome e no Edge e de forma limitada no Safari do iPhone. Sem ele, o exercício de fala vira autoavaliação.
 - No modo de voz, o Claude recebe a transcrição, não o som. O feedback de pronúncia vem de palavras entendidas errado.
-- O progresso não sincroniza sozinho entre aparelhos: use o backup.
+- O progresso não sincroniza sozinho: ela precisa enviar o QR ao trocar de aparelho. Como o Juntar fica com o maior valor de cada coisa, estudar nos dois aparelhos sem sincronizar no meio pode subcontar um pouco o XP.
+- A câmera precisa de permissão do navegador. No iPhone, se a câmera não abrir no app instalado, use Colar código ou abra o app no Safari.
 - A qualidade das vozes depende das vozes instaladas no aparelho.
 - O QECR vai de A1 a C2 (não existe C3).
+
+---
+
+## Créditos
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), de Kazuhiko Arase (licença MIT), gera os QR codes.
+- [jsQR](https://github.com/cozmo/jsQR), de Cosmo Wolfe (licença Apache 2.0), lê os QR codes pela câmera.
+
+As duas vêm embutidas no `index.html`.
