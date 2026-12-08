@@ -182,6 +182,7 @@ As notas de corte (80%, 60% e 70%) e as regras de domínio são um ponto de part
 
 ### Obra (início)
 - **Prédio:** desenho de um prédio em obra que ganha um andar a cada **120 XP**. Mostra o andar atual, a porcentagem do andar em construção, quanto falta para o próximo e o "projeto" em blocos de 6 andares.
+- **Mascote:** aparece ao lado da saudação com um recado do dia (diário pendente, erros na fila, sequência de dias, meta batida). Sem mascote criado, mostra o convite **Criar**.
 - **Meta de hoje:** barra de XP do dia contra a meta diária.
 - **Continuar:** abre a próxima aula do nível dela que ainda não foi concluída.
 - **Trilha:** quantos conceitos do nível atual já estão dominados, com atalho para a trilha.
@@ -255,6 +256,26 @@ Tem duas abas: **Visão geral** e **Revisar meus erros (N)**.
 
 ### Claude
 O ciclo de 4 passos, o *Preparar uma vez* e a prévia do relatório da sessão.
+
+### Mascote
+Um personagem criado por ela que acompanha os exercícios. É desenhado em camadas de SVG dentro do próprio app: não baixa nada, funciona offline e não pesa no celular.
+- **Criador (Perfil > Seu mascote):** nome, rosto (4), pele (6), olhos (5), cabelo (9), cor do cabelo (6), roupa (6), cor da roupa (6), óculos (4) e acessório. **Aleatório** sorteia tudo. Salva na hora.
+- **Acessórios que desbloqueiam com conquistas:**
+
+| Acessório | Como liberar |
+|---|---|
+| Brincos, cachecol | livres |
+| Lápis na orelha | primeira aula concluída |
+| Fone de ouvido | 10 trechos de escuta |
+| Capacete de obra | chegar ao 5º andar (600 XP) |
+| Boina de artista | 7 páginas do diário |
+| Capelo de formatura | passar numa prova de nível |
+| Capacete dourado | 7 dias seguidos |
+
+- **Nos exercícios:** fica no canto inferior direito e reage a cada resposta: pula e comemora no acerto, festeja o combo a partir de 3 seguidos, fica pensativo no erro e dá uma frase de incentivo. No fim da aula, comemora ou chama para revisar conforme as estrelas. Nas provas e no nivelamento, fica quieto.
+- **Dica:** tocar no mascote mostra uma dica da área do exercício (por exemplo, "Procure a palavra de tempo na frase"), sem dar a resposta.
+- **Mostrar nos exercícios:** dá para desligar no criador.
+- Respeita a opção do sistema de reduzir animações.
 
 ### Perfil
 - Nome, nível, temas e meta diária. **Tudo é salvo na hora.** Um tema novo já aparece na aba Claude.
@@ -433,7 +454,7 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v13` para `studio-english-v14`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v14` para `studio-english-v15`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 

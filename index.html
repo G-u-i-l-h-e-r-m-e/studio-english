@@ -222,6 +222,31 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .s2{background:var(--ok)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 @media(max-width:760px){.dash{grid-template-columns:minmax(0,1fr)}.lvchain{grid-template-columns:repeat(3,minmax(0,1fr))}.concept{grid-template-columns:minmax(0,1fr) auto;}.concept .meter{grid-column:1}.arow{grid-template-columns:minmax(6em,8em) minmax(0,1fr) 3em}.arow .tag{grid-column:1/-1;justify-self:start}}
+.masc[hidden],.mbub[hidden]{display:none!important}
+.masc{position:fixed;right:14px;bottom:14px;z-index:40;display:grid;justify-items:end;gap:6px;pointer-events:none}
+.masc #msvg{width:92px;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 6px 10px rgb(0 0 0/.15))}
+.mbub{background:var(--surf);color:var(--ink);border:1px solid var(--line);border-radius:14px 14px 4px 14px;padding:8px 12px;max-width:230px;font-size:14px;font-weight:600;box-shadow:var(--sh)}
+.m-svg{display:block;width:100%;height:auto;overflow:visible}
+.m-eyes{transform-box:fill-box;transform-origin:center;animation:mblink 4.5s infinite}
+@keyframes mblink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.m-happy,.m-party{animation:mjump .5s ease}
+@keyframes mjump{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
+.m-think,.m-sad{animation:mtilt .6s ease}
+@keyframes mtilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}70%{transform:rotate(4deg)}}
+#homemasc{display:flex;gap:12px;align-items:center;margin:6px 0 4px}
+#homemasc:empty{display:none}
+.hm-svg{width:84px;flex:none}
+.hm-bub{background:var(--surf);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 14px;box-shadow:var(--sh);font-weight:600}
+.m-ed{display:grid;grid-template-columns:220px 1fr;gap:22px;margin-top:12px}
+.m-prev{display:grid;gap:10px;align-content:start}
+#mprev{width:180px;margin:0 auto;background:var(--surf2);border-radius:20px;padding:12px}
+.m-opts{display:grid;gap:12px}
+.m-row{display:grid;gap:6px}
+.m-sw{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);padding:0}
+.m-sw.on{outline:3px solid var(--pri);outline-offset:2px}
+.chip:disabled{opacity:.55}
+@media(max-width:700px){.m-ed{grid-template-columns:1fr}.masc #msvg{width:62px}.mbub{max-width:170px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.m-eyes,.m-happy,.m-party,.m-think,.m-sad{animation:none}}
 </style>
 </head>
 <body>
@@ -251,6 +276,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    <div class="tower"><span class="cap" id="floorcap">Térreo</span><svg id="tower" role="img" aria-label="Prédio que cresce com a sua experiência"></svg></div>
    <div class="side">
     <div class="hello"><h1 id="hi">Bem-vinda ao estúdio</h1><p id="hisub">Cada aula concluída levanta um andar do seu prédio.</p></div>
+    <div id="homemasc"></div>
     <div class="panel">
      <div class="row between"><h3>Meta de hoje</h3><span class="small" id="goaltxt"></span></div>
      <div class="meter"><b id="goalbar" style="width:0"></b></div>
@@ -268,6 +294,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   </div>
  </section>
 
+ <div id="mascot" class="masc" hidden><div class="mbub" id="mbub" hidden role="status"></div><div id="msvg" title="Toque para uma dica"></div></div>
  <section class="view" id="v-play"><div id="play">
   <div class="phead"><button class="x" id="quit" aria-label="Sair da aula">×</button><div class="meter"><b id="pbar" style="width:0"></b></div><span class="combo" id="combo"></span></div>
   <div class="stage" id="stage"></div>
@@ -392,6 +419,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
  </section>
 
  <section class="view" id="v-profile">
+  <div class="panel" id="mascpanel" style="margin-bottom:20px"></div>
   <div class="two">
    <div class="panel" style="display:grid;gap:14px;align-content:start">
     <h3>Perfil</h3>
@@ -567,7 +595,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"
 const catName=c=>CATS[c]||c||'Geral';
 
 const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
-const blank=()=>({v:1,theme:'auto',placement:null,diary:[],diaryDraft:null,miss:{},missFixed:0,projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+const blank=()=>({v:1,theme:'auto',placement:null,mascot:null,diary:[],diaryDraft:null,miss:{},missFixed:0,projectUrl:'',openClaude:true,mastery:{},exams:{},days:{},dayCat:{},badgeDates:{},coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -860,6 +888,7 @@ function show(v){
  $('#tabs').style.display=v==='play'?'none':'';
  if(v!=='play'&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);
  ({trail:renderTrail,dash:renderDash,home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,diary:renderDiary,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
+ mascotShow(v==='play');
  scrollTo(0,0);
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
@@ -914,6 +943,7 @@ function weakRows(limit){
 }
 function nextPack(){const lv=S.profile.level;const ps=allPacks().filter(p=>!lv||p.level===lv);return ps.find(p=>!S.done[p.id])||ps[0]||allPacks()[0]}
 function renderHome(){
+ renderHomeMascot();
  const nm=S.profile.name;
  $('#hi').textContent=nm?`Bom estudo, ${nm}`:'Bem-vinda ao estúdio';
  const fl=Math.floor(S.xp/FLOOR);
@@ -973,7 +1003,7 @@ function feedback(it,ok,given,exp){
  else if(ok===false){P.graded++;P.combo=0;gain=2;P.wrong.push(it);sfx.no();buzz([60,40,60])}
  else gain=8;
  if(ok!==null)record(it,ok,given,exp);
- P.xp+=gain;addXP(gain);updHead();
+ P.xp+=gain;addXP(gain);updHead();mascotReact(ok);
  const fb=document.createElement('div');
  fb.className='fb '+(ok===false?'no':ok===true?'ok':'');
  const title=ok===true?['Isso!','Perfeito!','Mandou bem!','Certinho!'][Math.floor(Math.random()*4)]:ok===false?'Quase. Veja o porquê':'Registrado';
@@ -993,6 +1023,7 @@ function finish(){
  S.hist.unshift({d:today(),title:P.pack.title,score:P.ok+'/'+P.graded});S.hist=S.hist.slice(0,30);
  addXP(15);badges();save();
  if(stars>=2){confetti();sfx.up()}
+ mascotSet(stars>=2?'party':stars===1?'happy':'sad',stars>=2?'Que aula! Orgulho de você.':stars===1?'Boa! Na próxima a gente melhora.':'Faz parte. Vamos revisar juntos?',4500);
  stage.innerHTML=`<p class="kind">Aula concluída</p><h2 class="q" style="font-size:clamp(32px,5vw,48px)">${esc(P.pack.title)}</h2><div class="stars" style="font-size:44px;letter-spacing:8px">${[0,1,2].map(i=>`<span class="${i<stars?'on':'off'}">★</span>`).join('')}</div><p style="font-size:20px;margin:10px 0 20px"><b>${P.ok}</b> de <b>${P.graded}</b> certas · <b>+${P.xp+15} XP</b></p>${P.wrong.length?`<div class="panel"><b>Para revisar</b><ul style="margin:8px 0 0;padding-left:18px">${P.wrong.map(w=>`<li>${esc(w.q||w.s||w.text||(w.buckets?'Separar: '+w.buckets.join(' / '):'Ligar pares'))} <span class="small">(${esc(catName(w.cat))})</span></li>`).join('')}</ul></div>`:''}<div class="row" style="margin-top:20px">${P.wrong.length?'<button class="btn y big" id="redo">Refazer os erros</button>':''}<button class="btn big" id="home2">Voltar à obra</button><button class="btn big" id="rep2">Ver relatório</button></div>`;
  if(P.miss){const gone=P.missBefore-missList().length;const h=stage.querySelector('h2');if(h)h.insertAdjacentHTML('afterend',`<p style="font-size:18px;margin-top:6px">${gone>0?`<b>${gone}</b> ${gone===1?'erro saiu':'erros saíram'} da fila. `:''}Ainda na fila: <b>${missList().length}</b>.</p><div class="row" style="margin:6px 0 10px"><button class="btn" id="missback">Voltar para os meus erros</button></div>`);const mb=$('#missback');if(mb)mb.onclick=()=>{P=null;show('errors');setErrTab('miss')}}
  const wrong=P.wrong,pack=P.pack;
@@ -1258,6 +1289,125 @@ function dictSentences(){const lv=lvIdx(S.profile.level);const tps=S.profile.top
  allPacks().forEach(p=>{const d=lv<0?0:Math.abs(lvIdx(p.level)-lv);if(d>1)return;const fav=tps.includes(p.topic)?2:1;(p.items||[]).forEach(it=>{const s=it.t==='order'?it.s:it.t==='speak'?it.text:it.t==='ep'?null:null;if(s){const n=s.split(/\s+/).length;if(n>=4&&n<=18&&!/\n/.test(s))for(let k=0;k<fav;k++)out.push(s)}})});
  allEps().forEach(e=>{const d=lv<0?0:Math.abs(lvIdx(e.level)-lv);if(d<=1)sentSplit(e.text).forEach(o=>{const n=o.s.split(/\s+/).length;if(n>=4&&n<=16)out.push(o.s)})});
  return [...new Set(out)]}
+
+// ---- Mascote ----
+const MC={
+ skin:['#f6d7c3','#eec1a0','#d9a47c','#b97f57','#8d5a3b','#5e3a26'],
+ hairc:['#2b2320','#5a3a26','#a8673a','#d9b26a','#b8b8b8','#7a3b6e'],
+ outc:['#2f7a86','#f0b85a','#c2534b','#3e4b6e','#6c8a4f','#e8e1d4'],
+ face:['Redondo','Oval','Quadrado','Coração'],
+ eyes:['Pontinhos','Grandes','Com cílios','Sonolentos','Brilhantes'],
+ hair:['Curto','Longo','Coque','Cacheado','Chanel','Rabo de cavalo','Raspado','Black power','Careca'],
+ out:['Camiseta','Blazer','Suéter','Moletom','Camisa e gravata','Jardineira'],
+ glass:['Sem óculos','Quadrados','Redondos','Escuros'],
+ acc:[['none','Nada'],['ear','Brincos'],['scarf','Cachecol'],['pencil','Lápis na orelha','first','Conclua a primeira aula'],['phones','Fone de ouvido','ear','Faça 10 escutas'],['hat','Capacete de obra','floor5','Chegue ao 5º andar'],['beret','Boina de artista','diary7','Escreva 7 páginas do diário'],['cap','Capelo de formatura','levelup','Passe numa prova de nível'],['gold','Capacete dourado','streak7','Estude 7 dias seguidos']]
+};
+const mDef=()=>({name:'',face:0,skin:1,eyes:1,hair:1,hairc:1,out:1,outc:0,glass:0,acc:'none',on:true});
+const mGet=()=>Object.assign(mDef(),S.mascot||{});
+const accOk=a=>{const x=MC.acc.find(z=>z[0]===a);return !x||!x[2]||S.badges.includes(x[2])};
+function mascotSVG(m,expr='idle'){
+ m=Object.assign(mDef(),m);const sk=MC.skin[m.skin]||MC.skin[1],hc=MC.hairc[m.hairc]||MC.hairc[1],oc=MC.outc[m.outc]||MC.outc[0];
+ const dk=c=>`color-mix(in srgb,${c} 70%,#000)`,lt=c=>`color-mix(in srgb,${c} 75%,#fff)`;
+ const acc=accOk(m.acc)?m.acc:'none';let g='';
+ // cabelo de trás
+ const hb={1:`<path d="M28 52 Q26 108 40 112 L80 112 Q94 108 92 52 Z" fill="${hc}"/>`,4:`<path d="M29 50 Q28 86 36 90 L84 90 Q92 86 91 50 Z" fill="${hc}"/>`,5:`<path d="M86 44 Q104 60 96 92 Q92 98 88 90 Q94 66 82 50 Z" fill="${hc}"/>`,7:`<circle cx="60" cy="50" r="40" fill="${hc}"/>`}[m.hair]||'';
+ g+=hb;
+ if(m.out===3)g+=`<path d="M38 96 Q60 80 82 96 L82 104 L38 104 Z" fill="${dk(oc)}"/>`;
+ // corpo / roupa
+ const body=`M22 140 Q24 104 46 98 L74 98 Q96 104 98 140 Z`;
+ g+=`<rect x="53" y="84" width="14" height="16" rx="5" fill="${sk}"/>`;
+ if(m.out===0)g+=`<path d="${body}" fill="${oc}"/><path d="M50 98 Q60 108 70 98" fill="none" stroke="${dk(oc)}" stroke-width="2.5"/>`;
+ if(m.out===1)g+=`<path d="${body}" fill="${oc}"/><path d="M50 98 L60 122 L70 98 Z" fill="#fff"/><path d="M48 98 L58 124 L50 140 M72 98 L62 124 L70 140" fill="none" stroke="${dk(oc)}" stroke-width="3"/>`;
+ if(m.out===2)g+=`<path d="${body}" fill="${oc}"/><path d="M47 98 Q60 112 73 98" fill="none" stroke="${dk(oc)}" stroke-width="6"/><path d="M34 128 L34 140 M86 128 L86 140" stroke="${dk(oc)}" stroke-width="2"/>`;
+ if(m.out===3)g+=`<path d="${body}" fill="${oc}"/><path d="M52 100 L52 116 M68 100 L68 116" stroke="${lt(oc)}" stroke-width="2.5" stroke-linecap="round"/><rect x="44" y="124" width="32" height="12" rx="5" fill="${dk(oc)}"/>`;
+ if(m.out===4)g+=`<path d="${body}" fill="#f4f1ea"/><path d="M50 98 L56 104 L60 99 L64 104 L70 98" fill="none" stroke="#c9c3b6" stroke-width="2"/><path d="M57 103 L63 103 L65 132 L60 138 L55 132 Z" fill="${oc}"/>`;
+ if(m.out===5)g+=`<path d="${body}" fill="#f4f1ea"/><path d="M38 116 L82 116 L86 140 L34 140 Z" fill="${oc}"/><path d="M42 116 L46 99 M78 116 L74 99" stroke="${oc}" stroke-width="6" stroke-linecap="round"/><circle cx="44" cy="118" r="2.5" fill="${lt(oc)}"/><circle cx="76" cy="118" r="2.5" fill="${lt(oc)}"/>`;
+ if(acc==='scarf')g+=`<path d="M42 94 Q60 106 78 94 L80 102 Q60 114 40 102 Z" fill="${MC.outc[(m.outc+2)%6]}"/><path d="M68 104 L74 124 L66 124 Z" fill="${MC.outc[(m.outc+2)%6]}"/>`;
+ // cabeça
+ g+=`<ellipse cx="29" cy="62" rx="5" ry="7" fill="${sk}"/><ellipse cx="91" cy="62" rx="5" ry="7" fill="${sk}"/>`;
+ const head=[`<ellipse cx="60" cy="58" rx="31" ry="32" fill="${sk}"/>`,`<ellipse cx="60" cy="58" rx="28" ry="34" fill="${sk}"/>`,`<rect x="30" y="26" width="60" height="64" rx="18" fill="${sk}"/>`,`<path d="M30 46 Q30 26 60 26 Q90 26 90 46 Q90 74 60 92 Q30 74 30 46 Z" fill="${sk}"/>`][m.face]||'';
+ g+=head;
+ if(acc==='ear')g+=`<circle cx="29" cy="72" r="3" fill="#f0b85a"/><circle cx="91" cy="72" r="3" fill="#f0b85a"/>`;
+ // olhos
+ const ey=60,EX=[47,73];let eyes='';
+ if(expr==='happy'||expr==='party')eyes=EX.map(x=>`<path d="M${x-5} ${ey+1} Q${x} ${ey-6} ${x+5} ${ey+1}" fill="none" stroke="#2b2320" stroke-width="2.8" stroke-linecap="round"/>`).join('');
+ else eyes=EX.map(x=>[
+  `<circle cx="${x}" cy="${ey}" r="3.3" fill="#2b2320"/>`,
+  `<ellipse cx="${x}" cy="${ey}" rx="5.5" ry="6" fill="#fff"/><circle cx="${x}" cy="${ey+.5}" r="3.4" fill="#2b2320"/><circle cx="${x+1.3}" cy="${ey-1.2}" r="1.2" fill="#fff"/>`,
+  `<ellipse cx="${x}" cy="${ey}" rx="4.5" ry="3.6" fill="#2b2320"/><path d="M${x-5} ${ey-3} L${x-7} ${ey-6} M${x+5} ${ey-3} L${x+7} ${ey-6}" stroke="#2b2320" stroke-width="1.6"/>`,
+  `<path d="M${x-5} ${ey} Q${x} ${ey+5} ${x+5} ${ey}" fill="#2b2320"/><path d="M${x-5.5} ${ey} L${x+5.5} ${ey}" stroke="#2b2320" stroke-width="2"/>`,
+  `<circle cx="${x}" cy="${ey}" r="5" fill="#2b2320"/><circle cx="${x+1.6}" cy="${ey-1.6}" r="1.6" fill="#fff"/><circle cx="${x-1.5}" cy="${ey+1.8}" r=".9" fill="#fff"/>`][m.eyes]||'').join('');
+ if(expr==='wow')eyes=EX.map(x=>`<circle cx="${x}" cy="${ey}" r="5.5" fill="#fff"/><circle cx="${x}" cy="${ey}" r="3.8" fill="#2b2320"/><circle cx="${x+1.4}" cy="${ey-1.4}" r="1.3" fill="#fff"/>`).join('');
+ g+=`<g class="m-eyes">${eyes}</g>`;
+ // sobrancelhas
+ const br={idle:[[41,50,53,49],[67,49,79,50]],happy:[[41,48,53,46],[67,46,79,48]],party:[[41,47,53,45],[67,45,79,47]],think:[[41,48,53,51],[67,47,79,44]],wow:[[41,45,53,43],[67,43,79,45]],sad:[[41,49,53,47],[67,47,79,49]]}[expr]||[[41,50,53,49],[67,49,79,50]];
+ g+=br.map(b=>`<path d="M${b[0]} ${b[1]} L${b[2]} ${b[3]}" stroke="${m.hair===8?dk(sk):hc}" stroke-width="2.6" stroke-linecap="round"/>`).join('');
+ g+=`<ellipse cx="42" cy="71" rx="5" ry="3" fill="#e7837a" opacity=".35"/><ellipse cx="78" cy="71" rx="5" ry="3" fill="#e7837a" opacity=".35"/>`;
+ // boca
+ g+={idle:`<path d="M52 74 Q60 80 68 74" fill="none" stroke="#6b2f2a" stroke-width="2.6" stroke-linecap="round"/>`,
+  happy:`<path d="M50 72 Q60 86 70 72 Z" fill="#6b2f2a"/><path d="M54 79 Q60 83 66 79" fill="#e7837a"/>`,
+  party:`<path d="M48 71 Q60 90 72 71 Z" fill="#6b2f2a"/><path d="M53 80 Q60 86 67 80" fill="#e7837a"/>`,
+  think:`<path d="M53 77 Q57 74 61 77 Q65 80 68 76" fill="none" stroke="#6b2f2a" stroke-width="2.4" stroke-linecap="round"/>`,
+  wow:`<ellipse cx="60" cy="77" rx="5" ry="6" fill="#6b2f2a"/>`,
+  sad:`<path d="M52 79 Q60 73 68 79" fill="none" stroke="#6b2f2a" stroke-width="2.6" stroke-linecap="round"/>`}[expr]||'';
+ // cabelo da frente
+ const hf={0:`<path d="M29 52 Q28 22 60 22 Q92 22 91 52 Q84 36 70 36 Q56 40 44 34 Q34 40 29 52 Z" fill="${hc}"/>`,
+  1:`<path d="M28 56 Q26 20 60 20 Q94 20 92 56 Q88 34 74 32 Q62 40 46 32 Q32 36 28 56 Z" fill="${hc}"/>`,
+  2:`<circle cx="60" cy="18" r="12" fill="${hc}"/><path d="M29 50 Q28 22 60 22 Q92 22 91 50 Q80 34 60 34 Q40 34 29 50 Z" fill="${hc}"/>`,
+  3:[[34,38],[44,28],[56,24],[68,25],[79,29],[87,40],[30,50],[90,50]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="10" fill="${hc}"/>`).join(''),
+  4:`<path d="M28 58 Q26 20 60 20 Q94 20 92 58 L86 58 Q86 42 80 40 L40 40 Q34 42 34 58 Z" fill="${hc}"/>`,
+  5:`<path d="M29 50 Q28 22 60 22 Q92 22 91 50 Q84 34 62 36 Q44 34 29 50 Z" fill="${hc}"/><circle cx="88" cy="42" r="5" fill="${dk(hc)}"/>`,
+  6:`<path d="M30 48 Q30 24 60 24 Q90 24 90 48 Q86 32 60 31 Q34 32 30 48 Z" fill="${hc}" opacity=".75"/>`,
+  7:`<path d="M30 46 Q36 28 60 28 Q84 28 90 46 Q80 36 60 36 Q40 36 30 46 Z" fill="${hc}"/>`,8:''}[m.hair]||'';
+ g+=hf;
+ // óculos
+ if(m.glass===1)g+=`<g fill="none" stroke="#2b2320" stroke-width="2.2"><rect x="38" y="52" width="18" height="15" rx="3"/><rect x="64" y="52" width="18" height="15" rx="3"/><path d="M56 58 L64 58"/></g>`;
+ if(m.glass===2)g+=`<g fill="none" stroke="#7a5a2a" stroke-width="2.2"><circle cx="47" cy="60" r="9"/><circle cx="73" cy="60" r="9"/><path d="M56 59 Q60 56 64 59"/></g>`;
+ if(m.glass===3)g+=`<g fill="#2b2320"><rect x="37" y="53" width="20" height="13" rx="5"/><rect x="63" y="53" width="20" height="13" rx="5"/><path d="M57 57 L63 57" stroke="#2b2320" stroke-width="2.4"/></g>`;
+ // acessórios de cabeça
+ if(acc==='pencil')g+=`<g transform="rotate(-35 92 46)"><rect x="84" y="43" width="22" height="5" rx="1" fill="#f0b85a"/><path d="M106 43 L111 45.5 L106 48 Z" fill="#eec1a0"/><rect x="82" y="43" width="3" height="5" fill="#e7837a"/></g>`;
+ if(acc==='phones')g+=`<path d="M28 58 Q28 16 60 16 Q92 16 92 58" fill="none" stroke="#3e4b6e" stroke-width="5"/><rect x="22" y="52" width="11" height="18" rx="5" fill="#3e4b6e"/><rect x="87" y="52" width="11" height="18" rx="5" fill="#3e4b6e"/>`;
+ if(acc==='hat'||acc==='gold'){const hc2=acc==='gold'?'#e3b23c':'#f0b85a';g+=`<path d="M28 38 Q30 12 60 12 Q90 12 92 38 Z" fill="${hc2}"/><rect x="22" y="35" width="76" height="7" rx="3.5" fill="${dk(hc2)}"/><rect x="56" y="12" width="8" height="24" rx="3" fill="${lt(hc2)}"/>${acc==='gold'?'<path d="M84 18 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#fff"/>':''}`}
+ if(acc==='beret')g+=`<ellipse cx="56" cy="24" rx="30" ry="11" fill="#c2534b"/><circle cx="56" cy="13" r="3" fill="#c2534b"/>`;
+ if(acc==='cap')g+=`<path d="M60 8 L98 20 L60 32 L22 20 Z" fill="#2b2320"/><rect x="42" y="22" width="36" height="12" rx="3" fill="#2b2320"/><path d="M96 20 L96 38" stroke="#f0b85a" stroke-width="2"/><circle cx="96" cy="39" r="3" fill="#f0b85a"/>`;
+ if(expr==='party')g+=`<g fill="#f0b85a"><path d="M10 30 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M104 22 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z"/></g><g fill="#2f7a86"><circle cx="16" cy="60" r="2.5"/><circle cx="106" cy="66" r="2.5"/></g>`;
+ return `<svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg" class="m-svg m-${expr}" role="img" aria-label="Mascote${m.name?' '+esc(m.name):''}">${g}</svg>`;
+}
+// frases
+const MSAY={happy:['Isso!','Boa!','Mandou bem!','Certinho!','Perfeito!','Nice one!'],party:['Combo! Ninguém segura!','Que sequência!','On fire!','Você está voando!'],think:['Quase! Lê o porquê embaixo.','Errar faz parte da obra.','Respira e tenta a próxima.','Esse vai para a sua revisão.'],wow:['Uau!'],sad:['Bora revisar esse ponto?']};
+const CHINT={tense:'Procure a palavra de tempo na frase: yesterday, since, now, already...',agree:'Quem é o sujeito? He, she e it mudam o verbo.',art:'A ou an vai pelo som da palavra seguinte.',prep:'Lugar, tempo ou movimento? Cada um pede uma preposição.',order:'Em inglês: sujeito, verbo, complemento.',vocab:'Pense no contexto da frase inteira.',false:'Cuidado: parece português, mas pode enganar.',plural:'Dá para contar? Many e few. Não dá? Much e little.',modal:'Obrigação, conselho ou possibilidade?',cond:'Olhe o tempo do if: ele decide o resto.',passive:'Quem faz a ação aparece na frase?',phrasal:'O sentido vem do verbo com a partícula juntos.',connect:'A ideia contrasta, soma ou explica?',listen:'Ouça frase por frase e devagar.',pron:'Ouça o modelo devagar e repita.',spell:'Ouça de novo e confira letra por letra.',question:'Pergunta pede auxiliar antes do sujeito.'};
+let mTimer=null;
+function mascotOn(){const m=mGet();return m.on!==false&&!!S.mascot}
+function mascotShow(on){const el=$('#mascot');if(!el)return;el.hidden=!(on&&mascotOn());if(!el.hidden)mascotSet('idle')}
+function mascotSet(expr,text,ms){const el=$('#mascot');if(!el||el.hidden)return;$('#msvg').innerHTML=mascotSVG(mGet(),expr);const b=$('#mbub');clearTimeout(mTimer);
+ if(text){b.textContent=text;b.hidden=false;mTimer=setTimeout(()=>{b.hidden=true;$('#msvg').innerHTML=mascotSVG(mGet(),'idle')},ms||2600)}else b.hidden=true}
+function mascotReact(ok){if(!mascotOn()||!P)return;const r=a=>a[Math.floor(Math.random()*a.length)];
+ if(ok===true){const big=P.combo>=3;mascotSet(big?'party':'happy',big?r(MSAY.party)+' ×'+P.combo:r(MSAY.happy))}
+ else if(ok===false)mascotSet('think',r(MSAY.think),3200);else mascotSet('happy','Registrado!')}
+function mascotHint(){if(!P||!P.items)return;const it=P.items[P.i];if(!it)return;const h=CHINT[it.cat]||CHINT[{listen:'listen',dict:'listen',epq:'listen',speak:'pron'}[it.t]]||'Leia com calma: a resposta está no contexto.';mascotSet('think',h,4200)}
+function mascotGreet(){const m=mGet();const nm=S.profile.name||'';const r=[];
+ if((S.diary||[]).every(e=>e.d!==today()))r.push('Que tal uma página do diário hoje?');
+ if(typeof missList==='function'&&missList().length)r.push(`Tem ${missList().length} ${missList().length===1?'erro':'erros'} esperando revisão.`);
+ if(S.streak&&S.streak.n>=2&&S.streak.last===today())r.push(`${S.streak.n} dias seguidos! Continue assim.`);
+ if(S.daily&&S.daily.d===today()&&S.daily.xp>=S.goal)r.push('Meta de hoje batida!');
+ return (nm?`Oi, ${nm}! `:'Oi! ')+(r[Math.floor(Math.random()*r.length)]||'Bora estudar um pouco?')}
+function renderHomeMascot(){const box=$('#homemasc');if(!box)return;if(!S.mascot){box.innerHTML=`<div class="hm-svg">${mascotSVG(mDef(),'happy')}</div><div class="hm-bub"><b>Crie o seu mascote</b><br><span class="small">Ele acompanha você nos exercícios.</span><br><button class="btn" id="hmgo" style="margin-top:6px">Criar</button></div>`}
+ else if(mGet().on===false){box.innerHTML='';return}
+ else box.innerHTML=`<div class="hm-svg">${mascotSVG(mGet(),'happy')}</div><div class="hm-bub">${esc(mascotGreet())}</div>`;
+ const b=$('#hmgo');if(b)b.onclick=()=>{show('profile');setTimeout(()=>$('#mascpanel').scrollIntoView({behavior:'smooth'}),50)}}
+// criador
+function renderMascotEditor(){
+ const m=mGet();const sw=(k,arr)=>`<div class="m-row"><span class="small">${{skin:'Pele',hairc:'Cor do cabelo',outc:'Cor da roupa'}[k]}</span><div class="chips">${arr.map((c,i)=>`<button class="m-sw ${m[k]===i?'on':''}" data-k="${k}" data-v="${i}" style="background:${c}" aria-label="${k} ${i+1}"></button>`).join('')}</div></div>`;
+ const tx=(k,arr,label)=>`<div class="m-row"><span class="small">${label}</span><div class="chips">${arr.map((n,i)=>`<button class="chip ${m[k]===i?'on':''}" data-k="${k}" data-v="${i}">${esc(n)}</button>`).join('')}</div></div>`;
+ $('#mascpanel').innerHTML=`<h3>Seu mascote</h3><div class="m-ed"><div class="m-prev"><div id="mprev">${mascotSVG(m,'happy')}</div><input type="text" id="mname" placeholder="Nome do mascote" value="${esc(m.name)}" maxlength="20"><div class="row" style="justify-content:center"><button class="btn" id="mrand">Aleatório</button></div><label class="small" style="display:flex;gap:8px;align-items:center;justify-content:center"><input type="checkbox" id="mon" ${m.on!==false?'checked':''}> Mostrar nos exercícios</label></div>
+ <div class="m-opts">${tx('face',MC.face,'Rosto')}${sw('skin',MC.skin)}${tx('eyes',MC.eyes,'Olhos')}${tx('hair',MC.hair,'Cabelo')}${sw('hairc',MC.hairc)}${tx('out',MC.out,'Roupa')}${sw('outc',MC.outc)}${tx('glass',MC.glass,'Óculos')}
+ <div class="m-row"><span class="small">Acessório</span><div class="chips">${MC.acc.map(a=>{const ok=accOk(a[0]);return `<button class="chip ${m.acc===a[0]?'on':''}" data-k="acc" data-v="${a[0]}" ${ok?'':'disabled'} title="${ok?'':esc('Para liberar: '+a[3])}">${ok?'':'🔒 '}${esc(a[1])}</button>`}).join('')}</div><p class="small" style="margin-top:6px">${MC.acc.filter(a=>a[2]&&!accOk(a[0])).map(a=>`${esc(a[1])}: ${esc(a[3].toLowerCase())}`).join(' · ')||'Todos os acessórios liberados!'}</p></div></div></div>`;
+ const save1=()=>{S.mascot=m;save();$('#mprev').innerHTML=mascotSVG(m,'happy')};
+ $('#mascpanel').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled){const k=b.dataset.k;m[k]=k==='acc'?b.dataset.v:+b.dataset.v;save1();renderMascotEditor();$('#mprev').innerHTML=mascotSVG(m,'party');setTimeout(()=>{const p=$('#mprev');if(p)p.innerHTML=mascotSVG(m,'happy')},700)}
+  if(e.target.closest('#mrand')){const R_=n=>Math.floor(Math.random()*n);Object.assign(m,{face:R_(4),skin:R_(6),eyes:R_(5),hair:R_(9),hairc:R_(6),out:R_(6),outc:R_(6),glass:R_(5)%4});save1();renderMascotEditor()}};
+ $('#mname').onchange=e=>{m.name=e.target.value.trim();save1()};$('#mon').onchange=e=>{m.on=e.target.checked;save1()};
+}
+$('#mascot').addEventListener('click',mascotHint);
 
 /* ---------- exercise renderers ---------- */
 const R={};
@@ -1740,6 +1890,7 @@ let draft=null;
 function lvButtons(cur){return LEVELS.map(l=>`<button class="${l[0]===cur?'on':''}" data-l="${l[0]}"><b>${l[0]}</b><span>${l[1]}: ${l[2]}</span></button>`).join('')}
 function topicChips(sel){const all=[...new Set([...TOPICS,...sel])];return all.map(t=>`<button class="chip ${sel.includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
 function renderProfile(){
+ renderMascotEditor();
  syncProj();
  $('#pplaceinfo').textContent=S.placement?`Último: ${S.placement.level}, em ${S.placement.d.split('-').reverse().join('/')}`:'';
  draft=JSON.parse(JSON.stringify(S.profile));
