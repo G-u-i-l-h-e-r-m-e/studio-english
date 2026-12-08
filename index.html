@@ -1333,7 +1333,7 @@ function mascotSVG(m,expr='idle',stageOverride){
  // divisões de andar
  for(let i=1;i<floors;i++)g+=`<path d="M${x0} ${G-i*fh} L${x1} ${G-i*fh}" stroke="${trim}" stroke-width="${lux?1.6:1}" opacity=".5"/>`;
  // rosto
- const fy=st===0?top+13:top+Math.max(16,Math.min(bodyH*.3,34));
+ const fy=st===0?top+11:top+Math.max(16,Math.min(bodyH*.3,34));
  const zone=[fy-13,fy+20];
  // janelas
  const nw=W>70?4:3,ww=9,wcol=mat===4?'#dfeef8':'#fdf6e3';
@@ -1354,7 +1354,7 @@ function mascotSVG(m,expr='idle',stageOverride){
  const br={idle:[0,0],happy:[-2,-2],party:[-3,-3],think:[2,-3],wow:[-4,-4],sad:[3,3]}[expr]||[0,0];
  g+=EX.map((x,i)=>{const t=br[i],o=i?-1:1;return `<path d="M${x-8} ${fy-11+(expr==='sad'?(i?-1:2):0)+t} L${x+8} ${fy-11+(expr==='sad'?(i?2:-1):0)+t*(expr==='think'?o*-1:1)}" stroke="${dk(trim)}" stroke-width="3" stroke-linecap="round"/>`}).join('');
  g+=`<ellipse cx="${70-21}" cy="${fy+9}" rx="4" ry="2.4" fill="#e7837a" opacity=".4"/><ellipse cx="${70+21}" cy="${fy+9}" rx="4" ry="2.4" fill="#e7837a" opacity=".4"/>`;
- const my=fy+13;
+ const my=fy+(st===0?11:13);
  g+={idle:`<path d="M63 ${my} Q70 ${my+6} 77 ${my}" fill="none" stroke="#6b2f2a" stroke-width="2.4" stroke-linecap="round"/>`,
   happy:`<path d="M61 ${my-1} Q70 ${my+11} 79 ${my-1} Z" fill="#6b2f2a"/>`,
   party:`<path d="M59 ${my-2} Q70 ${my+13} 81 ${my-2} Z" fill="#6b2f2a"/><path d="M64 ${my+4} Q70 ${my+8} 76 ${my+4}" fill="#e7837a"/>`,
