@@ -993,12 +993,33 @@ async function copy(text,msg){try{await navigator.clipboard.writeText(text);toas
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(prompts(b.dataset.copy))});
 $('#copyreport').onclick=()=>copy(report(),'Relatório copiado. Cole na conversa do projeto no Claude.');
 $('#endsess').onclick=()=>{const b=$('#endsess');if(b.dataset.c){S.sess=newSess();save();b.textContent='Encerrar sessão';delete b.dataset.c;renderClaude();toast('Sessão encerrada. Até a próxima!');return}b.dataset.c=1;b.textContent='Confirmar: já colei o relatório'};
+function scanObjects(t){
+ const out=[];let depth=0,start=-1,inStr=false,esc2=false,open=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(inStr){if(esc2)esc2=false;else if(ch==='\\')esc2=true;else if(ch==='"')inStr=false;continue}
+  if(ch==='"'&&depth>0){inStr=true;continue}
+  if(ch==='{'){if(depth===0)start=i;depth++}
+  else if(ch==='}'&&depth>0){depth--;if(depth===0){out.push(t.slice(start,i+1));start=-1}}}
+ return {objs:out,cut:depth>0&&start>=0&&t.indexOf('"items"',start)>=0};
+}
+function fixStr(t){let o='',inS=false,e=false;for(const ch of t){if(inS){if(e){e=false;o+=ch;continue}if(ch==='\\'){e=true;o+=ch;continue}if(ch==='"'){inS=false;o+=ch;continue}if(ch==='\n'){o+='\\n';continue}if(ch==='\r')continue;if(ch==='\t'){o+='\\t';continue}o+=ch}else{if(ch==='"')inS=true;o+=ch}}return o}
+function tryJSON(c){
+ const tries=[c,fixStr(c)];tries.push(tries[1].replace(/,\s*([}\]])/g,'$1'));
+ const q=c.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");tries.push(fixStr(q).replace(/,\s*([}\]])/g,'$1'));
+ for(const x of tries){try{return JSON.parse(x)}catch(e){}}
+ return null;
+}
 function parsePack(txt){
- const t=String(txt).trim();if(!t)throw new Error('cole a resposta do Claude.');
- const cands=[...t.matchAll(/```[a-z]*\s*([\s\S]*?)```/g)].map(m=>m[1]);cands.push(t);
- let p=null;
- for(const c of cands){const a=c.indexOf('{'),z=c.lastIndexOf('}');if(a<0||z<a)continue;try{const o=JSON.parse(c.slice(a,z+1).replace(/[“”]/g,'"'));if(o&&(Array.isArray(o.items)||o.coach)){p=o;break}}catch(e){}}
- if(!p)throw new Error('não achei o bloco de código do Claude. Use o botão Copiar do bloco e cole aqui.');
+ const t=String(txt).replace(/\u00a0/g,' ').trim();if(!t)throw new Error('cole a resposta do Claude.');
+ const {objs,cut}=scanObjects(t);
+ objs.sort((a,b)=>b.length-a.length);
+ let p=null,bad=false;
+ for(const c of objs){const o=tryJSON(c);if(o&&(Array.isArray(o.items)||o.coach)){p=o;break}if(!o&&/"items"|"coach"/.test(c))bad=true}
+ if(!p){
+  if(cut)throw new Error('a resposta do Claude veio cortada no meio (acontece no limite do plano gratuito). No Claude, escreva "continue o JSON" ou peça uma aula menor, com 8 exercícios.');
+  if(bad)throw new Error('achei o bloco, mas ele tem um erro de formato. No Claude, escreva "o JSON veio com erro, mande de novo só o bloco".');
+  throw new Error('não achei uma aula nem notas do coach no texto colado. Copie a resposta inteira do Claude, ou o bloco de código, e cole aqui.');
+ }
  let pack=null,skipped=0;
  if(Array.isArray(p.items)&&p.items.length){const ok=p.items.filter(it=>it&&R[it.t]&&valid(it));skipped=p.items.length-ok.length;
   pack={id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:String(p.level||S.profile.level||''),topic:String(p.topic||''),intro:p.intro||null,items:ok};if(!ok.length)pack=null}
