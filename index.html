@@ -1363,7 +1363,7 @@ function mascotSVG(m,expr='idle',stageOverride){
   sad:`<path d="M63 ${my+4} Q70 ${my-2} 77 ${my+4}" fill="none" stroke="#6b2f2a" stroke-width="2.4" stroke-linecap="round"/>`}[expr]||'';
  if(ext.has('clock')&&st>=2){const cy=st===0?fy:Math.min(G-36,fy+34);g+=`<circle cx="70" cy="${cy}" r="7" fill="#fdf6e3" stroke="${trim}" stroke-width="1.6"/><path d="M70 ${cy} L70 ${cy-4.5} M70 ${cy} L73 ${cy+1}" stroke="#2b2320" stroke-width="1.3" stroke-linecap="round"/>`}
  // entrada
- const dw=14,dh=Math.min(fh-3,st===0?18:22),dx0=70-dw/2;
+ const dw=14,dh=st===0?12:st===1?16:Math.min(fh-3,22),dx0=70-dw/2;
  if(door===3||lux&&door===0){g+=`<path d="M52 ${G} L88 ${G} L84 ${G+5} L56 ${G+5} Z" fill="#b23a3a"/>`}
  g+=`<rect x="${dx0}" y="${G-dh}" width="${dw}" height="${dh}" rx="${door===3?7:1.5}" fill="${door===3?'#d4a73a':dk(face)}" stroke="${trim}" stroke-width="1.2"/><circle cx="${dx0+dw-3.5}" cy="${G-dh/2}" r="1.1" fill="#fdf6e3"/>`;
  if(door===1)g+=`<path d="M${dx0-5} ${G-dh-1} L${dx0+dw+5} ${G-dh-1} L${dx0+dw+2} ${G-dh+5} L${dx0-2} ${G-dh+5} Z" fill="#c2534b"/><path d="M${dx0} ${G-dh-1} L${dx0+1} ${G-dh+5} M${dx0+7} ${G-dh-1} L${dx0+7} ${G-dh+5} M${dx0+14} ${G-dh-1} L${dx0+13} ${G-dh+5}" stroke="#fff" stroke-width="2"/>`;
