@@ -49,6 +49,7 @@ header.top{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(
 .pill.y{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 nav.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:600;color:var(--mut);min-height:44px}
+nav.tabs .tsep{flex:none;width:1px;align-self:center;height:20px;background:var(--line);margin:0 6px}
 nav.tabs button.on{color:var(--ink);border-bottom-color:var(--pri)}
 main{padding-top:clamp(24px,3vw,40px);padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 .view{display:none}
@@ -243,7 +244,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .m-idle{animation:mbreath 3.2s ease-in-out infinite;transform-origin:50% 95%}@keyframes mbreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015)}}
 .b-top{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:24px;align-items:start}
 #bprev{background:linear-gradient(var(--pri2),var(--surf2));border:1px solid var(--line);border-radius:var(--r);padding:16px 10px 6px;cursor:pointer}
-.b-path{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:16px}
+.b-path{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}
 #tower3d{position:absolute;left:0;top:0;pointer-events:none}.tower .cap{z-index:2}.m3c{display:block;width:100%;height:100%}
 #bprev.m3{padding:0;aspect-ratio:4/5;overflow:hidden;touch-action:pan-y}.masc #msvg.m3{width:112px;height:128px;filter:none}.b-step img{width:100%;height:auto;display:block;border-radius:10px}
 @media(max-width:700px){.masc #msvg.m3{width:84px;height:96px}}
@@ -277,15 +278,19 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   </div>
   <nav class="tabs" id="tabs">
    <button data-v="home" class="on">Obra</button>
-   <button data-v="trail">Trilha</button>
    <button data-v="dash">Painel</button>
+   <span class="tsep" aria-hidden="true"></span>
+   <button data-v="diary">Diário</button>
    <button data-v="review">Revisão</button>
+   <span class="tsep" aria-hidden="true"></span>
+   <button data-v="trail">Trilha</button>
+   <button data-v="errors">Pontos fracos</button>
    <button data-v="listen">Escuta</button>
    <button data-v="speak">Fala</button>
-   <button data-v="diary">Diário</button>
-   <button data-v="build">Meu prédio</button>
-   <button data-v="errors">Pontos fracos</button>
+   <span class="tsep" aria-hidden="true"></span>
    <button data-v="claude">Claude</button>
+   <span class="tsep" aria-hidden="true"></span>
+   <button data-v="build">Meu prédio</button>
    <button data-v="profile">Perfil</button>
   </nav>
  </div>
@@ -5115,7 +5120,7 @@ function addXP(n){
  if(S.streak.last!==t){S.streak.n=S.streak.last===addDays(-1)?S.streak.n+1:1;S.streak.last=t}
  S.xp+=n;S.daily.xp+=n;S.days[t]=(S.days[t]||0)+n;
  const after=Math.floor(S.xp/FLOOR);
- if(after>before){sfx.up();confetti();toast('Novo andar concluído: '+(after)+'º andar!')}
+ obraCheck();
  badges();save();renderStats();
 }
 function grant(id){if(S.badges.includes(id))return;S.badges.push(id);S.badgeDates[id]=today();const b=BADGES.find(x=>x[0]===id);setTimeout(()=>{toast('Conquista: '+b[1]);sfx.up()},700);save()}
@@ -5123,7 +5128,7 @@ function badges(){
  const fl=Math.floor(S.xp/FLOOR);
  if(Object.keys(S.done).length)grant('first');
  if(S.streak.n>=3)grant('streak3');if(S.streak.n>=7)grant('streak7');
- if(fl>=5)grant('floor5');if(fl>=10)grant('floor10');
+ {const bf=curFloors();if(bf>=5)grant('floor5');if(bf>=10)grant('floor10')}
  if(S.cnt.rev>=50)grant('cards50');if(S.cnt.speak>=1)grant('speak');if(S.cnt.write>=3)grant('writer');if(S.cnt.listen>=10)grant('ear');
  if(S.packs.length)grant('claude');
 }
@@ -5150,7 +5155,7 @@ function addCard(front,back,ex,hint,knew){
 function renderStats(){
  const fl=Math.floor(S.xp/FLOOR);const due=dueCards().length;
  $('#stats').innerHTML=`<span class="pill y">${esc(S.profile.level||'--')}</span><span class="pill">${S.xp} XP</span><span class="pill">${(k=>k+(k===1?' dia':' dias'))(S.streak.last===today()||S.streak.last===addDays(-1)?S.streak.n:0)}</span><span class="pill">${due} cartões</span>`;
- $('#floorcap').textContent=(fl?fl+'º andar':'Fundação')+' · '+STAGES[stageOf(fl)][1];
+ {const op=obraPts(),f=floorsAt(op);$('#floorcap').textContent=STAGES[stageOf(op)][1]+' · '+f+(f>1?' andares':' andar')}
 }
 function show(v){
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
@@ -5167,15 +5172,15 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 const towerSvg=$('#tower');
 function drawTower(){
  const W=towerSvg.clientWidth||400,H=towerSvg.clientHeight||400;
- const fl=Math.floor(S.xp/FLOOR),prog=(S.xp%FLOOR)/FLOOR,ground=H-52;
+ const op=obraPts(),fl=floorsAt(op),prog=stageOf(op)<6?Math.min(1,(op-stageOf(op)*8)/8):1,ground=H-52;
  let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pri2)"/><stop offset="1" stop-color="var(--surf)"/></linearGradient><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--draw)" stroke-width="1" opacity=".15"/></pattern></defs>`;
  s+=`<rect width="${W}" height="${H}" fill="url(#sky)"/><rect x="0" y="${ground}" width="${W}" height="${H-ground}" fill="var(--surf2)"/><rect x="0" y="${ground}" width="${W}" height="${H-ground}" fill="url(#hatch)"/><line x1="0" y1="${ground}" x2="${W}" y2="${ground}" stroke="var(--draw)" stroke-width="2"/>`;
  const bh=Math.min(ground-20,W*.95*170/140),bw=bh*140/170,bx=(W-bw)/2,by=ground-bh*158/170;
  let d3=false;if(M3&&!M3.inited()&&!drawTower.wait){drawTower.wait=1;setTimeout(()=>{M3.ok();drawTower()},80)}else if(M3&&M3.ok()){let hh=$('#tower3d');if(!hh){hh=document.createElement('div');hh.id='tower3d';towerSvg.after(hh)}Object.assign(hh.style,{width:W+'px',height:(ground+12)+'px'});d3=M3.mount(hh,'home')}
  if(!d3)s+=mascotSVG(mGet(),'happy').replace('<svg ',`<svg x="${bx}" y="${by}" width="${bw}" height="${bh}" `);
- const st=stageOf(fl),nx=STAGES[st+1];
+ const st=stageOf(op),nx=STAGES[st+1],nu=nextUnlock(),ti=trailInfo();
  s+=`<rect x="16" y="${H-34}" width="${W-32}" height="8" rx="4" fill="var(--surf)" stroke="var(--line)"/><rect x="16" y="${H-34}" width="${(W-32)*prog}" height="8" rx="4" fill="var(--acc)"/>`;
- s+=`<text x="16" y="${H-10}" font-size="13" font-weight="600" fill="var(--ink)">${FLOOR-S.xp%FLOOR} XP para o próximo andar${nx?` · ${nx[0]*FLOOR-S.xp} XP para virar ${nx[1]}`:''}</text>`;
+ s+=`<text x="16" y="${H-10}" font-size="${W<380?11.5:13}" font-weight="600" fill="var(--ink)">${st<6?`${ti.lv}: ${ti.dom} de ${ti.total} conceitos${nu?` · próximo: ${nu[2]}`:nx?` · prova: vira ${nx[1]}`:''}`:'Trilha completa: edifício de luxo!'}</text>`;
  towerSvg.innerHTML=s;
 }
 const towerObs=new ResizeObserver(drawTower);towerObs.observe(towerSvg);
@@ -5194,7 +5199,7 @@ function renderHome(){
  const nm=S.profile.name;
  $('#hi').textContent=nm?`Bom estudo, ${nm}`:'Bem-vinda ao estúdio';
  const fl=Math.floor(S.xp/FLOOR);
- $('#hisub').textContent=fl?`Seu prédio já tem ${fl} ${fl>1?'andares':'andar'}. Cada 120 XP levanta mais um.`:'Cada aula levanta o seu prédio. A cada 120 XP, um andar novo.';
+ $('#hisub').textContent='Seu prédio cresce com a trilha: cada conceito dominado sobe a obra e cada prova de nível muda a fase.';obraCheck();
  const dx=S.daily.d===today()?S.daily.xp:0;
  $('#goaltxt').textContent=`${dx} de ${S.goal} XP`;$('#goalbar').style.width=Math.min(100,dx/S.goal*100)+'%';
  const np=nextPack();$('#cont').textContent=np?'Continuar: '+np.title:'Começar';
@@ -5538,23 +5543,44 @@ function dictSentences(){const lv=lvIdx(S.profile.level);const tps=S.profile.top
  return [...new Set(out)]}
 
 // ---- Mascote: o prédio que evolui ----
-const STAGES=[[0,'Casinha'],[3,'Sobrado'],[6,'Prédio baixo'],[10,'Edifício'],[15,'Torre'],[25,'Edifício de luxo']];
-const stageOf=fl=>{let s=0;STAGES.forEach((x,i)=>{if(fl>=x[0])s=i});return s};
-const curFloors=()=>Math.floor((S.xp||0)/FLOOR);
+// A obra acompanha a trilha: cada nível é uma fase; cada conceito dominado sobe a obra; o luxo só vem ao concluir o C2.
+// Pontos da obra: 8 por nível (A1=0..8, A2=8..16, ...). Conceitos dominados valem até 7; passar na prova completa os 8. C2 concluído = 48.
+const STAGES=[['A1','Casinha'],['A2','Sobrado'],['B1','Prédio baixo'],['B2','Edifício'],['C1','Torre'],['C2','Arranha-céu'],['C2 concluído','Edifício de luxo']];
+const FLR=[[1,1],[2,3],[4,5],[6,8],[9,11],[12,14],[14,14]];
+function obraRaw(){if(S.exams&&S.exams.C2&&S.exams.C2.passed)return 48;const lv=S.profile.level||'A1',i=Math.max(0,lvIdx(lv)),t=trailInfo(lv);return i*8+(t.total?Math.min(t.dom,t.total)/t.total*7:0)}
+function obraPts(){const u=obraRaw();if(!(S.obraBest>=u))S.obraBest=u;return S.obraBest}
+const stageOf=p=>p>=48?6:Math.min(5,Math.floor(p/8));
+function floorsAt(p){const s=stageOf(p),[a,b]=FLR[s];if(s===6)return a;return Math.min(b,a+Math.floor(Math.min(1,(p-s*8)/7)*(b-a+1)))}
+const curFloors=()=>floorsAt(obraPts());
 const MB={
  color:[['#e9dcc4','Areia'],['#f2c9a0','Pêssego'],['#9fc7c3','Verde-água'],['#c9d6e8','Azul-claro'],['#e8b4b0','Rosé'],['#f3e6a6','Amarelo'],['#b9b2d6','Lavanda'],['#d9d4cc','Cinza']],
- win:[['Quadradas',0],['Em arco',1],['Redondas',2],['Vidro contínuo',4]],
- mat:[['Pintura',0],['Tijolo',0],['Concreto',2],['Mármore',4],['Vidro espelhado',4]],
- roof:[['Telhado',0],['Laje',0],['Antena',1],['Terraço jardim',3],['Cobertura com piscina',5],['Heliponto',5]],
- door:[['Simples',0],['Toldo listrado',0],['Marquise com vasos',2],['Portaria de luxo',5]],
- ext:[['balc','Varandas com plantas',1],['flag','Bandeira no topo',0],['sign','Letreiro com o nome',0],['solar','Painéis solares','diary7','7 páginas do diário'],['green','Fachada verde',3],['neon','Luzes neon','streak7','7 dias seguidos'],['gold','Detalhes dourados','levelup','passar numa prova de nível'],['clock','Relógio na fachada',4]]
+ win:[['Quadradas',0],['Em arco',1],['Redondas',6],['Vidro contínuo',30]],
+ mat:[['Pintura',0],['Tijolo',0],['Concreto',9],['Mármore',25],['Vidro espelhado',33]],
+ roof:[['Telhado',0],['Laje',0],['Antena',5],['Terraço jardim',17],['Cobertura com piscina',42],['Heliponto',38]],
+ door:[['Simples',0],['Toldo listrado',0],['Marquise com vasos',11],['Portaria de luxo',46]],
+ ext:[['balc','Varandas com plantas',3],['flag','Bandeira no topo',0],['sign','Letreiro com o nome',0],['solar','Painéis solares',14],['green','Fachada verde',19],['neon','Luzes neon',28],['gold','Detalhes dourados',36],['clock','Relógio na fachada',22]]
 };
 const mDef=()=>({name:'',color:0,win:0,mat:0,roof:0,door:0,ext:[],on:true,v:2});
 function mGet(){const m=S.mascot;if(!m||m.v!==2)return Object.assign(mDef(),m&&m.name?{name:m.name}:{},m&&m.on===false?{on:false}:{});return Object.assign(mDef(),m)}
-const optOk=(k,i)=>{const o=k==='ext'?MB.ext.find(x=>x[0]===i):MB[k][i];if(!o)return false;const req=k==='ext'?o[2]:o[1];return typeof req==='number'?stageOf(curFloors())>=req:S.badges.includes(req)};
-const optWhy=(k,i)=>{const o=k==='ext'?MB.ext.find(x=>x[0]===i):MB[k][i];const req=k==='ext'?o[2]:o[1];return typeof req==='number'?'Libera na fase '+STAGES[req][1]+' ('+STAGES[req][0]+' andares)':'Libera com: '+o[3]};
+const optReq=(k,i)=>{const o=k==='ext'?MB.ext.find(x=>x[0]===i):MB[k][i];return o?(k==='ext'?o[2]:o[1]):999};
+const optOk=(k,i)=>{const m=S.mascot;if(m&&Array.isArray(m.kept)&&m.kept.includes(k+':'+i))return true;return obraPts()>=optReq(k,i)};
+const allOpts=()=>[...['win','mat','roof','door'].flatMap(k=>MB[k].map((o,i)=>[k,i,o[0]])),...MB.ext.map(o=>['ext',o[0],o[1]])];
+function reqTxt(u){const i=Math.floor(u/8),r=u-i*8;if(i>=6)return 'concluir o C2';if(!r)return 'passar na prova do '+LEVELS[i-1][0];const n=Math.ceil(r*8/7-1e-9);return `${n} ${n>1?'conceitos dominados':'conceito dominado'} na trilha ${LEVELS[i][0]}`}
+const optWhy=(k,i)=>'Libera com '+reqTxt(optReq(k,i));
+function nextUnlock(){const p=obraPts();return allOpts().map(o=>[...o,optReq(o[0],o[1])]).filter(o=>o[3]>p&&!optOk(o[0],o[1])).sort((a,b)=>a[3]-b[3])[0]||null}
+function obraHint(){const p=obraPts(),st=stageOf(p),lv=S.profile.level||'A1',nu=nextUnlock();
+ if(nu&&Math.floor(nu[3]/8)===Math.floor(p/8)&&nu[3]%8){const n=Math.max(1,Math.ceil((nu[3]-p)*8/7-1e-9));return `Mais ${n} ${n>1?'conceitos dominados':'conceito dominado'} na trilha ${lv} e eu ganho: ${nu[2]}!`}
+ if(st<6)return `Passe na prova do ${STAGES[st][0]==='C2'?'C2':lv} e eu viro ${STAGES[st+1][1]}!`;return 'Trilha completa: chegamos ao ápice!'}
+// quem já tinha liberado itens pelas regras antigas (XP e conquistas) não perde nada
+(()=>{const m=S.mascot;if(!m||m.v!==2||Array.isArray(m.kept))return;const ofl=Math.floor((S.xp||0)/120),ost=[0,3,6,10,15,25].reduce((a,x,i)=>ofl>=x?i:a,0);
+ const OLD={'win:1':1,'win:2':2,'win:3':4,'mat:2':2,'mat:3':4,'mat:4':4,'roof:2':1,'roof:3':3,'roof:4':5,'roof:5':5,'door:2':2,'door:3':5,'ext:balc':1,'ext:green':3,'ext:clock':4,'ext:solar':'diary7','ext:neon':'streak7','ext:gold':'levelup'};
+ m.kept=Object.keys(OLD).filter(k=>typeof OLD[k]==='number'?ost>=OLD[k]:(S.badges||[]).includes(OLD[k]));save()})();
+function obraCheck(quiet){const p=obraPts(),b=S.obraSeen;if(typeof b!=='number'||quiet){S.obraSeen=p;return}if(p<=b)return;S.obraSeen=p;
+ const s0=stageOf(b),s1=stageOf(p),f0=floorsAt(b),f1=floorsAt(p),news=allOpts().filter(([k,i])=>{const u=optReq(k,i);return u>b&&u<=p&&!(S.mascot&&(S.mascot.kept||[]).includes(k+':'+i))});
+ if(s1>s0)toast(`Seu prédio virou ${STAGES[s1][1]}!`);else if(f1>f0)toast(`A obra subiu: agora são ${f1} andares!`);
+ news.forEach(([k,i,n],j)=>setTimeout(()=>toast('Liberado no seu prédio: '+n),500+j*600));if(s1>s0||news.length){sfx.up();confetti()}save()}
 function mascotSVG(m,expr='idle',stageOverride){
- m=Object.assign(mDef(),m);const st=stageOverride??stageOf(curFloors());
+ m=Object.assign(mDef(),m);const st=Math.min(5,stageOverride??stageOf(obraPts()));
  const ok=(k,i)=>stageOverride!=null||optOk(k,i);
  const col=MB.color[m.color]?.[0]||MB.color[0][0];
  const mat=ok('mat',m.mat)?m.mat:0,win=ok('win',m.win)?m.win:0,roof=ok('roof',m.roof)?m.roof:(st>=1?1:0),door=ok('door',m.door)?m.door:0;
@@ -5648,7 +5674,7 @@ function mascotGreet(){const nm=S.profile.name||'';const r=[];
  if(typeof missList==='function'&&missList().length)r.push(`Tem ${missList().length} ${missList().length===1?'erro':'erros'} esperando revisão.`);
  if(S.streak&&S.streak.n>=2&&S.streak.last===today())r.push(`${S.streak.n} dias seguidos! Continue assim.`);
  if(S.daily&&S.daily.d===today()&&S.daily.xp>=S.goal)r.push('Meta de hoje batida!');
- const st=stageOf(curFloors()),nx=STAGES[st+1];if(nx)r.push(`Faltam ${(nx[0]*FLOOR-S.xp)} XP para eu virar ${nx[1]}!`);
+ r.push(obraHint());
  return (nm?`Oi, ${nm}! `:'Oi! ')+(r[Math.floor(Math.random()*r.length)]||'Bora estudar um pouco?')}
 function renderHomeMascot(){const box=$('#homemasc');if(!box)return;box.innerHTML=mascotOn()?`<div class="hm-bub">${esc(mascotGreet())} <a href="#build" class="small" id="hmgo" style="white-space:nowrap">Meu prédio</a></div>`:'';const a=$('#hmgo');if(a)a.onclick=e=>{e.preventDefault();show('build')}}
 // ---- Mascote 3D (three.js): o mesmo prédio, em 3D estilizado ----
@@ -5672,7 +5698,7 @@ const TEX={
  solar:()=>ctex('solar',128,128,(g,w,h)=>{g.fillStyle='#1d3a66';g.fillRect(0,0,w,h);g.strokeStyle='#a9bfdc';g.lineWidth=3;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*w/4,0);g.lineTo(i*w/4,h);g.stroke();g.beginPath();g.moveTo(0,i*h/4);g.lineTo(w,i*h/4);g.stroke()}}),
  blob:()=>ctex('blob',128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(40,30,20,.45)');gr.addColorStop(1,'rgba(40,30,20,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)})
 };
-const SP=[[1,1.45,1.9],[2,.95,1.9],[4,.72,2],[6,.6,2.1],[9,.48,2.1],[12,.42,2.3]],FS=[1,1,1.06,1.16,1.26,1.32];
+const SP=[[1.45,1.9],[.95,1.9],[.72,2],[.6,2.1],[.48,2.1],[.4,2.2],[.38,2.4]],FS=[1,1,1.06,1.16,1.24,1.3,1.34];
 const GOLD='#e0ae48',GREENS=['#6fae5a','#4f9a4a','#86c06a','#3f8a46'];
 function init(){if(R)return true;if(failed)return false;
  try{R=new T.WebGLRenderer({antialias:true,alpha:true});if(!R.getContext())throw 0}catch(e){failed=true;R=null;return false}
@@ -5693,12 +5719,12 @@ function init(){if(R)return true;if(failed)return false;
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
  return true}
 
-function build(m,stage){
+function build(m,stage,floors){
  const D=[],ticks=[],G=x=>(D.push(x),x),mat=p=>G(new T.MeshStandardMaterial(p));
  const holder=new T.Group(),g=new T.Group(),bd=new T.Group();holder.add(g);g.add(bd);
  const add=(geo,ma,par,x=0,y=0,z=0,cast=true)=>{const me=new T.Mesh(geo,ma);me.position.set(x,y,z);me.castShadow=cast;me.receiveShadow=true;(par||bd).add(me);return me};
  const rep=(t,x,y)=>{const c=G(t.clone());c.repeat.set(x,y);c.needsUpdate=true;return c};
- const [F,fh,w]=SP[stage],d=1.45,lux=stage===5,ext=new Set(m.ext||[]),s=FS[stage];
+ const [fh,w]=SP[stage],F=floors||FLR[stage][0],d=1.45,lux=stage===6,ext=new Set(m.ext||[]),s=FS[stage];
  const col=new T.Color((MB.color[m.color]||MB.color[0])[0]),dark=col.clone().lerp(new T.Color('#3b2f28'),.28);
  const gold=mat({color:GOLD,metalness:1,roughness:.28});
  const y0=.17,pod=lux?.62:0,base=y0+pod,H=F*fh,yt=base+H;
@@ -5855,7 +5881,7 @@ function fit(){if(!cur||!cw||!ch)return;if(mode==='mini'){const a=cw/ch,tn=Math.
  const dist=Math.max(top/((1-gnd-.06)*tn),(wid/2)/(tn*a))*1.04+cur.d*.5;cam.aspect=a;const ty=-gnd*dist*tn;cam.position.set(0,ty+dist*.12,dist);cam.lookAt(0,ty,0);cam.updateProjectionMatrix()}
 function resize(){if(!R||!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;if(w!==cw||h!==ch){cw=w;ch=h;R.setSize(w,h,false);fit()}kick()}
 const vis=el=>el&&el.isConnected&&el.getClientRects().length>0;
-function setModel(){const m=mGet(),stg=stageOf(curFloors()),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,m.name,stg]);if(k===curKey&&cur)return;if(cur){scene.remove(cur.holder);cur.dispose()}cur=build(m,stg);curKey=k;scene.add(cur.holder);fit()}
+function setModel(){const m=mGet(),op=obraPts(),stg=stageOf(op),fl=floorsAt(op),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,m.name,stg,fl]);if(k===curKey&&cur)return;if(cur){scene.remove(cur.holder);cur.dispose()}cur=build(m,stg,fl);curKey=k;scene.add(cur.holder);fit()}
 function frame(now){raf=0;if(!R||!vis(host)||document.hidden)return;const t=now/1000;if((mode==='mini'||mode==='home')&&!st.anim&&t-lastDraw<1/31){raf=requestAnimationFrame(frame);return}const dt=Math.min(.05,t-(last||t));last=t;lastDraw=t;update(t,dt);R.render(scene,cam);raf=requestAnimationFrame(frame)}
 function kick(){if(!raf&&R)raf=requestAnimationFrame(frame)}
 function mount(h,md){if(!h||!init())return false;
@@ -5864,21 +5890,21 @@ function mount(h,md){if(!h||!init())return false;
  setModel();resize();return true}
 function play(type,holdMs){if(!R)return;const t=performance.now()/1000,H={happy:.34,party:.62,wow:.14}[type]||0,dur={happy:.85,party:1.5,wow:.7,wave:1.3,think:.01}[type]||.01;
  const h=mode==='mini'?H*.55:H;st.anim=type==='idle'?null:{type,t0:t,dur,h};st.face=type==='wave'?'happy':type;st.holdUntil=holdMs?t+holdMs/1000:t+dur+.6;if(type==='idle'){st.face='idle';st.holdUntil=0}if(type==='party')confetti();kick()}
-function thumbs(){if(!init())return null;const m=mGet(),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,m.name]);if(thumbC.k===k)return thumbC.v;
+function thumbs(){if(!init())return null;const m=mGet(),op=obraPts(),cs=stageOf(op),cf=floorsAt(op),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,m.name,cs,cf]);if(thumbC.k===k)return thumbC.v;
  const sw=cw,sh=ch,sm=mode,prev=cur;if(prev)prev.holder.visible=false;mode='thumb';const confVis=st.conf.map(q=>q.m.visible);st.conf.forEach(q=>q.m.visible=false);cw=150;ch=190;R.setSize(cw,ch,false);
- const out=STAGES.map((_,i)=>{const c=build(m,i);scene.add(c.holder);c.holder.rotation.y=.45;cur=c;fit();pose(c,FACE.happy,1,[0,0]);R.render(scene,cam);const u=R.domElement.toDataURL('image/png');scene.remove(c.holder);c.dispose();return u});
+ const out=STAGES.map((_,i)=>{const c=build(m,i,i===cs?cf:FLR[i][0]);scene.add(c.holder);c.holder.rotation.y=.45;cur=c;fit();pose(c,FACE.happy,1,[0,0]);R.render(scene,cam);const u=R.domElement.toDataURL('image/png');scene.remove(c.holder);c.dispose();return u});
  cur=prev;mode=sm;if(prev)prev.holder.visible=true;st.conf.forEach((q,i)=>q.m.visible=confVis[i]);cw=sw;ch=sh;if(cw){R.setSize(cw,ch,false)}fit();if(cur&&cw){update(performance.now()/1000,0);R.render(scene,cam)}thumbC={k,v:out};return out}
 return {mount,play,thumbs,ok:()=>init(),inited:()=>!!R,dragged:()=>!!(R&&R.domElement.dataset.dragged),refresh:()=>{if(R&&host){setModel();kick()}}};
 })();
 // aba Meu prédio
 function renderBuild(){
- const m=mGet(),fl=curFloors(),st=stageOf(fl),nx=STAGES[st+1],th=M3&&M3.ok()?M3.thumbs():null;
- const pct=nx?Math.round((S.xp-STAGES[st][0]*FLOOR)/((nx[0]-STAGES[st][0])*FLOOR)*100):100;
- $('#bstage').innerHTML=`<p class="kind">Fase ${st+1} de ${STAGES.length} · ${esc(STAGES[st][1])}</p><h2 style="font-size:clamp(26px,4vw,36px);font-weight:800">${esc(m.name||STAGES[st][1])}</h2><p class="small">${fl} ${fl===1?'andar':'andares'} de XP. ${nx?`Próxima fase: <b>${esc(nx[1])}</b> com ${nx[0]} andares (faltam ${nx[0]*FLOOR-S.xp} XP).`:'Fase final: seu prédio é um edifício de luxo!'}</p><div class="meter" style="margin-top:8px"><b style="width:${pct}%"></b></div>
- <div class="b-path">${STAGES.map((s,i)=>`<div class="b-step ${i<=st?'on':''}" title="${esc(s[1])}: ${s[0]} andares">${th?`<img src="${th[i]}" alt="">`:mascotSVG(m,i===st?'happy':'idle',i)}<span class="small">${esc(s[1])}</span></div>`).join('')}</div>`;
+ const m=mGet(),op=obraPts(),fl=floorsAt(op),st=stageOf(op),nx=STAGES[st+1],th=M3&&M3.ok()?M3.thumbs():null,lv=S.profile.level||'A1',ti=trailInfo(lv);
+ const pct=st<6?Math.round(Math.min(1,(op-st*8)/8)*100):100,nu=nextUnlock();
+ $('#bstage').innerHTML=`<p class="kind">Fase ${st+1} de ${STAGES.length} · ${esc(STAGES[st][1])}</p><h2 style="font-size:clamp(26px,4vw,36px);font-weight:800">${esc(m.name||STAGES[st][1])}</h2><p class="small">${fl} ${fl===1?'andar':'andares'}. ${st<6?`Trilha ${esc(lv)}: ${ti.dom} de ${ti.total} conceitos dominados. Cada conceito dominado sobe a obra; passar na prova do ${esc(STAGES[st][0])} transforma o prédio em <b>${esc(nx[1])}</b>${st===5?', o ápice':''}.`:'Trilha completa até o C2: seu prédio chegou ao ápice!'}${nu?` Próximo item: <b>${esc(nu[2])}</b> (${esc(reqTxt(nu[3]))}).`:''}</p><div class="meter" style="margin-top:8px"><b style="width:${pct}%"></b></div>
+ <div class="b-path">${STAGES.map((s,i)=>`<div class="b-step ${i<=st?'on':''}" title="${esc(s[1])}: ${esc(s[0])}">${th?`<img src="${th[i]}" alt="">`:mascotSVG(m,i===st?'happy':'idle',i)}<span class="small"><b>${esc(s[0].replace(' concluído',' ✓'))}</b><br>${esc(s[1])}</span></div>`).join('')}</div>`;
  if(!(M3&&M3.mount($('#bprev'),'big')))$('#bprev').innerHTML=mascotSVG(m,'happy');
  const row=(k,label)=>`<div class="m-row"><span class="small">${label}</span><div class="chips">${MB[k].map((o,i)=>{const ok=optOk(k,i);return `<button class="chip ${m[k]===i?'on':''}" data-k="${k}" data-v="${i}" ${ok?'':'disabled'} title="${ok?'':esc(optWhy(k,i))}">${ok?'':'🔒 '}${esc(o[0])}</button>`}).join('')}</div></div>`;
- const locked=[...['win','mat','roof','door'].flatMap(k=>MB[k].map((o,i)=>[k,i,o[0]])),...MB.ext.map(o=>['ext',o[0],o[1]])].filter(([k,i])=>!optOk(k,i));
+ const locked=[...['win','mat','roof','door'].flatMap(k=>MB[k].map((o,i)=>[k,i,o[0]])),...MB.ext.map(o=>['ext',o[0],o[1]])].filter(([k,i])=>!optOk(k,i)).sort((a,b)=>optReq(a[0],a[1])-optReq(b[0],b[1]));
  $('#bopts').innerHTML=`<div class="m-row"><span class="small">Nome do prédio</span><input type="text" id="bname" placeholder="Ex.: Edifício Ana" value="${esc(m.name)}" maxlength="18"></div>
  <div class="m-row"><span class="small">Cor da fachada</span><div class="chips">${MB.color.map((c,i)=>`<button class="m-sw ${m.color===i?'on':''}" data-k="color" data-v="${i}" style="background:${c[0]}" title="${esc(c[1])}" aria-label="${esc(c[1])}"></button>`).join('')}</div></div>
  ${row('win','Janelas')}${row('mat','Acabamento')}${row('roof','Topo')}${row('door','Entrada')}
@@ -6108,7 +6134,7 @@ function report(){
  const s=S.sess;const by={};s.answers.forEach(a=>{const b=by[a.cat]||(by[a.cat]={n:0,ok:0});b.n++;if(a.ok)b.ok++});
  const errs=s.answers.filter(a=>!a.ok);
  const fl=Math.floor(S.xp/FLOOR);
- return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (${fl?fl+'º andar':'fundação'}) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
+ return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (prédio: ${STAGES[stageOf(obraPts())][1]}, ${curFloors()} andares) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
 }
 function renderClaude(){
  syncProj();
@@ -6425,7 +6451,7 @@ function drawQR(cv,text){const q=qrcode(0,'L');q.addData(text,'Byte');q.make();c
 // juntar: nunca soma em dobro; fica com o maior valor de cada coisa
 function mergeState(a,b){
  const r=JSON.parse(JSON.stringify(a)),mx=(x,y)=>Math.max(+x||0,+y||0);
- r.xp=mx(a.xp,b.xp);
+ r.xp=mx(a.xp,b.xp);r.obraBest=mx(a.obraBest,b.obraBest);r.obraSeen=mx(a.obraSeen,b.obraSeen);if(a.mascot||b.mascot){const ka=(a.mascot&&a.mascot.kept)||[],kb=(b.mascot&&b.mascot.kept)||[];if(r.mascot&&(ka.length||kb.length))r.mascot.kept=[...new Set([...ka,...kb])]}
  const sa=a.streak||{n:0,last:''},sb=b.streak||{n:0,last:''};r.streak=(sb.last>sa.last||(sb.last===sa.last&&sb.n>sa.n))?sb:sa;
  const da=a.daily||{d:'',xp:0},db=b.daily||{d:'',xp:0};r.daily=da.d===db.d?{d:da.d,xp:mx(da.xp,db.xp)}:(db.d>da.d?db:da);
  r.days=Object.assign({},a.days);for(const k in b.days||{})r.days[k]=mx(r.days[k],b.days[k]);

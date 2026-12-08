@@ -180,9 +180,11 @@ As notas de corte (80%, 60% e 70%) e as regras de domínio são um ponto de part
 
 ## Telas e funcionalidades
 
+As abas ficam em grupos, separados por uma linha fina: **Obra · Painel** (acompanhar) | **Diário · Revisão** (todo dia) | **Trilha · Pontos fracos · Escuta · Fala** (estudar) | **Claude** (aulas novas) | **Meu prédio · Perfil** (pessoal).
+
 ### Obra (início)
-- **Prédio:** o mascote (veja *Meu prédio*), que ganha um andar a cada **120 XP** e muda de fase. Mostra o andar, a fase, a barra do próximo andar e quanto falta para a próxima fase.
-- **Recado do prédio:** ao lado da saudação, um recado do dia (diário pendente, erros na fila, sequência, meta batida, XP até a próxima fase).
+- **Prédio:** o mascote (veja *Meu prédio*), que cresce com a trilha. Mostra a fase, os andares, a barra do nível atual, quantos conceitos ela já domina e o próximo item a liberar.
+- **Recado do prédio:** ao lado da saudação, um recado do dia (diário pendente, erros na fila, sequência, meta batida, quanto falta para o próximo item ou fase).
 - **Meta de hoje:** barra de XP do dia contra a meta diária.
 - **Continuar:** abre a próxima aula do nível dela que ainda não foi concluída.
 - **Trilha:** quantos conceitos do nível atual já estão dominados, com atalho para a trilha.
@@ -258,32 +260,45 @@ Tem duas abas: **Visão geral** e **Revisar meus erros (N)**.
 O ciclo de 4 passos, o *Preparar uma vez* e a prévia do relatório da sessão.
 
 ### Meu prédio (o mascote)
-O mascote é o próprio prédio da tela inicial: um prédio com rosto e bracinhos que cresce com o XP e que ela decora. É um modelo 3D estilizado (com cara de brinquedo), desenhado pelo próprio app com three.js (MIT), que vai embutido no arquivo: funciona offline e não usa imagens prontas. Na prévia grande dá para girar o prédio arrastando com o dedo. Ele pisca, olha em volta e respira; ao tocar, acena, pula, dá um giro com confete ou faz cara de surpresa. Nos exercícios aparece no canto, comemora acertos e fica pensativo nos erros (tocar nele dá uma dica). Se o aparelho não tiver suporte a 3D (WebGL), o app usa o desenho antigo em SVG.
+O mascote é o próprio prédio da tela inicial: um prédio com rosto e bracinhos que cresce com a trilha de estudos e que ela decora. É um modelo 3D estilizado (com cara de brinquedo), desenhado pelo próprio app com three.js (MIT), que vai embutido no arquivo: funciona offline e não usa imagens prontas. Na prévia grande dá para girar o prédio arrastando com o dedo. Ele pisca, olha em volta e respira; ao tocar, acena, pula, dá um giro com confete ou faz cara de surpresa. Nos exercícios aparece no canto, comemora acertos e fica pensativo nos erros (tocar nele dá uma dica). Se o aparelho não tiver suporte a 3D (WebGL), o app usa o desenho antigo em SVG.
 
-**Fases** (cada 120 XP é um andar):
+**Evolução: segue a trilha, não o XP.** Cada nível da trilha é uma fase, e o ápice só vem ao concluir o C2:
 
-| Fase | Andares | XP |
+| Nível | Fase | Andares |
 |---|---|---|
-| Casinha | 0 a 2 | 0 |
-| Sobrado | 3 a 5 | 360 |
-| Prédio baixo | 6 a 9 | 720 |
-| Edifício | 10 a 14 | 1.200 |
-| Torre | 15 a 24 | 1.800 |
-| Edifício de luxo | 25 ou mais | 3.000 |
+| A1 | Casinha | 1 |
+| A2 | Sobrado | 2 a 3 |
+| B1 | Prédio baixo | 4 a 5 |
+| B2 | Edifício | 6 a 8 |
+| C1 | Torre | 9 a 11 |
+| C2 | Arranha-céu | 12 a 14 |
+| C2 concluído (prova aprovada) | Edifício de luxo | 14, com térreo de vidro e detalhes dourados |
 
-A cada fase o prédio fica mais alto, ganha andares e libera opções novas. No luxo, ganha detalhes dourados, tapete vermelho e brilho automaticamente.
+- Dentro do nível, cada conceito dominado sobe a obra (andares e barra). Passar na prova do nível muda a fase.
+- Por dentro, a obra conta pontos: 8 por nível. Os conceitos dominados valem até 7 (proporcional aos 8 conceitos) e a prova completa os 8. C2 concluído = 48. A fase vem do nível atual do Perfil.
+- O prédio nunca encolhe: o app guarda o maior ponto já alcançado (`obraBest`).
+- Ao liberar um item, subir andar ou mudar de fase, aparece um aviso e ele comemora.
 
-**Aba Meu prédio:** prévia grande (tocar faz ele reagir), fase atual, barra até a próxima fase, o caminho das 6 fases e as opções:
+**Aba Meu prédio:** prévia grande (tocar faz ele reagir), fase atual, conceitos dominados, barra do nível, o próximo item e o caminho das 7 fases. Opções:
 - **Nome** (aparece no letreiro), **cor da fachada** (8 cores, todas livres).
-- **Janelas:** quadradas e em arco (livres), redondas (Prédio baixo), vidro contínuo (Torre).
-- **Acabamento:** pintura e tijolo (livres), concreto (Prédio baixo), mármore e vidro espelhado (Torre).
-- **Topo:** telhado e laje (livres), antena (Sobrado), terraço jardim (Edifício), cobertura com piscina e heliponto (Edifício de luxo).
-- **Entrada:** simples e toldo listrado (livres), marquise com vasos (Prédio baixo), portaria de luxo (Edifício de luxo).
-- **Adereços, vários ao mesmo tempo:** bandeira e letreiro (livres), varandas com plantas (Sobrado), fachada verde (Edifício), relógio (Torre), painéis solares (7 páginas do diário), luzes neon (7 dias seguidos), detalhes dourados (passar numa prova de nível).
+- **Livres desde o início:** janelas quadradas, pintura, tijolo, telhado, laje, entrada simples, toldo listrado, bandeira e letreiro.
+- **Liberados pela trilha** (conceitos dominados no nível indicado):
+
+| Nível | Itens |
+|---|---|
+| A1 | janelas em arco (2), varandas com plantas (4), antena (6), janelas redondas (7) |
+| A2 | concreto (2), marquise com vasos (4), painéis solares (7) |
+| B1 | terraço jardim (2), fachada verde (4), relógio (7) |
+| B2 | mármore (2), luzes neon (5), vidro contínuo (7) |
+| C1 | vidro espelhado (2), detalhes dourados (5), heliponto (7) |
+| C2 | cobertura com piscina (3), portaria de luxo (7) |
+
+- Quem começa num nível mais alto (pelo nivelamento) já recebe tudo dos níveis anteriores.
+- Itens que já estavam liberados pelas regras antigas (XP e conquistas) continuam liberados (`mascot.kept`).
 - *O que ainda vai liberar* lista cada item bloqueado e como liberar.
 - **Mostrar o prédio nos exercícios e na tela inicial:** liga e desliga.
 
-**Na tela inicial:** o prédio ocupa o quadro da obra, com a barra do próximo andar e quanto falta para a próxima fase. Tocar nele abre Meu prédio. Ao lado da saudação, ele deixa um recado do dia.
+**Na tela inicial:** o prédio ocupa o quadro da obra, com a barra do nível e o próximo item a liberar. Tocar nele abre Meu prédio. Ao lado da saudação, ele deixa um recado do dia.
 
 **Nos exercícios:** fica no canto inferior direito. No acerto acena e sorri, no combo de 3 seguidos festeja com os dois braços, no erro fica pensativo e dá uma frase de incentivo. No fim da aula, comemora ou chama para revisar. Nas provas e no nivelamento, fica quieto. Tocar nele mostra uma dica da área do exercício, sem a resposta. Pisca, respira e balança a bandeira sozinho, e respeita a opção do sistema de reduzir animações.
 
@@ -319,7 +334,7 @@ Depois de cada resposta aparece a explicação: a regra, **por que** é assim e 
 
 ## Regras de negócio
 
-### XP e níveis do prédio
+### XP
 | Evento | XP |
 |---|---|
 | Resposta certa | 10 + bônus de combo (2 por acerto seguido, até +10) |
@@ -329,7 +344,7 @@ Depois de cada resposta aparece a explicação: a regra, **por que** é assim e 
 | Revisão de cartão: Errei / Difícil ou Fácil | 1 / 4 |
 | Prova final: aprovada / não aprovada | 100 / 20 |
 
-- **Andar:** a cada 120 XP. Ao subir de andar, toca uma comemoração.
+- O XP mede o esforço (meta diária, sequência, conquistas). O crescimento do prédio vem da trilha (veja *Meu prédio*).
 - **Meta diária:** padrão de 60 XP, ajustável no Perfil (mínimo 20).
 - **Sequência de dias:** soma 1 quando ela ganha XP num dia seguido ao último dia de estudo. Se pular um dia, recomeça em 1. O contador mostra 0 se o último estudo foi antes de ontem.
 
@@ -369,8 +384,8 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 | Sem retrabalho | Aula com 100% de acerto |
 | Três dias seguidos | Sequência de 3 dias |
 | Uma semana de obra | Sequência de 7 dias |
-| Quinto andar | Chegar ao 5º andar |
-| Cobertura | Chegar ao 10º andar |
+| Quinto andar | Prédio com 5 andares |
+| Cobertura | Prédio com 10 andares |
 | Memória de arquivo | 50 cartões revisados |
 | Primeira fala | Gravar a primeira frase |
 | Caneta solta | Entregar 3 textos |
@@ -464,7 +479,7 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v16` para `studio-english-v17`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v17` para `studio-english-v18`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 
