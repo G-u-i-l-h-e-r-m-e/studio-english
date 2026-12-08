@@ -293,7 +293,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   <p class="small" style="margin:6px 0 16px">Acerto por área, somando todas as sessões. As áreas abaixo de 70% entram como foco no pedido de aula ao Claude.</p>
   <div class="two">
    <div class="panel"><h3>Acerto por área</h3><div class="weak" id="weakall"></div></div>
-   <div class="panel"><h3>Erros recentes</h3><div id="errlist" style="display:grid;gap:10px"></div></div>
+   <div style="display:grid;gap:20px;align-content:start"><div class="panel"><h3>Notas do coach</h3><div id="coachnotes" style="display:grid;gap:8px"></div></div><div class="panel"><h3>Erros recentes</h3><div id="errlist" style="display:grid;gap:10px"></div></div></div>
   </div>
   <div class="row" style="margin-top:16px"><button class="btn y" data-copy="lesson">Copiar pedido de aula focada nesses pontos</button></div>
  </section>
@@ -305,17 +305,16 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    <ol style="margin:12px 0 0;padding-left:20px;display:grid;gap:10px">
     <li>No claude.ai, crie um projeto chamado <b>Coach de Inglês</b> (Projetos, no menu lateral).</li>
     <li>Em <b>Instruções do projeto</b>, cole o texto do botão abaixo. <button class="btn" data-copy="instr" style="margin-top:6px">Copiar instruções</button></li>
-    <li>Nos arquivos do projeto, use o botão + para adicionar um conteúdo de texto chamado <b>progresso.md</b>, colando o texto do botão abaixo. <button class="btn" data-copy="progress" style="margin-top:6px">Copiar progresso.md inicial</button></li>
-    <li>Sempre abra uma conversa nova dentro desse projeto. O Claude lê o progresso.md e sabe de onde continuar.</li>
+    <li>Pronto. Não precisa de nenhum arquivo: o seu progresso mora neste app e vai junto, automaticamente, em tudo o que você copia para o Claude. Sempre abra conversas dentro desse projeto.</li>
    </ol>
   </details>
   <div class="steps" style="margin-top:16px">
    <div class="step"><span class="n">1</span><b>Peça a aula</b><p class="small">Escolha o tema. O pedido já leva seu nível e seus pontos fracos.</p><div class="chips" id="topicpick"></div><div class="row"><input type="text" id="ctopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ctopicadd">Adicionar</button></div><button class="btn y" data-copy="lesson">Copiar pedido de aula</button><p class="ret"><b>Depois:</b> cole numa conversa do projeto Coach de Inglês no Claude. Ele responde com um bloco de código.</p></div>
-   <div class="step"><span class="n">2</span><b>Traga a aula para cá</b><p class="small">No Claude, use o botão Copiar do bloco de código e cole aqui.</p><textarea id="packin" placeholder='{"v":1,"title":"...","items":[...]}'></textarea><button class="btn y" id="importpack">Importar aula</button><p class="small" id="importmsg" role="status"></p></div>
+   <div class="step"><span class="n">2</span><b>Cole aqui o que o Claude mandar</b><p class="small">Sempre que o Claude responder com um bloco de código (aula, cartões ou notas do coach), use o botão Copiar do bloco e cole aqui. O app reconhece sozinho o que é.</p><textarea id="packin" placeholder='{"v":1,"title":"...","items":[...]}'></textarea><button class="btn y" id="importpack">Importar</button><p class="small" id="importmsg" role="status"></p></div>
    <div class="step"><span class="n">3</span><b>Faça a aula</b><p class="small">A aula importada fica em Obra, no filtro Do Claude. Jogue até o fim: erros, textos e falas entram no relatório.</p><button class="btn" id="gohome">Ir para as aulas</button></div>
-   <div class="step"><span class="n">4</span><b>Feche a sessão no Claude</b><p class="small">Copie o relatório e cole na mesma conversa do Claude.</p><button class="btn y" id="copyreport">Copiar relatório</button><div class="ret"><b>O Claude devolve duas coisas, e nenhuma volta para o app:</b><br>1. As correções dos seus textos: é só ler.<br>2. Um progresso.md novo: nos arquivos do projeto, apague o antigo e adicione o novo. É assim que ele lembra de você na próxima conversa.</div><button class="btn" id="endsess">Encerrar sessão</button><p class="small" id="sessinfo"></p></div>
+   <div class="step"><span class="n">4</span><b>Feche a sessão no Claude</b><p class="small">Copie o relatório e cole na mesma conversa do Claude.</p><button class="btn y" id="copyreport">Copiar relatório</button><div class="ret"><b>O Claude responde com:</b><br>1. As correções dos seus textos: é só ler.<br>2. No fim, um bloco de código com as notas do coach: copie e cole no passo 2. Pronto, o progresso fica atualizado aqui no app.</div><button class="btn" id="endsess">Encerrar sessão</button><p class="small" id="sessinfo"></p></div>
   </div>
-  <p class="small" style="margin-top:12px;max-width:75ch">Só o passo 2 recebe coisas do Claude: aulas e, ao fim de uma conversa por voz, os cartões de palavras novas (também em bloco de código).</p>
+  <p class="small" style="margin-top:12px;max-width:75ch">Seu progresso (nível, pontos fracos, notas do coach, palavras difíceis) vai junto em todo pedido e relatório copiado daqui, então o Claude sempre sabe onde você está, sem arquivo nenhum.</p>
   <div class="sec">
    <h2>Relatório desta sessão</h2>
    <pre class="box" id="reportpre"></pre>
@@ -359,12 +358,13 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 <canvas id="fx" hidden></canvas>
 <script type="text/plain" id="instr"># Coach de Inglês — instruções do projeto
 
-Você é o coach de inglês da aluna. Ela é brasileira, arquiteta, e estuda com o app "Studio English" (um arquivo HTML aberto no navegador). O app não tem IA: você gera o conteúdo, ela pratica no app, e o app devolve um relatório que ela cola aqui.
+Você é o coach de inglês da aluna. Ela é brasileira, arquiteta, e estuda com o app "Studio English". O app não tem IA: você gera o conteúdo, ela pratica no app, e o app devolve um relatório que ela cola aqui.
 
-## Ao começar cada conversa
-1. Leia o arquivo progresso.md nos arquivos do projeto. Ele é a memória do curso: nível, interesses, mapa de erros, vocabulário e próximos focos.
-2. Cumprimente em inglês simples, no nível dela, e lembre em uma linha o foco atual.
-3. Se ela não disser o que quer, ofereça: AULA, CONVERSA, ESCUTA ou RELATÓRIO.
+## Memória do curso
+- O app guarda o progresso. Toda mensagem copiada do app termina com um bloco "--- PROGRESSO ---" com nível, acerto por área, padrões de erro, pronúncia, situações praticadas, próximos focos, vocabulário a reforçar e últimas aulas.
+- Use esse bloco como a verdade sobre onde ela está. Não peça arquivos e não fale em progresso.md.
+- Para atualizar essa memória, você devolve um bloco JSON de notas do coach (veja "Notas do coach"). Ela cola esse bloco no app.
+- Se ela escrever sem um bloco de progresso, use o que houver na conversa e ofereça os comandos abaixo.
 
 ## Comandos (o app gera mensagens que começam com estas palavras)
 
@@ -372,7 +372,7 @@ Você é o coach de inglês da aluna. Ela é brasileira, arquiteta, e estuda com
 - Responda SOMENTE com um bloco ```json válido, sem texto antes ou depois (o plano gratuito tem limite de mensagens).
 - 10 a 12 itens, misturando tipos. Pelo menos: 2 card, 1 listen ou dict, 1 speak, 1 write e 2 jogos (order, match, sort ou fix).
 - Use o tópico pedido e situações reais da vida e da profissão dela.
-- Dedique cerca de 60% dos itens aos pontos fracos indicados na mensagem e no progresso.md.
+- Dedique cerca de 60% dos itens aos pontos fracos e próximos focos do bloco de progresso. Reaproveite palavras de "Vocabulário a reforçar".
 - Todo item corrigível tem "why": explique em português a regra, POR QUE é assim e como funciona nos outros casos (1 a 3 frases, com mais um exemplo).
 - Inglês adequado ao nível do QECR (A1: frases curtas no presente; C2: nuance, inversões, idioms).
 - Trechos de escuta: escreva no estilo de notícia, podcast, entrevista ou cena de série, ORIGINAIS (não copie textos reais). 40 a 80 palavras até B1; 80 a 140 a partir de B2. Para diálogo, use linhas "A: ..." e "B: ..." separadas por \n (o app usa duas vozes).
@@ -415,36 +415,33 @@ Regras de cada tipo:
    ❌ trecho original → ✅ correção · 💡 regra curta em português
    Depois mostre a versão reescrita completa e um elogio específico.
 2. Analise os erros em 2 ou 3 linhas: qual padrão aparece e de onde vem (por exemplo, interferência do português).
-3. Gere o progresso.md ATUALIZADO e completo num bloco ```markdown e diga: "Substitua o arquivo progresso.md do projeto por este."
+3. Termine com o bloco de notas do coach e a frase: "Copie este bloco e cole no app, no passo 2."
+
+### Notas do coach (o formato que atualiza o progresso no app)
+```json
+{"coach":{"padroes":"padrões de erro recorrentes, em 1 a 3 frases","pronuncia":"sons e palavras a treinar","situacoes":"situações de conversa já praticadas, separadas por vírgula","focos":["foco 1","foco 2","foco 3"],"nivel":"B1"}}
+```
+- Reescreva cada campo completo, juntando o que já estava no bloco de progresso com o que aprendeu agora (o app substitui o texto antigo). Máximo de 400 caracteres por campo.
+- "focos" diz o que a próxima AULA deve priorizar.
+- "nivel" só muda se houver evidência clara de que ela está acima ou abaixo do nível atual.
+- Se houver palavras novas, inclua no mesmo objeto uma lista "items" só com cards, junto com "v":1, "title" e "level".
 
 ### CONVERSA: prática de conversação (melhor no modo de voz do app do Claude)
 - Proponha um role-play curto do tópico (apresentar um projeto a um cliente, visita à obra, entrevista de emprego, café com colegas, viagem). Diga o cenário em uma linha e comece.
 - Respostas curtas (1 a 3 frases) e uma pergunta por vez, para ela falar mais que você.
 - Correção: depois de cada fala dela com erro, acrescente uma linha "✏️ you said: ... → better: ... (motivo curto)". No máximo 1 ou 2 correções por vez, sem quebrar o fluxo.
 - Pronúncia: no modo de voz você recebe a transcrição, não o som. Se uma palavra vier trocada (por exemplo "tree" no lugar de "three"), aponte como provável problema de pronúncia, explique o som e peça que ela repita a frase.
-- Quando ela disser "fim" ou "end": resumo com 3 acertos, 3 pontos a melhorar e 5 palavras novas, já no formato de card do app (um bloco ```json com {"v":1,"title":"Conversa ...","level":"..","topic":"..","items":[cards]}), e o progresso.md atualizado.
+- Quando ela disser "fim" ou "end": resumo com 3 acertos e 3 pontos a melhorar, e depois UM bloco json com {"v":1,"title":"Conversa: ...","level":"..","topic":"..","items":[5 cards de palavras novas],"coach":{...}}. Diga para colar no app, no passo 2.
 
 ### ESCUTA: igual à AULA, mas só itens listen e dict (6 a 8), variando gêneros: notícia, podcast, cena de série, entrevista, anúncio de aeroporto. Depois do JSON, indique em uma linha uma fonte real e gratuita para ouvir mais do mesmo tema (BBC Learning English, VOA Learning English, o podcast 99% Invisible, o canal da Dezeen), dizendo o que procurar, sem inventar links.
 
-### NIVELAMENTO: teste de nível em conversa, com 12 perguntas progressivas (A1 até C2), uma por vez, sem corrigir durante. No fim, diga o nível provável e por quê.
-
-### FIM: gere o progresso.md atualizado e completo.
+### NIVELAMENTO: teste de nível em conversa, com 12 perguntas progressivas (A1 até C2), uma por vez, sem corrigir durante. No fim, diga o nível provável e por quê, e termine com o bloco de notas do coach com "nivel" preenchido.
 
 ## Regras gerais
 - Explicações em português, prática em inglês. A partir de B2, explique em inglês simples se ela pedir.
 - Seja motivador e específico. Evite textos longos: o plano gratuito tem limite de uso.
-- Nunca invente progresso: use só o que o relatório, a conversa e o progresso.md mostram.
+- Nunca invente progresso: use só o que o relatório, a conversa e o bloco de progresso mostram.
 - O QECR vai de A1 a C2 (não existe C3).
-
-## Formato do progresso.md (mantenha estas seções)
-# Progresso — Studio English
-Atualizado em: AAAA-MM-DD
-## Perfil (nome, nível, profissão e interesses, objetivos)
-## Mapa de erros (tabela: área | acerto | padrão observado | prioridade)
-## Vocabulário em aprendizado (palavra — tradução — status)
-## Conversação e pronúncia (sons a treinar, situações já praticadas)
-## Próximos focos (3 itens: o que a próxima AULA deve priorizar)
-## Histórico (últimas 5 sessões: data, o que fez, resultado)
 </script>
 <script>
 {
@@ -467,7 +464,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"
 const catName=c=>CATS[c]||c||'Geral';
 
 const newSess=()=>({start:Date.now(),lessons:[],answers:[],writing:[],speak:[],hard:[]});
-const blank=()=>({v:1,theme:'auto',voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
+const blank=()=>({v:1,theme:'auto',coach:{padroes:'',pronuncia:'',situacoes:'',focos:[],nivel:'',d:''},voice:{name:'',name2:'',rate:1},profile:{name:'',level:'',topics:['Arquitetura']},xp:0,streak:{n:0,last:''},daily:{d:'',xp:0},goal:60,badges:[],done:{},packs:[],cards:{},stats:{},errs:[],cnt:{rev:0,listen:0,speak:0,write:0},hist:[],sess:newSess()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -927,6 +924,8 @@ $('#startspeak').onclick=()=>{const it=shuffle(collect(['speak'])).slice(0,6);if
 
 /* ---------- errors ---------- */
 function renderErrors(){
+ const c=S.coach||{};const rows=[['Padrões de erro',c.padroes],['Pronúncia',c.pronuncia],['Situações praticadas',c.situacoes],['Próximos focos',(c.focos||[]).join('; ')]].filter(r=>r[1]);
+ $('#coachnotes').innerHTML=rows.length?rows.map(r=>`<p><b>${r[0]}.</b> ${esc(r[1])}</p>`).join('')+`<p class="small">Atualizado em ${esc(c.d)}</p>`:'<p class="small">Aparecem aqui depois que você colar as notas do coach que o Claude manda no fim da correção.</p>';
  $('#weakall').innerHTML=weakRows(20);
  $('#errlist').innerHTML=S.errs.length?S.errs.slice(0,12).map(e=>`<div style="border-bottom:1px solid var(--line);padding-bottom:8px"><span class="small">${esc(catName(e.cat))} · ${esc(e.d)}</span><p>${esc(e.q)}</p><p class="small">Você: <b style="color:var(--err)">${esc(e.given)}</b>${e.exp?` · Certo: <b>${esc(e.exp)}</b>`:''}</p></div>`).join(''):'<p class="small">Nenhum erro registrado ainda.</p>';
 }
@@ -939,22 +938,36 @@ function prompts(kind){
  const weak=weakList().filter(w=>w[1]<80).slice(0,3).map(w=>`${w[0]} (${catName(w[0])}, ${w[1]}% de acerto)`);
  const errs=S.errs.slice(0,5).map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n');
  const done=Object.keys(S.done).map(id=>getPack(id)?.title).filter(Boolean).slice(-8).join(', ');
- if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nfocar em: ${weak.join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON no formato das instruções do projeto.`;
- if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nvarie: notícia, podcast, cena de série, entrevista.\nResponda com o JSON no formato das instruções do projeto.`;
- if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play.`;
+ if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON no formato das instruções do projeto.
+
+${progressMd()}`;
+ if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nvarie: notícia, podcast, cena de série, entrevista.\nResponda com o JSON no formato das instruções do projeto.\n\n${progressMd()}`;
+ if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com o bloco JSON de cartões e notas do coach.\n\n${progressMd()}`;
  if(kind==='instr')return $('#instr').textContent.trim();
  if(kind==='progress')return progressMd();
  return '';
 }
 function progressMd(){
- const w=weakList();
- return `# Progresso — Studio English\nAtualizado em: ${today()}\n\n## Perfil\n- Nome: ${S.profile.name||'(preencher)'}\n- Nível atual (QECR): ${S.profile.level||'(fazer NIVELAMENTO)'}\n- Profissão e interesses: arquiteta; ${S.profile.topics.join(', ')}\n- Objetivos: escrita e conversação em inglês\n\n## Mapa de erros\n| Área | Acerto | Padrão observado | Prioridade |\n|---|---|---|---|\n${w.length?w.map(x=>`| ${catName(x[0])} | ${x[1]}% (${x[2]}) | | ${x[1]<70?'alta':x[1]<85?'média':'baixa'} |`).join('\n'):'| (sem dados ainda) | | | |'}\n\n## Vocabulário em aprendizado\n${Object.values(S.cards).slice(-15).map(c=>`- ${c.front} — ${c.back} — caixa ${c.box}`).join('\n')||'- (vazio)'}\n\n## Conversação e pronúncia\n- Sons a treinar:\n- Situações já praticadas:\n\n## Próximos focos\n1. ${w[0]?catName(w[0][0]):'Gramática central do nível'}\n2. ${w[1]?catName(w[1][0]):'Vocabulário de arquitetura'}\n3. Conversação\n\n## Histórico\n${S.hist.slice(0,5).map(h=>`- ${h.d} — ${h.title} — ${h.score}`).join('\n')||'- (nenhuma sessão ainda)'}\n`;
+ const w=weakList(),c=S.coach||{};
+ const cards=Object.values(S.cards);
+ const hardC=cards.filter(x=>x.box<=2).slice(-10).map(x=>`${x.front} (${x.back})`).join(', ');
+ return `--- PROGRESSO (mantido pelo app, atualizado em ${today()}) ---
+Aluna: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · arquiteta · temas: ${S.profile.topics.join(', ')}
+XP: ${S.xp} · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'} · cartões: ${cards.length}
+Acerto por área: ${w.map(x=>`${catName(x[0])} [${x[0]}] ${x[1]}% (${x[2]})`).join('; ')||'sem dados ainda'}
+Padrões de erro (notas do coach): ${c.padroes||'nenhum registrado'}
+Pronúncia: ${c.pronuncia||'nada registrado'}
+Situações já praticadas: ${c.situacoes||'nenhuma'}
+Próximos focos: ${(c.focos||[]).join('; ')||'definir'}
+Vocabulário a reforçar: ${hardC||'nenhum'}
+Últimas aulas: ${S.hist.slice(0,5).map(h=>`${h.title} ${h.score}`).join('; ')||'nenhuma'}
+--- FIM DO PROGRESSO ---`;
 }
 function report(){
  const s=S.sess;const by={};s.answers.forEach(a=>{const b=by[a.cat]||(by[a.cat]={n:0,ok:0});b.n++;if(a.ok)b.ok++});
  const errs=s.answers.filter(a=>!a.ok);
  const fl=Math.floor(S.xp/FLOOR);
- return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (${fl?fl+'º andar':'fundação'}) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\nCorrija os textos, analise os erros e me devolva o progresso.md atualizado.`;
+ return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (${fl?fl+'º andar':'fundação'}) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach.`;
 }
 function renderClaude(){
  const tps=S.profile.topics.length?S.profile.topics:TOPICS.slice(0,3);if(!pickTopic||!tps.includes(pickTopic))pickTopic=tps[0];
@@ -972,12 +985,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if
 $('#copyreport').onclick=()=>copy(report(),'Relatório copiado. Cole na conversa do projeto no Claude.');
 $('#endsess').onclick=()=>{const b=$('#endsess');if(b.dataset.c){S.sess=newSess();save();b.textContent='Encerrar sessão';delete b.dataset.c;renderClaude();toast('Sessão encerrada. Até a próxima!');return}b.dataset.c=1;b.textContent='Confirmar: já colei o relatório'};
 function parsePack(txt){
- let t=String(txt).trim();if(/^#\s*Progresso/m.test(t)&&!/"items"/.test(t))throw new Error('isso é o progresso.md. Ele não vem para o app: vai nos arquivos do projeto no Claude (passo 4).');const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)t=m[1];
- const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a<0||z<a)throw new Error('Não achei o JSON. Copie o bloco de código inteiro.');
- const p=JSON.parse(t.slice(a,z+1).replace(/[“”]/g,'"'));
- if(!Array.isArray(p.items)||!p.items.length)throw new Error('O JSON não tem a lista "items".');
- const ok=p.items.filter(it=>it&&R[it.t]&&valid(it));
- return {pack:{id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:String(p.level||S.profile.level||''),topic:String(p.topic||''),intro:p.intro||null,items:ok},skipped:p.items.length-ok.length};
+ const t=String(txt).trim();if(!t)throw new Error('cole a resposta do Claude.');
+ const cands=[...t.matchAll(/```[a-z]*\s*([\s\S]*?)```/g)].map(m=>m[1]);cands.push(t);
+ let p=null;
+ for(const c of cands){const a=c.indexOf('{'),z=c.lastIndexOf('}');if(a<0||z<a)continue;try{const o=JSON.parse(c.slice(a,z+1).replace(/[“”]/g,'"'));if(o&&(Array.isArray(o.items)||o.coach)){p=o;break}}catch(e){}}
+ if(!p)throw new Error('não achei o bloco de código do Claude. Use o botão Copiar do bloco e cole aqui.');
+ let pack=null,skipped=0;
+ if(Array.isArray(p.items)&&p.items.length){const ok=p.items.filter(it=>it&&R[it.t]&&valid(it));skipped=p.items.length-ok.length;
+  pack={id:'p-'+Date.now(),title:String(p.title||'Aula do Claude'),level:String(p.level||S.profile.level||''),topic:String(p.topic||''),intro:p.intro||null,items:ok};if(!ok.length)pack=null}
+ return {pack,skipped,coach:p.coach&&typeof p.coach==='object'?p.coach:null};
 }
 function valid(it){
  const A=Array.isArray;switch(it.t){
@@ -991,7 +1007,14 @@ function valid(it){
   case 'write':return !!it.prompt;
  }return false;
 }
-$('#importpack').onclick=()=>{try{const {pack,skipped}=parsePack($('#packin').value);if(!pack.items.length)throw new Error('Nenhum exercício válido.');S.packs.push(pack);save();badges();$('#packin').value='';$('#importmsg').textContent=`Aula "${pack.title}" importada com ${pack.items.length} exercícios${skipped?` (${skipped} ignorados por formato)`:''}.`;$('#importmsg').insertAdjacentHTML('beforeend',' <button class="btn y" id="playnew">Jogar agora</button>');$('#playnew').onclick=()=>startPack(pack);sfx.up()}catch(e){$('#importmsg').textContent='Não deu: '+e.message;sfx.no()}};
+$('#importpack').onclick=()=>{const msg=$('#importmsg');try{const {pack,skipped,coach}=parsePack($('#packin').value);if(!pack&&!coach)throw new Error('nenhum exercício válido.');
+ const out=[];
+ if(coach){const c=S.coach;['padroes','pronuncia','situacoes'].forEach(k=>{if(typeof coach[k]==='string'&&coach[k].trim())c[k]=coach[k].trim().slice(0,600)});if(Array.isArray(coach.focos)&&coach.focos.length)c.focos=coach.focos.map(String).slice(0,4);if(coach.nivel)c.nivel=String(coach.nivel).toUpperCase().slice(0,2);c.d=today();out.push('Progresso atualizado com as notas do coach.')}
+ if(pack){S.packs.push(pack);out.push(`Aula "${pack.title}" importada com ${pack.items.length} exercícios${skipped?` (${skipped} ignorados por formato)`:''}.`)}
+ save();badges();$('#packin').value='';msg.textContent=out.join(' ');
+ if(pack){msg.insertAdjacentHTML('beforeend',' <button class="btn y" id="playnew">Jogar agora</button>');$('#playnew').onclick=()=>startPack(pack)}
+ const nv=S.coach.nivel;if(coach&&nv&&lvIdx(nv)>=0&&nv!==S.profile.level){msg.insertAdjacentHTML('beforeend',` <button class="btn" id="setlv">O Claude sugere o nível ${esc(nv)}: mudar</button>`);$('#setlv').onclick=()=>{S.profile.level=nv;lvFilter=null;save();renderStats();msg.textContent='Nível alterado para '+nv+'.'}}
+ sfx.up()}catch(e){msg.textContent='Não deu: '+e.message;sfx.no()}};
 
 /* ---------- profile, onboarding, backup ---------- */
 let draft=null;
