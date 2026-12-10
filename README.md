@@ -180,7 +180,7 @@ As notas de corte (80%, 60% e 70%) e as regras de domínio são um ponto de part
 
 ## Telas e funcionalidades
 
-As abas ficam em grupos, separados por uma linha fina: **Obra · Painel** (acompanhar) | **Diário · Jogos** (todo dia) | **Trilha · Pontos fracos · Escuta · Fala** (estudar) | **Claude** (aulas novas) | **Meu prédio · Perfil** (pessoal).
+As abas ficam em **4 grupos** com subabas (pensado para o celular): **☀️ Hoje** (Obra · Diário · Claude) | **🎯 Praticar** (Escuta · Fala · Jogos) | **📈 Progresso** (Painel · Trilha · Pontos fracos) | **🏢 Perfil** (Meu prédio · Perfil). Cada grupo lembra a última subaba aberta; *Hoje* sempre abre a Obra. Os endereços antigos (`#diary`, `#errors`, `#review`...) e os botões internos abrem a subaba certa.
 
 ### Obra (início)
 - **Prédio:** o mascote (veja *Meu prédio*), que cresce com a trilha. Mostra a fase, os andares, a barra do nível atual, quantos conceitos ela já domina e o próximo item a liberar.
