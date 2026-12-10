@@ -460,7 +460,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
     <div><div style="margin-bottom:6px">Temas de que você gosta</div><div class="chips" id="ptopics"></div><div class="row" style="margin-top:8px"><input type="text" id="ptopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ptopicadd">Adicionar</button></div></div>
     <label>Meta diária (XP)<input type="number" id="pgoal" min="20" max="500" step="10"></label>
     <div><div style="margin-bottom:6px">Aparência</div><div class="seg" id="ptheme"><button data-t="auto">Automático</button><button data-t="light">Claro</button><button data-t="dark">Escuro</button></div></div>
-    <div><div style="margin-bottom:6px">Seu projeto no Claude</div><input type="url" class="purl" id="purl" placeholder="https://claude.ai/project/..." style="width:100%"><p class="small purlmsg" role="status"></p><label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="popen"> Abrir o projeto no Claude sempre que eu copiar um pedido</label></div>
+    <div><div style="margin-bottom:6px">Seu projeto no Claude</div><input type="url" class="purl" id="purl" placeholder="https://claude.ai/project/..." style="width:100%"><p class="small purlmsg" role="status"></p><label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="popen"> Abrir o projeto no Claude sempre que eu copiar um pedido</label><label class="small" id="pappw" style="display:none;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="papp"> No celular, abrir no app do Claude (e não no navegador)</label></div>
     <p class="small">Tudo aqui é salvo na hora.</p>
    </div>
    <div style="display:grid;gap:16px;align-content:start">
@@ -5433,9 +5433,14 @@ const dHash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.
 function diaryPrompt(lv,shift){const l=DIARY_P[lv]||DIARY_P.B1;const i=(dHash(today())+(shift||0))%l.length;return {en:l[i][0],pt:l[i][1],i:(dHash(today())+(shift||0))%l.length}}
 const wcount=t=>(String(t).match(/[A-Za-zÀ-ÿ'’-]+/g)||[]).length;
 function diaryToday(){return (S.diary||[]).find(e=>e.d===today())}
+// Padrão: a página é corrigida junto com o relatório de fim de sessão. "Corrigir agora" manda só a página (e.now) e ela sai do relatório.
+function diaryPending(){return (S.diary||[]).filter(e=>!e.fix&&!e.now).slice(0,7)}
+function diaryReportPart(){const l=diaryPending(),Q='"'.repeat(3);if(!l.length)return '';
+ return `\n\nDiário (páginas para corrigir):\n${l.map((e,i)=>`${i+1}) data: ${e.d} · nível: ${e.lv||S.profile.level} · tema: ${e.p}${e.focus?' · tente usar: '+e.focus:''} (${e.w} palavras)\n${Q}\n${e.text}\n${Q}`).join('\n\n')}\n\nCorrija também cada página do diário no estilo do coach, em português, curto e gentil: cada erro como ❌ original → ✅ correção com o porquê em uma linha, a versão corrigida mudando o mínimo, uma versão mais natural no nível dela, um elogio específico e uma dica. No bloco json final, junto com "coach", inclua "diario":[{"d":"AAAA-MM-DD","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]}] (uma entrada por página, com a data dela) e "items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros do diário, cada um com cat, c e why]. Valores de cat: ${Object.keys(CATS).join(', ')}. ${DITEM_HINT}`}
 function diaryFocus(){const f=(typeof trailFocus==='function'?trailFocus():[])[0];return f?`${f.n} (${f.d})`:''}
 function diaryReq(e){const lv=e.lv||S.profile.level||'B1';const ids=(TRAIL[lv]||[]).map(c=>c[0]).join(', ');
- return `DIÁRIO\ndata: ${e.d}\nnível: ${lv}\ntema do dia: ${e.p}\n${e.focus?'tente usar: '+e.focus+'\n':''}texto dela (${e.w} palavras):\n"""\n${e.text}\n"""\n\nCorrija no estilo do coach, em português, curto e gentil:\n1. Cada erro como ❌ original → ✅ correção, com o porquê em uma linha.\n2. A versão corrigida, mudando o mínimo.\n3. Uma versão mais natural, como um nativo escreveria no nível ${lv}.\n4. Um elogio específico e uma dica para o próximo texto.\nNo fim, um único bloco de código json neste formato:\n{"diario":{"d":"${e.d}","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]},"items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros dela, cada um com cat, c e why],"coach":{"padroes":"..","focos":[".."]}}\nValores de cat: ${Object.keys(CATS).join(', ')}. Ids de conceito do nível ${lv}: ${ids}.\nFormato dos exercícios: ${FORMAT_HINT}\n\n${progressMd()}`}
+ return `DIÁRIO\ndata: ${e.d}\nnível: ${lv}\ntema do dia: ${e.p}\n${e.focus?'tente usar: '+e.focus+'\n':''}texto dela (${e.w} palavras):\n"""\n${e.text}\n"""\n\nCorrija no estilo do coach, em português, curto e gentil:\n1. Cada erro como ❌ original → ✅ correção, com o porquê em uma linha.\n2. A versão corrigida, mudando o mínimo.\n3. Uma versão mais natural, como um nativo escreveria no nível ${lv}.\n4. Um elogio específico e uma dica para o próximo texto.\nNo fim, um único bloco de código json neste formato:\n{"diario":{"d":"${e.d}","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]},"items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros dela, cada um com cat, c e why],"coach":{"padroes":"..","focos":[".."]}}\nValores de cat: ${Object.keys(CATS).join(', ')}. Ids de conceito do nível ${lv}: ${ids}.\n${DITEM_HINT}\nImportante: a resposta é só a correção deste texto. Não mande uma aula nova nem outro formato de bloco.\n\n${progressMd()}`}
+const DITEM_HINT='Formato dos exercícios dentro de "items" (use só estes três tipos): {"t":"mc","q":"pergunta","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"gap","s":"frase com ___","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"fix","s":"frase com 1 erro","wrong":índice_da_palavra_errada,"right":"palavra certa","opts":["3 opções"],"why":"..","cat":"..","c":"id"}. "a" é o índice da opção certa (começa em 0).';
 let diaryShift=S.diaryDraft&&S.diaryDraft.d===today()?(S.diaryDraft.shift||0):0;
 function renderDiary(){
  S.diary=S.diary||[];const lv=S.profile.level||'B1';const ent=diaryToday();
@@ -5446,41 +5451,43 @@ function renderDiary(){
  <h3 style="font-size:clamp(20px,3vw,26px);line-height:1.25">${esc(pr.en)}</h3><p class="small">${esc(pr.pt)}${focus?` · Tente usar: <b>${esc(focus)}</b>`:''}</p>
  ${ent?'':'<div class="row"><button class="btn" id="dnext">Outro tema</button></div>'}
  <textarea id="dtext" placeholder="Write here, in English. Não se preocupe com erros: o Claude corrige." style="min-height:180px">${esc(draft)}</textarea>
- <div class="row" style="justify-content:space-between;align-items:center"><span class="small" id="dcount"></span><button class="btn y" id="dsend">${ent?'Enviar de novo ao Claude':'Enviar ao Claude para corrigir'}</button></div>
- <div class="ret"><b>Depois:</b> o Claude corrige e termina com um bloco de código. Copie o bloco e cole aqui embaixo.</div>
- <textarea id="din" placeholder="Cole aqui o bloco de código da correção" style="min-height:70px"></textarea><div class="row"><button class="btn y" id="dimport">Importar correção</button></div><p class="small" id="dmsg" role="status"></p>`;
- const ta=$('#dtext');const cnt=()=>{const n=wcount(ta.value);$('#dcount').innerHTML=`<b>${n}</b> ${n===1?'palavra':'palavras'}${n>=min?' · meta batida':` · faltam ${min-n} para a meta`}`;$('#dsend').disabled=n<10};cnt();
+ <div class="row" style="justify-content:space-between;align-items:center"><span class="small" id="dcount"></span><div class="row"><button class="btn" id="dnow">Corrigir agora</button><button class="btn y" id="dsend">${ent?'Salvar alterações':'Salvar página'}</button></div></div>
+ <p class="small" id="dstate">${ent?(ent.fix?'Página corrigida. A correção está no histórico abaixo.':ent.now?'Você pediu a correção agora: cole a resposta do Claude aqui embaixo.':'Página salva. A correção vem junto no relatório de fim de sessão (aba Claude, passo 4).'):'Ao salvar, a página vai junto no relatório de fim de sessão e o Claude corrige tudo de uma vez. Se escreveu sem fazer aula, use <b>Corrigir agora</b>.'}</p>
+ <details ${ent&&ent.now&&!ent.fix?'open':''}><summary class="small" style="cursor:pointer;min-height:32px">Colar a correção do Claude (quando usar Corrigir agora)</summary>
+ <textarea id="din" placeholder="Cole aqui o bloco de código da correção" style="min-height:70px;margin-top:6px"></textarea><div class="row"><button class="btn y" id="dimport">Importar correção</button></div></details><p class="small" id="dmsg" role="status"></p>`;
+ const ta=$('#dtext');const cnt=()=>{const n=wcount(ta.value);$('#dcount').innerHTML=`<b>${n}</b> ${n===1?'palavra':'palavras'}${n>=min?' · meta batida':` · faltam ${min-n} para a meta`}`;$('#dsend').disabled=$('#dnow').disabled=n<10};cnt();
  ta.oninput=()=>{cnt();S.diaryDraft={d:today(),text:ta.value,shift:diaryShift};save()};
  if($('#dnext'))$('#dnext').onclick=()=>{diaryShift++;S.diaryDraft={d:today(),text:$('#dtext').value,shift:diaryShift};save();renderDiary()};
- $('#dsend').onclick=()=>{const text=ta.value.trim();const w=wcount(text);if(w<10)return;
+ const savePage=()=>{const text=ta.value.trim();const w=wcount(text);if(w<10)return null;
   let e=diaryToday();const first=!e;
-  if(!e){e={d:today(),lv,p:pr.en,pt:pr.pt,focus:focus||'',text,w,fix:null};S.diary.unshift(e)}else{e.text=text;e.w=w;e.fix=null}
+  if(!e){e={d:today(),lv,p:pr.en,pt:pr.pt,focus:focus||'',text,w,fix:null};S.diary.unshift(e)}else if(e.text!==text){e.text=text;e.w=w;e.fix=null}
   if(first){const xp=20+(w>=min?10:0);addXP(xp);toast(`Página do diário salva: +${xp} XP`);grant('diary1');if(S.diary.length>=7)grant('diary7')}
-  S.cnt.write=(S.cnt.write||0)+(first?1:0);S.sess.texts=S.sess.texts||[];
-  save();renderStats();send(diaryReq(e),'Copiado.');renderDiary()};
- $('#dimport').onclick=()=>{importText($('#din'),$('#dmsg'));const m=$('#dmsg').textContent;const v=$('#din').value;renderDiary();$('#dmsg').textContent=m;$('#din').value=v};
+  S.cnt.write=(S.cnt.write||0)+(first?1:0);return e};
+ $('#dsend').onclick=()=>{const e=savePage();if(!e)return;if(!e.fix)delete e.now;save();renderStats();if(!e.fix)toast('Salva. Vai junto no relatório de fim de sessão.');renderDiary()};
+ $('#dnow').onclick=()=>{const e=savePage();if(!e)return;e.now=today();save();renderStats();send(diaryReq(e),'Copiado.');renderDiary()};
+ $('#dimport').onclick=()=>{if(importText($('#din'),$('#dmsg'),'diario')==='wrong')return;const m=$('#dmsg').textContent;const v=$('#din').value;renderDiary();$('#dmsg').textContent=m;$('#din').value=v};
  renderDiaryHist();
 }
 function renderDiaryHist(){
  const l=S.diary||[];
- $('#diaryhist').innerHTML=l.length?l.slice(0,60).map((e,i)=>`<details class="panel" style="padding:14px 16px" ${i===0&&e.fix?'open':''}><summary style="cursor:pointer;min-height:32px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(e.d.split('-').reverse().join('/'))}</b> · ${esc(e.p)}</span><span class="small">${e.w} palavras · ${e.fix?`${(e.fix.erros||[]).length} ${(e.fix.erros||[]).length===1?'correção':'correções'}`:'aguardando correção'}</span></summary>
+ $('#diaryhist').innerHTML=l.length?l.slice(0,60).map((e,i)=>`<details class="panel" style="padding:14px 16px" ${i===0&&e.fix?'open':''}><summary style="cursor:pointer;min-height:32px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(e.d.split('-').reverse().join('/'))}</b> · ${esc(e.p)}</span><span class="small">${e.w} palavras · ${e.fix?`${(e.fix.erros||[]).length} ${(e.fix.erros||[]).length===1?'correção':'correções'}`:e.now?'aguardando correção':'vai no relatório'}</span></summary>
  <div style="display:grid;gap:10px;margin-top:10px"><div><div class="small">Seu texto</div><p style="white-space:pre-wrap">${esc(e.text)}</p></div>
  ${e.fix?`${(e.fix.erros||[]).length?`<div style="display:grid;gap:6px">${e.fix.erros.map(x=>`<p><span style="color:var(--err);text-decoration:line-through">${esc(x.errado)}</span> → <b>${esc(x.certo)}</b>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}</p>`).join('')}</div>`:''}
  ${e.fix.corrigido?`<div><div class="small">Versão corrigida</div><p style="white-space:pre-wrap">${esc(e.fix.corrigido)}</p></div>`:''}
  ${e.fix.natural?`<div><div class="small">Como um nativo escreveria</div><p style="white-space:pre-wrap">${esc(e.fix.natural)}</p><button class="btn" data-say="${esc(e.fix.natural)}" style="margin-top:6px">Ouvir</button></div>`:''}
- ${e.fix.nota?`<p class="small why">${esc(e.fix.nota)}</p>`:''}`:`<div class="row"><button class="btn" data-dresend="${i}">Copiar pedido de correção de novo</button></div>`}</div></details>`).join(''):'<p class="small">As páginas do diário aparecem aqui, com a correção do Claude.</p>';
+ ${e.fix.nota?`<p class="small why">${esc(e.fix.nota)}</p>`:''}`:`<div class="row"><p class="small">${e.now?'Correção pedida. Cole a resposta do Claude no campo acima.':'Será corrigida junto com o próximo relatório de fim de sessão.'}</p><button class="btn" data-dresend="${i}">Corrigir agora</button></div>`}</div></details>`).join(''):'<p class="small">As páginas do diário aparecem aqui, com a correção do Claude.</p>';
 }
-$('#diaryhist').addEventListener('click',e=>{const s=e.target.closest('[data-say]');if(s){say(s.dataset.say);return}const r=e.target.closest('[data-dresend]');if(r){const en=S.diary[+r.dataset.dresend];if(en)send(diaryReq(en))}});
+$('#diaryhist').addEventListener('click',e=>{const s=e.target.closest('[data-say]');if(s){say(s.dataset.say);return}const r=e.target.closest('[data-dresend]');if(r){const en=S.diary[+r.dataset.dresend];if(en){en.now=today();save();send(diaryReq(en));renderDiary()}}});
 function applyDiary(dj,items){
- S.diary=S.diary||[];const d=String(pick(dj,'d','data','date')||'');
- let e=S.diary.find(x=>x.d===d)||S.diary.find(x=>!x.fix)||S.diary[0];
+ S.diary=S.diary||[];let d=String(pick(dj,'d','data','date','dia')||'').trim();{const m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)d=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+ let e=S.diary.find(x=>x.d===d)||S.diary.find(x=>!x.fix)||S.diary[0];if(e)delete e.now;
  if(!e)throw new Error('não achei uma página do diário para essa correção. Escreva e envie a página primeiro.');
- const er=[].concat(pick(dj,'erros','errors','correcoes')||[]).filter(x=>x&&typeof x==='object').map(x=>({errado:String(pick(x,'errado','original','wrong')||''),certo:String(pick(x,'certo','correcao','correct','right')||''),cat:CATS[x.cat]?x.cat:'writing',c:CONCEPT[x.c]?x.c:'',why:String(pick(x,'why','porque','explicacao')||'')})).filter(x=>x.errado||x.certo).slice(0,20);
- const had=!!e.fix;
+ const er=[].concat(pick(dj,'erros','errors','correcoes','correções','mistakes')||[]).map(x=>{if(typeof x==='string'){const m=x.split(/\s*(?:→|->|=>)\s*/);return m.length>1?{errado:m[0].replace(/^[❌✗x]\s*/i,''),certo:m.slice(1).join(' ').replace(/^[✅✓]\s*/,'')}:null}return x}).filter(x=>x&&typeof x==='object').map(x=>({errado:String(pick(x,'errado','original','wrong')||''),certo:String(pick(x,'certo','correcao','correct','right')||''),cat:CATS[x.cat]?x.cat:(AREA_CAT[deacc(String(x.cat||''))]||'writing'),c:CONCEPT[x.c]?x.c:'',why:String(pick(x,'why','porque','explicacao')||'')})).filter(x=>x.errado||x.certo).slice(0,20);
+ const had=!!(e.fix||e.cnt);
  e.fix={corrigido:String(pick(dj,'corrigido','corrected','correcao')||''),natural:String(pick(dj,'natural','nativo','native')||''),nota:String(pick(dj,'nota','note','feedback')||''),erros:er,at:today()};
  if(!had){
   er.forEach(x=>{const st=S.stats[x.cat]||(S.stats[x.cat]={n:0,ok:0});st.n++;trackMastery({cat:x.cat,c:x.c||undefined,t:'write'},false);S.errs.unshift({d:e.d,cat:x.cat,q:'Diário: '+x.errado,given:x.errado,exp:x.certo,why:x.why})});
-  S.errs=S.errs.slice(0,60);addXP(10)}
+  S.errs=S.errs.slice(0,60);e.cnt=1;addXP(10)}
  let nq=0;(items||[]).filter(it=>['mc','gap','fix','order'].includes(it.t)).forEach(it=>{const k=mKey(it);if(!S.miss[k]){trackMiss(it,false,'(no diário)',it.opts&&Number.isInteger(it.a)?it.opts[it.a]:(it.right||''));nq++}});
  return {e,er:er.length,nq,had};
 }
@@ -6137,7 +6144,7 @@ function report(){
  const s=S.sess;const by={};s.answers.forEach(a=>{const b=by[a.cat]||(by[a.cat]={n:0,ok:0});b.n++;if(a.ok)b.ok++});
  const errs=s.answers.filter(a=>!a.ok);
  const fl=Math.floor(S.xp/FLOOR);
- return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (prédio: ${STAGES[stageOf(obraPts())][1]}, ${curFloors()} andares) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
+ return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (prédio: ${STAGES[stageOf(obraPts())][1]}, ${curFloors()} andares) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}${diaryReportPart()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
 }
 function renderClaude(){
  syncProj();
@@ -6158,14 +6165,23 @@ function send(text,msg){
  if(S.openClaude===false){copy(text,msg);return}
  let ok=false;try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);ok=document.execCommand('copy');ta.remove()}catch(_){}
  if(!ok&&navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});
- const url=S.projectUrl||'https://claude.ai/projects';
- const w=window.open(url,'_blank','noopener');
- toast(S.projectUrl?'Copiado. O Claude abriu no seu projeto: comece uma conversa e cole.':'Copiado. Salve o link do seu projeto no Perfil para abrir direto nele.');
+ const app=claudeOpen(S.projectUrl);
+ toast(S.projectUrl?(app?'Copiado. Abrindo o app do Claude no seu projeto: comece uma conversa e cole.':'Copiado. O Claude abriu no seu projeto: comece uma conversa e cole.'):'Copiado. Salve o link do seu projeto no Perfil para abrir direto nele.');
 }
+// No celular, abre o app do Claude em vez do navegador (onde ela teria de entrar de novo).
+// Android: link intent:// para o app com.anthropic.claude; sem o app, cai no site.
+// iPhone: link universal https://claude.ai/project/<id> (o app do Claude declara esse caminho); sem o app, abre o site.
+const MOB=(()=>{const u=navigator.userAgent||'';return /Android/i.test(u)?'android':(/iPhone|iPad|iPod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'ios':''})();
+function claudeOpen(proj){
+ if(MOB&&S.openApp!==false){const url=proj||'https://claude.ai/new';
+  if(MOB==='android'){const u=new URL(url);location.href=`intent://${u.host}${u.pathname}#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url=${encodeURIComponent(url)};end`}
+  else{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+  return true}
+ window.open(proj||'https://claude.ai/projects','_blank','noopener');return false}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const k=b.dataset.copy;if(k==='instr'||k==='progress')copy(prompts(k));else send(prompts(k))});
-function syncProj(){$$('.purl').forEach(i=>{if(document.activeElement!==i)i.value=S.projectUrl||''});const c=$('#popen');if(c)c.checked=S.openClaude!==false;$$('.purlmsg').forEach(m=>m.textContent=S.projectUrl?'Salvo. Os botões abrem direto neste projeto.':'Ainda sem link: os botões abrem a lista de projetos do Claude.')}
-document.addEventListener('change',e=>{const i=e.target.closest('.purl');if(i){const v=normProj(i.value);if(v===null){$$('.purlmsg').forEach(m=>m.textContent='Esse link não parece de um projeto. Ele começa com claude.ai/project/');return}S.projectUrl=v;save();syncProj();if(v)toast('Link do projeto salvo.')}else if(e.target.id==='popen'){S.openClaude=e.target.checked;save()}});
-$('#copyreport').onclick=()=>send(report(),'Relatório copiado.');
+function syncProj(){$$('.purl').forEach(i=>{if(document.activeElement!==i)i.value=S.projectUrl||''});const c=$('#popen');if(c)c.checked=S.openClaude!==false;const ap=$('#papp');if(ap){ap.checked=S.openApp!==false;$('#pappw').style.display=MOB?'flex':'none'}$$('.purlmsg').forEach(m=>m.textContent=S.projectUrl?'Salvo. Os botões abrem direto neste projeto.':'Ainda sem link: os botões abrem a lista de projetos do Claude.')}
+document.addEventListener('change',e=>{const i=e.target.closest('.purl');if(i){const v=normProj(i.value);if(v===null){$$('.purlmsg').forEach(m=>m.textContent='Esse link não parece de um projeto. Ele começa com claude.ai/project/');return}S.projectUrl=v;save();syncProj();if(v)toast('Link do projeto salvo.')}else if(e.target.id==='popen'){S.openClaude=e.target.checked;save()}else if(e.target.id==='papp'){S.openApp=e.target.checked;save()}});
+$('#copyreport').onclick=()=>{const n=diaryPending().length;send(report(),n?`Relatório copiado, com ${n} ${n>1?'páginas':'página'} do diário para corrigir.`:'Relatório copiado.');diaryPending().forEach(e=>e.rep=today());save()};
 $('#endsess').onclick=()=>{const b=$('#endsess');if(b.dataset.c){S.sess=newSess();save();b.textContent='Encerrar sessão';delete b.dataset.c;renderClaude();toast('Sessão encerrada. Até a próxima!');return}b.dataset.c=1;b.textContent='Confirmar: já colei o relatório'};
 function scanObjects(t){
  const out=[];let depth=0,start=-1,inStr=false,esc2=false,open=false;
@@ -6214,16 +6230,20 @@ function valid(it){
   case 'epq':return !!it.text&&A(it.opts)&&Number.isInteger(it.a);
  }return false;
 }
-function importText(src,msg){try{let {pack,skipped,coach,diario}=parsePack(src.value);if(!pack&&!coach&&!diario)throw new Error('nenhum exercício válido.');
+function importText(src,msg,only){try{let {pack,skipped,coach,diario}=parsePack(src.value);if(!pack&&!coach&&!diario)throw new Error('nenhum exercício válido.');
+ // no campo do diário só entra a correção do diário: uma aula colada ali não é importada sem ela pedir
+ if(only==='diario'&&!diario){const what=pack?(pack.exam?'uma prova de nível':`uma aula ("${pack.title}")`):'as notas do coach';
+  msg.innerHTML=`<span style="color:var(--err)"><b>Isso não é a correção do diário:</b> é ${esc(what)}. Nada foi importado aqui.</span><br>A correção é o bloco de código que o Claude manda depois de corrigir o seu texto (começa com <b>{"diario"</b>). Se o Claude mandou outra coisa, responda a ele: <i>"Corrija meu texto do diário e mande o bloco json com diario."</i>${pack?' <button class="btn" id="dasles">Importar como aula mesmo assim</button>':''}`;
+  sfx.no();const b=$('#dasles');if(b)b.onclick=()=>{importText(src,msg)};return 'wrong'}
  const out=[];
  if(coach){const c=S.coach;['padroes','pronuncia','situacoes'].forEach(k=>{if(typeof coach[k]==='string'&&coach[k].trim())c[k]=coach[k].trim().slice(0,600)});if(Array.isArray(coach.focos)&&coach.focos.length)c.focos=coach.focos.map(String).slice(0,4);if(coach.nivel)c.nivel=String(coach.nivel).toUpperCase().slice(0,2);c.d=today();out.push('Progresso atualizado com as notas do coach.')}
- if(diario){const r=applyDiary(diario,pack?pack.items:[]);pack=null;out.push(`Correção do diário de ${r.e.d.split('-').reverse().join('/')} guardada${r.had?'':`: ${r.er} ${r.er===1?'erro foi':'erros foram'} para os pontos fracos`}${r.nq?` e ${r.nq} ${r.nq===1?'exercício entrou':'exercícios entraram'} na fila de erros`:''}.`)}
+ if(diario){[].concat(diario).forEach((dj,j)=>{const r=applyDiary(dj,j===0&&pack?pack.items:[]);out.push(`Correção do diário de ${r.e.d.split('-').reverse().join('/')} guardada${r.had?'':`: ${r.er} ${r.er===1?'erro foi':'erros foram'} para os pontos fracos`}${r.nq?` e ${r.nq} ${r.nq===1?'exercício entrou':'exercícios entraram'} na fila de erros`:''}.`)});pack=null}
  if(pack&&pack.exam){const lv=lvIdx(pack.level)>=0?pack.level:S.profile.level;pack.level=lv;pack.items=pack.items.filter(it=>!['card','write','speak'].includes(it.t));const ex=S.exams[lv]||(S.exams[lv]={tries:[],pack:null,passed:false});ex.pack=pack;out.push(`Prova do ${lv} pronta, com ${pack.items.length} questões. Abra a aba Trilha para fazer.`);pack=null}
  if(pack){S.packs.push(pack);out.push(`Aula "${pack.title}" importada com ${pack.items.length} exercícios${skipped?` (${skipped} ignorados por formato)`:''}.`)}
  save();badges();src.value='';msg.textContent=out.join(' ');
  if(pack){msg.insertAdjacentHTML('beforeend',' <button class="btn y" id="playnew">Jogar agora</button>');$('#playnew').onclick=()=>startPack(pack)}
  const nv=S.coach.nivel;if(coach&&nv&&lvIdx(nv)>=0&&nv!==S.profile.level){msg.insertAdjacentHTML('beforeend',` <button class="btn" id="setlv">O Claude sugere o nível ${esc(nv)}: mudar</button>`);$('#setlv').onclick=()=>{S.profile.level=nv;lvFilter=null;save();renderStats();msg.textContent='Nível alterado para '+nv+'.'}}
- sfx.up()}catch(e){msg.textContent='Não deu: '+e.message;sfx.no()}}
+ sfx.up()}catch(e){msg.textContent=only==='diario'&&!/cortada/.test(e.message)?'Não deu: não reconheci a correção (o bloco veio incompleto ou com erro de formato). No Claude, escreva: "mande de novo só o bloco json da correção do diário".':'Não deu: '+e.message;sfx.no()}}
 $('#importpack').onclick=()=>importText($('#packin'),$('#importmsg'));
 
 /* ---------- accept other lesson shapes (when Claude invents its own JSON) ---------- */
@@ -6268,7 +6288,7 @@ function normLesson(o){
  let coach=o.coach&&typeof o.coach==='object'?o.coach:null;
  const up=pick(o,'atualizacao_progresso','progress_update','notas_coach');
  if(!coach&&up&&typeof up==='object'){const txt=v=>Array.isArray(v)?v.join('; '):typeof v==='string'?v:'';coach={padroes:txt(pick(up,'padroes','erros','pontos_fracos','observacoes')),pronuncia:txt(pick(up,'pronuncia','pronunciation')),situacoes:txt(pick(up,'situacoes','situacoes_praticadas')),focos:[].concat(pick(up,'focos','proximos_focos','next')||[]).map(String)}}
- const diario=pick(o,'diario','diary','journal');const dj=diario&&typeof diario==='object'&&!Array.isArray(diario)?diario:null;
+ const diario=pick(o,'diario','diário','diary','journal','correcao_diario');const dj=Array.isArray(diario)?(diario.filter(x=>x&&typeof x==='object').length?diario.filter(x=>x&&typeof x==='object'):null):diario&&typeof diario==='object'?diario:null;
  if(!items.length&&!coach&&!dj)return null;
  const g=pick(o,'gramatica','grammar');let intro=o.intro||null;
  if(!intro&&g){const rule=typeof g==='string'?g:[pick(g,'topico','topic'),pick(g,'explicacao','explanation')].filter(Boolean).join(': ');const ex=[];const fm=g.formas||{};Object.values(fm).forEach(arr=>Array.isArray(arr)&&arr.forEach(f=>f&&f.exemplo&&ex.push(String(f.exemplo))));if(rule)intro={rule,ex:ex.slice(0,4)}}
@@ -6447,7 +6467,7 @@ const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromChar
  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
 async function zip(str){const u=new TextEncoder().encode(str);if(!window.CompressionStream)return 'j'+b64u.enc(u);const cs=new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u.enc(new Uint8Array(await new Response(cs).arrayBuffer()))}
 async function unzip(t){const k=t[0],u=b64u.dec(t.slice(1));if(k==='j')return new TextDecoder().decode(u);if(k!=='z'||!window.DecompressionStream)throw new Error('formato');const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()}
-function syncPayload(){const o=JSON.parse(JSON.stringify(S));delete o.voice;delete o.theme;delete o.sess;delete o.openClaude;o.errs=(o.errs||[]).slice(0,40);o._from=navigator.userAgent.includes('Mobi')?'celular':'computador';o._at=new Date().toISOString();return o}
+function syncPayload(){const o=JSON.parse(JSON.stringify(S));delete o.voice;delete o.theme;delete o.sess;delete o.openClaude;delete o.openApp;o.errs=(o.errs||[]).slice(0,40);o._from=navigator.userAgent.includes('Mobi')?'celular':'computador';o._at=new Date().toISOString();return o}
 async function syncFrames(){const code=await zip(JSON.stringify(syncPayload()));const id=Math.random().toString(36).slice(2,6);const n=Math.max(1,Math.ceil(code.length/SYNC_CHUNK));const fr=[];for(let i=0;i<n;i++)fr.push(`SE2:${id}:${i+1}/${n}:`+code.slice(i*SYNC_CHUNK,(i+1)*SYNC_CHUNK));return {fr,code}}
 function drawQR(cv,text){const q=qrcode(0,'L');q.addData(text,'Byte');q.make();const m=q.getModuleCount(),qz=3,tot=m+qz*2;const px=Math.max(2,Math.floor(cv.width/tot));const sz=px*tot;cv.width=cv.height=sz;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sz,sz);g.fillStyle='#000';for(let r=0;r<m;r++)for(let c=0;c<m;c++)if(q.isDark(r,c))g.fillRect((c+qz)*px,(r+qz)*px,px,px)}
 
@@ -6474,7 +6494,7 @@ function mergeState(a,b){
  r.miss=Object.assign({},b.miss,a.miss);r.missFixed=mx(a.missFixed,b.missFixed);r.missInit=1;
  return r;
 }
-function applyIncoming(o,mode){if(!o||o.v!==1||!o.profile)throw new Error('formato');const keep={voice:S.voice,theme:S.theme,sess:S.sess,openClaude:S.openClaude};delete o._from;delete o._at;
+function applyIncoming(o,mode){if(!o||o.v!==1||!o.profile)throw new Error('formato');const keep={voice:S.voice,theme:S.theme,sess:S.sess,openClaude:S.openClaude,openApp:S.openApp};delete o._from;delete o._at;
  S=mode==='merge'?Object.assign(blank(),mergeState(S,Object.assign(blank(),o)),keep):Object.assign(blank(),o,o.voice?{}:{voice:S.voice},o.theme?{}:{theme:S.theme},{sess:S.sess});
  save();applyTheme();renderStats();if(typeof renderProfile==='function')renderProfile();sfx.up();toast(mode==='merge'?'Progresso juntado com o outro aparelho.':'Progresso substituído pelo do outro aparelho.')}
 function chooseMerge(o,where){

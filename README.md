@@ -235,6 +235,15 @@ Uma página por dia, escrita em inglês.
 - **Páginas anteriores:** todas as páginas, da mais nova para a mais antiga, com o texto dela e a correção. Uma página sem correção tem o botão para copiar o pedido de novo.
 - **XP:** +20 pela página do dia (+10 se bater a meta), +10 quando a correção é importada. Reimportar a mesma correção não conta de novo. Conta para a sequência de dias.
 
+
+**Correção (atualizado):**
+- **Salvar página (padrão):** guarda a página e dá o XP, sem abrir o Claude. A página fica como "vai no relatório".
+- **Relatório de fim de sessão (aba Claude, passo 4):** leva as páginas ainda sem correção (até 7) e pede ao Claude a correção de todas no mesmo bloco json, em `"diario":[...]`, junto com `"coach"` e `"items"`. Ao colar a resposta no passo 2, cada página recebe a sua correção pela data.
+- **Corrigir agora (opcional):** manda só a página ao Claude, para quando ela escreve sem fazer aula. Essa página sai do relatório.
+- **Campo de correção do diário:** só aceita a correção. Se colarem uma aula, uma prova ou as notas do coach, nada é importado e aparece um aviso, com a opção "Importar como aula mesmo assim".
+- **Pedido ao Claude:** traz só o formato dos exercícios curtos (mc, gap, fix) e diz para não mandar uma aula.
+- **Importação tolerante:** aceita data como 10/12/2026, erros escritos como "a → b", categorias com outro nome e chaves em inglês. Erros e XP de uma página contam uma vez só, mesmo depois de editar e colar de novo.
+
 ### Fala
 - **Treinar frases:** 6 frases das aulas próximas ao nível, com modelo em áudio e gravação.
 - **Copiar pedido de conversa:** comando `CONVERSA` para usar no modo de voz do Claude.
@@ -479,7 +488,9 @@ Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
 | `sw.js` | *Service worker*: guarda o app em cache para funcionar offline. Busca a versão nova quando há internet. |
 | `icon-192.png`, `icon-512.png` | Ícones do app. |
 
-**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v18` para `studio-english-v19`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
+**Abrir o app do Claude no celular:** no Android, os botões usam um link `intent://` para o app `com.anthropic.claude`, com o site como reserva. No iPhone, usam o link universal `https://claude.ai/project/<id>`, que o app do Claude declara. Sem o app instalado, abre o site. A opção fica no Perfil e só aparece no celular.
+
+**Para publicar uma atualização:** substitua o `index.html` e mude o nome do cache em `sw.js` (por exemplo, de `studio-english-v20` para `studio-english-v21`). O GitHub Pages publica em cerca de um minuto, e o app instalado se atualiza na próxima abertura com internet.
 
 ---
 
