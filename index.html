@@ -213,6 +213,14 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .tag.nc{background:var(--surf2);color:var(--mut)}
 .dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .dash .wide{grid-column:1/-1}
+.ugrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px;margin-top:6px}
+.ugrid>div{min-width:0}.ugrid h4{font-size:15px;font-weight:800;margin:0 0 8px}
+.uins{margin:0;padding-left:20px;display:grid;gap:6px;font-size:16px}
+.urow{display:grid;grid-template-columns:minmax(6.5em,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14.5px;margin-bottom:7px}
+.utab{width:100%;border-collapse:collapse;font-size:14px}.utab td,.utab th{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line)}.utab th{font-weight:700;color:var(--mut);font-size:12.5px}.utab td:nth-child(n+2),.utab th:nth-child(n+2){text-align:right}
+.ubox{background:var(--surf2);border-radius:12px;padding:12px 14px}
+.umob{display:none}
+@media(max-width:760px){.ugrid{grid-template-columns:minmax(0,1fr)}.udesk{display:none}.umob{display:block;margin-top:4px}.utab td{vertical-align:top}}
 .cal{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;max-width:400px}
 .cal i{display:block;aspect-ratio:1;border-radius:4px}
 .arow{display:grid;grid-template-columns:minmax(7em,10em) minmax(0,1fr) 3em auto;gap:10px;align-items:center;font-size:15px;margin-bottom:8px}
@@ -306,7 +314,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
      <div class="row between"><h3>Meta de hoje</h3><span class="small" id="goaltxt"></span></div>
      <div class="meter"><b id="goalbar" style="width:0"></b></div>
     </div>
-    <div class="row"><button class="btn y big" id="cont">Continuar</button><button class="btn" id="gorev">Revisar cartões</button></div>
+    <div class="row"><button class="btn y big" id="cont">Continuar</button><button class="btn k" id="tailor" title="70% nos formatos que você mais usa, 30% nos seus pontos fracos">Aula sob medida</button><button class="btn" id="gorev">Revisar cartões</button></div>
     <div class="panel"><div class="row between"><h3 id="hometrail" style="margin:0"></h3><button class="btn" id="hometrailbtn">Ver trilha</button></div><div class="meter" style="margin-top:10px"><b id="hometrailbar" style="width:0"></b></div></div>
     <div class="panel"><h3>Onde focar</h3><div class="weak" id="weakmini"></div></div>
    </div>
@@ -340,6 +348,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   <p class="small" style="margin:6px 0 16px">O seu caminho, comparado só com você mesma.</p>
   <div class="dash">
    <div class="panel wide"><h3>Trilha</h3><div id="dashtrail"></div></div>
+   <div class="panel wide" id="uprofp"><div class="row between" style="align-items:flex-start;gap:10px"><div><h3>Seu perfil de estudo</h3><p class="small" id="usub">Montado só com o que você faz no app: tempo, acertos e erros.</p></div><button class="btn" id="ucsv">Baixar dados (CSV)</button></div><div id="uprof"></div></div>
    <div class="panel"><h3>Atividade nas últimas 12 semanas</h3><div class="cal" id="cal"></div><p class="small" id="calnote" style="margin-top:10px"></p></div>
    <div class="panel"><h3>Acerto por semana</h3><div class="weak" id="weekacc"></div></div>
    <div class="panel"><h3>Áreas e tendência</h3><p class="small" style="margin-bottom:10px">Tendência: últimos 14 dias comparados com antes.</p><div id="areas"></div></div>
@@ -4875,6 +4884,42 @@ let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
+/* ---------- métricas de uso: só tempo de uso de verdade (com toque ou digitação nos últimos 30 s) ---------- */
+const AREAS={exerc:'Exercícios',escuta:'Escuta',fala:'Fala',escrita:'Escrita',diario:'Diário',revisao:'Revisão',claude:'Aba Claude',outros:'Navegando'};
+const LEARN=['exerc','escuta','fala','escrita','diario','revisao'];
+const TYPES={card:'Cartão novo',mc:'Múltipla escolha',gap:'Completar',order:'Ordenar frase',match:'Ligar pares',fix:'Achar o erro',sort:'Separar',listen:'Escuta',dict:'Ditado',speak:'Fala',write:'Texto',epq:'Episódio',tf:'Verdadeiro ou falso',revcard:'Revisão de cartões'};
+const USE_IDLE=30000,USE_GAP=600000,USE_TICK=5000,USE_DAYS=120;
+function U(){const u=S.use||(S.use={});u.since=u.since||today();['act','dac','typ','hr','fat','src'].forEach(k=>{if(!u[k]||typeof u[k]!=='object')u[k]={}});if(!Array.isArray(u.ses))u.ses=[];if(!Array.isArray(u.ab))u.ab=[0,0];return u}
+let useLast=Date.now(),useView='home',useSrcNext=null;
+['pointerdown','keydown','input','scroll','touchstart','wheel'].forEach(ev=>addEventListener(ev,()=>{useLast=Date.now()},{passive:true,capture:true}));
+const ITEM_AREA=t=>({listen:'escuta',dict:'escuta',epq:'escuta',ep:'escuta',speak:'fala',write:'escrita',revcard:'revisao'}[t]||'exerc');
+const VIEW_AREA={review:'revisao',errors:'revisao',listen:'escuta',speak:'fala',diary:'diario',claude:'claude'};
+function useArea(){if(useView==='play'&&typeof P!=='undefined'&&P){if(P.miss)return 'revisao';const it=P.items[Math.max(0,P.i)];return it?ITEM_AREA(it.t):'exerc'}return VIEW_AREA[useView]||'outros'}
+function useClose(){const u=U(),c=u.cur;if(!c)return;if(c.a>=20){const du=Math.max(Math.round((c.l-c.s)/1000),c.a);u.ses.push([Math.round(c.s/60000),du,c.a,c.n,c.ok])}u.ses=u.ses.slice(-150);u.cur=null}
+function useSess(now){const u=U();if(u.cur&&now-u.cur.l>USE_GAP)useClose();if(!u.cur)u.cur={s:now,l:now,a:0,n:0,ok:0};return u.cur}
+function useTick(){
+ if(document.hidden)return;const now=Date.now();if(now-useLast>USE_IDLE)return;
+ const u=U(),c=useSess(now),sec=USE_TICK/1000,ar=useArea(),d=today();
+ const da=u.act[d]||(u.act[d]={});da[ar]=(da[ar]||0)+sec;c.a+=sec;c.l=now;
+ const hb=u.hr[new Date().getHours()]||(u.hr[new Date().getHours()]=[0,0,0]);hb[2]+=sec;
+ useTick.k=(useTick.k||0)+1;if(useTick.k%6===0){useTrim();save()}
+}
+function useTrim(){const u=U();['act','dac'].forEach(k=>{const ks=Object.keys(u[k]).sort();if(ks.length>USE_DAYS)ks.slice(0,ks.length-USE_DAYS).forEach(x=>delete u[k][x])})}
+setInterval(useTick,USE_TICK);
+addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+function useAnswer(it,ok,ms,ar){ // cada resposta corrigida
+ const u=U(),now=Date.now(),c=useSess(now);c.n++;if(ok)c.ok++;
+ const t=it.t||'?',ty=u.typ[t]||(u.typ[t]={n:0,ok:0,ms:0,tn:0});ty.n++;if(ok)ty.ok++;if(ms>800&&ms<180000){ty.ms+=ms;ty.tn++}
+ ar=ar||(typeof P!=='undefined'&&P&&P.miss?'revisao':ITEM_AREA(t));
+ const d=today(),dd=u.dac[d]||(u.dac[d]={}),x=dd[ar]||(dd[ar]=[0,0]);x[0]++;if(ok)x[1]++;
+ const h=new Date().getHours(),hb=u.hr[h]||(u.hr[h]=[0,0,0]);hb[0]++;if(ok)hb[1]++;
+ const m=(now-c.s)/60000,fb=m<5?0:m<10?1:m<15?2:m<20?3:m<30?4:5,fa=u.fat[fb]||(u.fat[fb]=[0,0]);fa[0]++;if(ok)fa[1]++;
+}
+function useStart(pack,opts){const id=String(pack.id||'');const k=useSrcNext||(opts.exam?'prova':opts.place?'nivel':opts.miss?'erros':id.startsWith('ep:')?'episodio':id.startsWith('x-')?'treino':opts.practice?'refazer':'escolhida');useSrcNext=null;const s=U().src[k]||(U().src[k]=[0,0,0]);s[0]++;return k}
+function useEnd(){if(!P||P.useDone)return;P.useDone=1;const s=U().src[P.src];if(s)s[1]++}
+function useQuit(){if(!P||P.useDone)return;P.useDone=1;const u=U(),s=u.src[P.src];if(s)s[2]++;u.ab[0]++;u.ab[1]=Math.round((u.ab[1]+Math.max(0,P.i)/Math.max(1,P.items.length))*1000)/1000}
+
+
 /* ---------- built-in lessons (sample content) ---------- */
 const BUILTIN=[
 {id:'b-A1',title:'Meet the studio',level:'A1',topic:'Arquitetura',intro:{rule:'Verbo to be: I am, you/we/they are, he/she/it is. Artigo: "a" antes de SOM de consoante e "an" antes de SOM de vogal. Vale o som, não a letra: an hour (h mudo), mas a university (soa "iu").',ex:['She is an architect.','It is a small office.','We are in the studio.']},items:[
@@ -5158,6 +5203,7 @@ function renderStats(){
  {const op=obraPts(),f=floorsAt(op);$('#floorcap').textContent=STAGES[stageOf(op)][1]+' · '+f+(f>1?' andares':' andar')}
 }
 function show(v){
+ useView=v;
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('#tabs').style.display=v==='play'?'none':'';
@@ -5193,7 +5239,9 @@ function weakRows(limit){
  if(!rows.length)return '<p class="small">Ainda sem dados. Faça uma aula e os seus pontos fracos aparecem aqui.</p>';
  return rows.slice(0,limit).map(([k,p,n])=>`<div class="wrow ${p<.7?'bad':''}"><span>${esc(catName(k))} <span class="small">(${n})</span></span><div class="meter"><b style="width:${Math.round(p*100)}%"></b></div><span>${Math.round(p*100)}%</span></div>`).join('');
 }
-function nextPack(){const lv=S.profile.level;const ps=allPacks().filter(p=>!lv||p.level===lv);return ps.find(p=>!S.done[p.id])||ps[0]||allPacks()[0]}
+function nextPack(){const lv=S.profile.level;const ps=allPacks().filter(p=>!lv||p.level===lv);const un=ps.filter(p=>!S.done[p.id]);
+ if(un.length>1){const pl=usePlan();if(pl.ready){const sc=p=>{const it=expandItems(p.items||[]);if(!it.length)return 0;return .7*it.filter(x=>pl.fav.includes(x.t)).length/it.length+.3*it.filter(x=>isWeakIt(pl,x)).length/it.length};return un.map((p,i)=>[p,sc(p)-i*1e-6]).sort((a,b)=>b[1]-a[1])[0][0]}}
+ return un[0]||ps[0]||allPacks()[0]}
 function renderHome(){
  renderHomeMascot();
  const nm=S.profile.name;
@@ -5213,8 +5261,9 @@ function renderHome(){
 }
 $('#lvfilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lvFilter=b.dataset.k;renderHome()}});
 $('#lessons').addEventListener('click',e=>{const b=e.target.closest('.lesson');if(b)startPack(getPack(b.dataset.id))});
-$('#cont').onclick=()=>{const p=nextPack();if(p)startPack(p)};
+$('#cont').onclick=()=>{const p=nextPack();if(p){useSrcNext='sugerida';startPack(p)}};
 $('#gorev').onclick=()=>show('review');
+$('#tailor').onclick=startTailor;
 $('#hometrailbtn').onclick=()=>show('trail');
 
 /* ---------- player ---------- */
@@ -5224,6 +5273,7 @@ const fresh=()=>{host.innerHTML='';stage=document.createElement('div');host.appe
 function startPack(pack,opts={}){
  if(!pack)return;
  P={pack,items:expandItems(opts.items||pack.items),i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,miss:!!opts.miss,examRes:[]};
+ P.src=useStart(pack,opts);
  show('play');fresh();
  const intro=pack.intro&&!opts.items?(typeof pack.intro==='string'?{rule:pack.intro}:pack.intro):null;
  if(intro&&intro.rule){
@@ -5238,16 +5288,17 @@ function updHead(){
  $('#combo').textContent=P.combo>=2?'combo ×'+P.combo:P.xp?'+'+P.xp+' XP':'';
 }
 host.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say,b.dataset.rate?+b.dataset.rate:1)});
-$('#quit').onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();P=null;show('home')};
+$('#quit').onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();useQuit();save();P=null;show('home')};
 function next(){
  P.i++;updHead();
  if(P.i>=P.items.length)return finish();
  const it=P.items[P.i];
  const r=R[it.t];
  if(!r){next();return}
- fresh();r(it,(ok,given,exp)=>feedback(it,ok,given,exp));
+ fresh();P.t0=Date.now();r(it,(ok,given,exp)=>feedback(it,ok,given,exp));
 }
 function feedback(it,ok,given,exp){
+ if(ok!==null&&ok!==undefined)useAnswer(it,!!ok,P.t0?Date.now()-P.t0:0);
  if(P.place){if(ok!==null)placeAnswer(it,ok,given);sfx.tap();setTimeout(()=>{if(P&&P.place)next()},ok===null?0:650);return}
  if(P.exam){if(ok!==null){P.graded++;if(ok)P.ok++;P.examRes.push({c:mapConcept(it,P.pack.level),ok})}updHead();setTimeout(()=>{if(P&&P.exam)next()},ok===null?0:800);return}
  let gain=0;
@@ -5266,6 +5317,7 @@ function feedback(it,ok,given,exp){
 function finish(){
  if(P.place)return finishPlacement();
  if(P.exam)return finishExam();
+ useEnd();
  const pct=P.graded?P.ok/P.graded:1;const stars=pct>=.9?3:pct>=.7?2:pct>=.4?1:0;
  if(!P.practice){
   const d=S.done[P.pack.id]||{stars:0,best:0};d.stars=Math.max(d.stars,stars);d.best=Math.max(d.best,Math.round(pct*100));d.last=today();S.done[P.pack.id]=d;
@@ -5351,6 +5403,7 @@ function placeResult(){
 }
 function finishPlacement(){
  if(placeStep())return;
+ useEnd();
  const res=P.placeRes,lv=placeResult();
  // registra só o que importa para o nível dela: o próprio nível e o seguinte
  const nx=nextLv(lv);[lv,nx].forEach(l=>{if(l&&res[l])res[l].items.forEach(x=>{const it=Object.assign({},x.it);delete it._lv;record(it,x.ok,x.given,x.it.opts[x.it.a])})});
@@ -5390,7 +5443,8 @@ let missFilter='';
 function missFiltered(){return missList().filter(m=>!missFilter||m.cat===missFilter||m.c===missFilter)}
 function startMiss(filter){
  if(filter!==undefined)missFilter=filter;
- const pool=missFiltered().sort((a,b)=>b.n-a.n||(b.d||'').localeCompare(a.d||'')).slice(0,10);
+ const pl=usePlan(),wk=m=>isWeakIt(pl,m.it)||pl.weakC.some(c=>c.c===m.cat)?1:0;
+ const pool=missFiltered().sort((a,b)=>wk(b)-wk(a)||b.n-a.n||(b.d||'').localeCompare(a.d||'')).slice(0,10);
  if(!pool.length){toast('Nenhum erro para revisar aqui.');return}
  const pack={id:'miss',title:'Revisão dos meus erros',level:S.profile.level,topic:'Seus erros',items:[]};
  startPack(pack,{items:shuffle(pool.map(m=>JSON.parse(JSON.stringify(m.it)))),practice:true,miss:true});
@@ -5439,7 +5493,8 @@ function diaryReportPart(){const l=diaryPending(),Q='"'.repeat(3);if(!l.length)r
  return `\n\nDiário (páginas para corrigir):\n${l.map((e,i)=>`${i+1}) data: ${e.d} · nível: ${e.lv||S.profile.level} · tema: ${e.p}${e.focus?' · tente usar: '+e.focus:''} (${e.w} palavras)\n${Q}\n${e.text}\n${Q}`).join('\n\n')}\n\nCorrija também cada página do diário no estilo do coach, em português, curto e gentil: cada erro como ❌ original → ✅ correção com o porquê em uma linha, a versão corrigida mudando o mínimo, uma versão mais natural no nível dela, um elogio específico e uma dica. No bloco json final, junto com "coach", inclua "diario":[{"d":"AAAA-MM-DD","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]}] (uma entrada por página, com a data dela) e "items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros do diário, cada um com cat, c e why]. Valores de cat: ${Object.keys(CATS).join(', ')}. ${DITEM_HINT}`}
 function diaryFocus(){const f=(typeof trailFocus==='function'?trailFocus():[])[0];return f?`${f.n} (${f.d})`:''}
 function diaryReq(e){const lv=e.lv||S.profile.level||'B1';const ids=(TRAIL[lv]||[]).map(c=>c[0]).join(', ');
- return `DIÁRIO\ndata: ${e.d}\nnível: ${lv}\ntema do dia: ${e.p}\n${e.focus?'tente usar: '+e.focus+'\n':''}texto dela (${e.w} palavras):\n"""\n${e.text}\n"""\n\nCorrija no estilo do coach, em português, curto e gentil:\n1. Cada erro como ❌ original → ✅ correção, com o porquê em uma linha.\n2. A versão corrigida, mudando o mínimo.\n3. Uma versão mais natural, como um nativo escreveria no nível ${lv}.\n4. Um elogio específico e uma dica para o próximo texto.\nNo fim, um único bloco de código json neste formato:\n{"diario":{"d":"${e.d}","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]},"items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros dela, cada um com cat, c e why],"coach":{"padroes":"..","focos":[".."]}}\nValores de cat: ${Object.keys(CATS).join(', ')}. Ids de conceito do nível ${lv}: ${ids}.\n${DITEM_HINT}\nImportante: a resposta é só a correção deste texto. Não mande uma aula nova nem outro formato de bloco.\n\n${progressMd()}`}
+ return `DIÁRIO\ndata: ${e.d}\nnível: ${lv}\ntema do dia: ${e.p}\n${e.focus?'tente usar: '+e.focus+'\n':''}texto dela (${e.w} palavras):\n"""\n${e.text}\n"""\n\nCorrija no estilo do coach, em português, curto e gentil:\n1. Cada erro como ❌ original → ✅ correção, com o porquê em uma linha.\n2. A versão corrigida, mudando o mínimo.\n3. Uma versão mais natural, como um nativo escreveria no nível ${lv}.\n4. Um elogio específico e uma dica para o próximo texto.\nNo fim, um único bloco de código json neste formato:\n{"diario":{"d":"${e.d}","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]},"items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros dela, cada um com cat, c e why],"coach":{"padroes":"..","focos":[".."]}}\nValores de cat: ${Object.keys(CATS).join(', ')}. Ids de conceito do nível ${lv}: ${ids}.\n${DITEM_HINT}${ditemPref()}\nImportante: a resposta é só a correção deste texto. Não mande uma aula nova nem outro formato de bloco.\n\n${progressMd()}`}
+const ditemPref=()=>{const p=usePlan(),o=['gap','mc','fix'].sort((a,b)=>{const i=x=>{const k=p.fav.indexOf(x);return k<0?9:k};return i(a)-i(b)});return p.ready?` Prefira nesta ordem: ${o.join(', ')} (são os formatos que ela mais faz).`:''};
 const DITEM_HINT='Formato dos exercícios dentro de "items" (use só estes três tipos): {"t":"mc","q":"pergunta","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"gap","s":"frase com ___","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"fix","s":"frase com 1 erro","wrong":índice_da_palavra_errada,"right":"palavra certa","opts":["3 opções"],"why":"..","cat":"..","c":"id"}. "a" é o índice da opção certa (começa em 0).';
 let diaryShift=S.diaryDraft&&S.diaryDraft.d===today()?(S.diaryDraft.shift||0):0;
 function renderDiary(){
@@ -6059,11 +6114,12 @@ function revNext(){
  if(!RQ.length){renderStats();renderReview();st.innerHTML='<div class="panel" style="margin-top:20px"><h3>Revisão concluída</h3><p>Volte amanhã: os cartões reaparecem no momento certo de serem lembrados.</p></div>';return}
  const [id,c]=RQ[0];
  st.innerHTML=`<p class="kind" style="margin-top:24px">Faltam ${RQ.length} · caixa ${c.box}</p><div class="card3d"><div class="cardin" id="rci" tabindex="0"><div class="face"><span class="w">${esc(c.front)}</span><span class="small">Lembra o significado? Toque para virar.</span></div><div class="face back"><span class="w" style="font-size:clamp(22px,4vw,30px)">${esc(c.back)}</span>${c.ex?`<span>${esc(c.ex)}</span>`:''}${c.hint?`<span class="hint">Associação: ${esc(c.hint)}</span>`:''}</div></div></div><div class="row" id="rb" style="margin-top:20px;justify-content:center" hidden><button class="btn" data-r="0">Errei</button><button class="btn" data-r="1">Difícil</button><button class="btn y" data-r="2">Fácil</button></div>`;
+ revNext.t0=Date.now();
  const ci=$('#rci');const flip=()=>{ci.classList.add('flip');$('#rb').hidden=false;say(c.front,.95)};ci.onclick=flip;ci.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
  $('#rb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=+b.dataset.r;
   if(r===0){c.box=1;c.due=today();RQ.push(RQ.shift());sfx.no();S.sess.hard.includes(c.front)||S.sess.hard.push(c.front);const st2=S.stats.vocab||(S.stats.vocab={n:0,ok:0});st2.n++}
   else{c.box=Math.min(5,c.box+(r===2?1:0));c.due=addDays(BOX_DAYS[c.box+1]||35);RQ.shift();sfx.ok();const st2=S.stats.vocab||(S.stats.vocab={n:0,ok:0});st2.n++;st2.ok++;if(r===1&&!S.sess.hard.includes(c.front))S.sess.hard.push(c.front)}
-  S.cnt.rev++;addXP(r?4:1);revNext()};
+  S.cnt.rev++;useAnswer({t:'revcard'},r>0,Date.now()-(revNext.t0||0),'revisao');addXP(r?4:1);revNext()};
 }
 $('#startrev').onclick=()=>{RQ=shuffle(dueCards()).slice(0,20);revNext()};
 $('#addcard').onclick=()=>{const f=$('#nfront').value.trim(),b=$('#nback').value.trim();if(!f||!b){toast('Preencha inglês e português.');return}addCard(f,b,'',$('#nhint').value.trim(),false);['#nfront','#nback','#nhint'].forEach(s=>$(s).value='');toast('Cartão criado.');renderReview();renderStats()};
@@ -6113,10 +6169,10 @@ function prompts(kind){
  const weak=weakList().filter(w=>w[1]<80).slice(0,3).map(w=>`${w[0]} (${catName(w[0])}, ${w[1]}% de acerto)`);
  const errs=S.errs.slice(0,5).map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n');
  const done=Object.keys(S.done).map(id=>getPack(id)?.title).filter(Boolean).slice(-8).join(', ');
- if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}Responda só com o JSON.\n${FORMAT_HINT}
+ if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}${(p=>p.ready?`monte a aula com ${p.n} a ${p.n+2} itens seguindo o PLANO 70/30 no fim desta mensagem: ~70% nos formatos que ela mais faz (${p.fav.join(', ')}), ~30% nos pontos fracos, também nesses formatos.\n`:`monte a aula com ${p.n} a ${p.n+2} itens, formatos variados e ~30% nos pontos fracos (veja o PLANO 70/30 no fim desta mensagem).\n`)(usePlan())}Responda só com o JSON.\n${FORMAT_HINT}
 
 ${progressMd()}`;
- if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nGere 3 episódios de gêneros diferentes (news, podcast, interview, series, voicemail), com 5 a 8 frases cada, no nível ${lv}, falados como na vida real. Cada episódio é um item assim: {"t":"ep","genre":"podcast","title":"..","text":"A: ..\\nB: ..","qs":[{"kind":"gist","q":"pergunta de ideia geral em inglês","opts":["..","..",".."],"a":0,"why":"porquê em português"},{"kind":"detail","q":"..","opts":[..],"a":1,"why":".."},{"kind":"detail",...}],"dict":[índice de 1 ou 2 frases do texto para ditado]}. Diálogos com A: e B: no começo de cada fala. Pode usar o campo c com o id do conceito da trilha.\n${FORMAT_HINT}\n\n${progressMd()}`;
+ if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nGere 3 episódios de gêneros diferentes (news, podcast, interview, series, voicemail), com 5 a 8 frases cada, no nível ${lv}, falados como na vida real. Cada episódio é um item assim: {"t":"ep","genre":"podcast","title":"..","text":"A: ..\\nB: ..","qs":[{"kind":"gist","q":"pergunta de ideia geral em inglês","opts":["..","..",".."],"a":0,"why":"porquê em português"},{"kind":"detail","q":"..","opts":[..],"a":1,"why":".."},{"kind":"detail",...}],"dict":[índice de 1 ou 2 frases do texto para ditado]}. Diálogos com A: e B: no começo de cada fala. Pode usar o campo c com o id do conceito da trilha. Use o PLANO 70/30 no fim desta mensagem: ~30% das perguntas sobre os pontos fracos dela.\n${FORMAT_HINT}\n\n${progressMd()}`;
  if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com um bloco json com 5 cartões novos em \"items\" ({\"t\":\"card\",\"front\":\"en\",\"back\":\"pt\",\"ex\":\"..\",\"hint\":\"..\"}) e as notas em \"coach\" ({\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\"]}).\n\n${progressMd()}`;
  if(kind==='instr')return $('#instr').textContent.trim();
  if(kind==='progress')return progressMd();
@@ -6138,13 +6194,15 @@ Próximos focos: ${(c.focos||[]).join('; ')||'definir'}
 Vocabulário a reforçar: ${hardC||'nenhum'}
 ${trailLine()}
 Últimas aulas: ${S.hist.slice(0,5).map(h=>`${h.title} ${h.score}`).join('; ')||'nenhuma'}
---- FIM DO PROGRESSO ---`;
+--- FIM DO PROGRESSO ---
+
+${planMd()}`;
 }
 function report(){
  const s=S.sess;const by={};s.answers.forEach(a=>{const b=by[a.cat]||(by[a.cat]={n:0,ok:0});b.n++;if(a.ok)b.ok++});
  const errs=s.answers.filter(a=>!a.ok);
  const fl=Math.floor(S.xp/FLOOR);
- return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (prédio: ${STAGES[stageOf(obraPts())][1]}, ${curFloors()} andares) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}${diaryReportPart()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
+ return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (prédio: ${STAGES[stageOf(obraPts())][1]}, ${curFloors()} andares) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}${diaryReportPart()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Use o PLANO 70/30 para definir os próximos focos (coach.focos): os pontos fracos entram como ~30% do estudo, nos formatos de que ela gosta. Se o plano mostrar um formato falhando (erro alto, resposta lenta ou abandono), diga em coach.padroes a causa provável e como ajustar. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
 }
 function renderClaude(){
  syncProj();
@@ -6354,6 +6412,7 @@ function startExam(){
  startPack(pack,{items:shuffle(pack.items),practice:true,exam:true});
 }
 function finishExam(){
+ useEnd();
  const lv=P.pack.level;const by={};
  P.examRes.forEach(r=>{if(!r.c)return;const b=by[r.c]||(by[r.c]=[0,0]);b[0]++;if(r.ok)b[1]++});
  const pct=P.graded?P.ok/P.graded:0;
@@ -6414,7 +6473,174 @@ function renderDash(){
  const cs=Object.values(S.cards);const g=[cs.filter(c=>c.box<=2).length,cs.filter(c=>c.box===3||c.box===4).length,cs.filter(c=>c.box>=5).length];const tot=Math.max(1,cs.length);
  $('#vocab').innerHTML=`<div class="stackbar">${g.map((v,i)=>`<b class="s${i}" style="width:${v/tot*100}%"></b>`).join('')}</div><div class="row" style="margin-top:10px;gap:18px">${['aprendendo','revisando','dominadas'].map((l,i)=>`<span><i class="dot s${i}"></i><b>${g[i]}</b> ${l}</span>`).join('')}</div>`;
  const rb=S.badges.map(id=>[id,S.badgeDates[id]||'']).sort((a,b)=>b[1]<a[1]?-1:1).slice(0,4);
+ renderUse();
  $('#recentb').innerHTML=rb.length?rb.map(([id,d])=>{const b=BADGES.find(x=>x[0]===id);return b?`<div class="badge"><b>${esc(b[1])}</b><span class="small">${esc(b[2])}${d?' · '+esc(d):''}</span></div>`:''}).join(''):'<p class="small">A primeira conquista vem com a primeira aula concluída.</p>';
+}
+
+/* ---------- perfil de estudo: só dados concretos ---------- */
+const upct=(a,b)=>b?Math.round(a/b*100):0;
+const fmtT=sec=>{const m=Math.round(sec/60);return m<1?'menos de 1 min':m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),h=b.length>>1;return b.length%2?b[h]:(b[h-1]+b[h])/2};
+const PERIODS=[['Madrugada',0,5],['Manhã',5,12],['Tarde',12,18],['Noite',18,24]];
+const WD=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const FATB=['0 a 5 min','5 a 10 min','10 a 15 min','15 a 20 min','20 a 30 min','30 min ou mais'],FATM=[5,10,15,20,30,30];
+const SRCN={medida:'Aula sob medida (70/30)',sugerida:'Sugeridas pelo app (Continuar)',escolhida:'Escolhidas por você na lista',erros:'Revisar meus erros',episodio:'Episódios de escuta',treino:'Treinos (ditado, fala, escuta)',refazer:'Refazer os erros',prova:'Provas de nível',nivel:'Teste de nivelamento'};
+function useProfile(days=30){
+ const u=U(),cut=addDays(-days+1),time={},acc={};let tot=0,lt=0;
+ for(const d in u.act)if(d>=cut)for(const a in u.act[d]){const v=u.act[d][a];time[a]=(time[a]||0)+v;tot+=v;if(LEARN.includes(a))lt+=v}
+ for(const d in u.dac)if(d>=cut)for(const a in u.dac[d]){const x=acc[a]||(acc[a]=[0,0]);x[0]+=u.dac[d][a][0];x[1]+=u.dac[d][a][1]}
+ // diário: erros a cada 100 palavras nas páginas corrigidas
+ const dj=(S.diary||[]).filter(e=>e.fix&&e.w>0&&(e.d||'')>=cut);const dw=dj.reduce((s,e)=>s+e.w,0),de=dj.reduce((s,e)=>s+((e.fix.erros||[]).length),0);
+ const areas=LEARN.map(a=>{const sh=lt?(time[a]||0)/lt:0,x=acc[a]||[0,0],p=x[0]?x[1]/x[0]:null;
+  let need=null;if(a==='diario'){if(dw>=60)need=de/dw*100>=6}else if(x[0]>=8)need=p<.7;
+  const like=lt>=1800?sh>=.2:null;
+  const k=like===null||need===null?'pouco':like&&!need?'forte':like&&need?'insistir':!like&&need?'prioridade':'pouco-uso';
+  return {a,sec:time[a]||0,sh,n:x[0],p,need,like,k}});
+ // horários (acerto por hora vem das respostas; tempo vem do relógio de uso)
+ const per=PERIODS.map(([nm,a,b])=>{let n=0,ok=0,sec=0;for(let h=a;h<b;h++){const v=u.hr[h];if(v){n+=v[0];ok+=v[1];sec+=v[2]}}return {nm,n,ok,sec,p:n?ok/n:null}});
+ // dias da semana: usa o histórico inteiro do app (XP por dia e acertos por dia), não só o novo relógio
+ const wd=WD.map(()=>({days:0,xp:0,n:0,ok:0}));for(const d in S.days){const w=wd[new Date(d+'T12:00').getDay()];w.days++;w.xp+=S.days[d]||0}
+ for(const d in S.dayCat){const w=wd[new Date(d+'T12:00').getDay()];Object.values(S.dayCat[d]).forEach(v=>{w.n+=v[0];w.ok+=v[1]})}
+ // sessões
+ const cm=Math.floor((Date.now()-days*864e5)/60000),ss=u.ses.filter(x=>x[0]>=cm);
+ if(u.cur&&u.cur.a>=20)ss.push([Math.round(u.cur.s/60000),Math.round((u.cur.l-u.cur.s)/1000),u.cur.a,u.cur.n,u.cur.ok]);
+ const sMed=median(ss.map(x=>x[2])),sAns=median(ss.map(x=>x[3]));
+ const fat=FATB.map((nm,i)=>{const v=u.fat[i]||[0,0];return {nm,n:v[0],p:v[0]?v[1]/v[0]:null}});
+ let base=[0,0];[0,1].forEach(i=>{const v=u.fat[i];if(v){base[0]+=v[0];base[1]+=v[1]}});const bp=base[0]>=10?base[1]/base[0]:null;
+ let drop=null;if(bp!==null)for(let i=2;i<6;i++){const f=fat[i];if(f.n>=10&&bp-f.p>=.1){drop={i,from:Math.round(bp*100),to:Math.round(f.p*100)};break}}
+ let maxOk=0;if(bp!==null)fat.forEach((f,i)=>{if(f.n>=10&&bp-f.p<.1)maxOk=FATM[i]});
+ const typ=Object.entries(u.typ).filter(([,v])=>v.n>=1).map(([t,v])=>({t,n:v.n,p:v.ok/v.n,sec:v.tn?v.ms/v.tn/1000:null})).sort((a,b)=>b.n-a.n);
+ const src=Object.entries(u.src).map(([k,v])=>({k,st:v[0],fin:v[1],quit:v[2]})).filter(x=>x.st).sort((a,b)=>b.st-a.st);
+ const ansTot=Object.values(acc).reduce((s,x)=>s+x[0],0);
+ return {u,days,tot,lt,time,acc,areas,per,wd,ss,sMed,sAns,fat,bp,drop,maxOk,typ,src,ansTot,dj,dw,de};
+}
+function useInsights(R){
+ const out=[],u=R.u;
+ const top=[...R.areas].sort((a,b)=>b.sec-a.sec)[0];
+ if(R.lt>=600&&top&&top.sec)out.push(`Onde o tempo vai: <b>${AREAS[top.a]}</b> leva ${upct(top.sec,R.lt)}% do seu tempo de estudo (${fmtT(top.sec)} em ${R.days} dias).`);
+ const pr=R.areas.filter(a=>a.k==='prioridade').sort((a,b)=>(a.p??1)-(b.p??1));
+ if(pr.length)out.push(`Prioridade: <b>${pr.map(a=>AREAS[a.a]).join(', ')}</b>. É onde você erra mais e, ao mesmo tempo, passa menos tempo.`);
+ const ins=R.areas.filter(a=>a.k==='insistir');if(ins.length)out.push(`<b>${ins.map(a=>AREAS[a.a]).join(', ')}</b>: você gosta (passa bastante tempo aqui), mas ainda erra muito. Bom lugar para insistir, porque o interesse já existe.`);
+ const fo=R.areas.filter(a=>a.k==='forte');if(fo.length)out.push(`Ponto forte: <b>${fo.map(a=>AREAS[a.a]).join(', ')}</b> (muito tempo e acerto alto).`);
+ const per=R.per.filter(p=>p.n>=15).sort((a,b)=>b.p-a.p);if(per.length>=2&&per[0].p-per[per.length-1].p>=.05)out.push(`Você rende mais de <b>${per[0].nm.toLowerCase()}</b> (${upct(per[0].ok,per[0].n)}% de acerto) do que de ${per[per.length-1].nm.toLowerCase()} (${upct(per[per.length-1].ok,per[per.length-1].n)}%).`);
+ else{const pm=[...R.per].sort((a,b)=>b.sec-a.sec)[0];if(pm&&pm.sec>=300)out.push(`Você costuma estudar de <b>${pm.nm.toLowerCase()}</b>.`)}
+ if(R.drop)out.push(`Sinal de cansaço: o acerto cai de ${R.drop.from}% (primeiros 10 min) para ${R.drop.to}% a partir de ${FATB[R.drop.i].split(' ')[0]} min de sessão. Sessões até ~${FATM[R.drop.i-1]} min parecem render melhor.`);
+ else if(R.maxOk>=15)out.push(`Sem sinal de cansaço: o acerto se mantém até ${R.maxOk===30?'30 min ou mais':R.maxOk+' min'} de sessão.`);
+ const sg=u.src.sugerida,es=u.src.escolhida;
+ if(sg&&es&&sg[0]>=3&&es[0]>=3){const a=sg[1]/sg[0],b=es[1]/es[0];if(Math.abs(a-b)>=.15)out.push(`Você termina ${a>b?'mais':'menos'} as aulas que o app sugere (${upct(sg[1],sg[0])}%) do que as que você mesma escolhe (${upct(es[1],es[0])}%).`)}
+ const all=Object.values(u.src).reduce((s,v)=>[s[0]+v[0],s[1]+v[1]],[0,0]);if(all[0]>=5&&all[1]/all[0]<.7&&u.ab[0]>=2)out.push(`Você sai no meio de ${100-upct(all[1],all[0])}% das atividades que começa, em média aos ${Math.round(u.ab[1]/u.ab[0]*100)}% do caminho.`);
+ const slow=R.typ.filter(t=>t.sec&&t.n>=6).sort((a,b)=>a.p-b.p)[0];if(slow&&slow.p<.7)out.push(`Exercício mais difícil: <b>${TYPES[slow.t]||slow.t}</b> (${Math.round(slow.p*100)}% de acerto, ${slow.sec.toFixed(0)} s por resposta).`);
+ const wk=R.wd.map((w,i)=>[i,w]).filter(([,w])=>w.days>=2).sort((a,b)=>b[1].days-a[1].days);if(wk.length>=3)out.push(`Dia da semana em que você mais estuda: <b>${WD[wk[0][0]]}</b>${wk[wk.length-1][1].days<wk[0][1].days?`; menos: ${WD[wk[wk.length-1][0]]}`:''}.`);
+ const weak=Object.entries(S.stats).filter(([,v])=>v.n>=6).map(([k,v])=>[k,v.ok/v.n]).sort((a,b)=>a[1]-b[1])[0];if(weak&&weak[1]<.7)out.push(`Assunto com mais erros no histórico todo: <b>${esc(catName(weak[0]))}</b> (${Math.round(weak[1]*100)}% de acerto).`);
+ return out;
+}
+function planBox(){const pl=usePlan(),wk=[...pl.weakC.map(c=>catName(c.c)),...pl.conc.map(id=>CONCEPT[id]?CONCEPT[id].n:'').filter(Boolean)];
+ return `<div class="ubox" style="margin:10px 0 4px;background:var(--pri2)"><h4 style="margin:0 0 8px;font-size:15px;font-weight:800">Plano 70/30 em uso</h4>${pl.ready?'':`<p class="small" style="margin-bottom:6px">Ainda coletando (${pl.measured} de ${PLAN_MIN} respostas). Até lá, o app usa formatos variados.</p>`}<ul class="uins" style="font-size:15px"><li><b>70%</b> nos formatos que você mais faz: ${pl.fav.map(t=>esc(TYPES[t]||t)).join(', ')}.</li><li><b>30%</b> nos pontos fracos: ${wk.length?esc(wk.slice(0,5).join(', ')):'ainda sem pontos fracos claros'}${pl.weakT.length?`, com 1 ou 2 itens de ${esc(pl.weakT.slice(0,2).map(w=>TYPES[w.t]||w.t).join(' e '))}`:''}.</li><li>Tamanho: <b>${pl.n} itens</b>${pl.mins?`, porque o acerto cai depois de ~${pl.mins} min`:''}.</li></ul><p class="small" style="margin-top:6px">Vale para a Aula sob medida, para a aula sugerida em Continuar, para a ordem da fila de erros e para os pedidos que vão ao Claude.</p></div>`}
+const UKIND={forte:['Ponto forte','okc'],insistir:['Gosta, mas erra','pc'],prioridade:['Prioridade','rc'],'pouco-uso':['Vai bem, pratica pouco','nc'],pouco:['Poucos dados','nc']};
+function renderUse(){
+ const R=useProfile(30),u=R.u,el=$('#uprof');if(!el)return;
+ $('#usub').innerHTML=`Montado só com o que você faz no app: tempo de uso real, acertos e erros. Últimos 30 dias. Medindo o tempo desde ${esc(u.since.split('-').reverse().join('/'))}.`;
+ const ins=useInsights(R);
+ const bar=(p,cls)=>`<div class="meter"><b style="width:${Math.round(p*100)}%${cls?';background:'+cls:''}"></b></div>`;
+ const mx=Math.max(1,...Object.values(R.time));
+ const timeRows=Object.keys(AREAS).filter(a=>R.time[a]).sort((a,b)=>R.time[b]-R.time[a]).map(a=>`<div class="urow"><span>${AREAS[a]}</span>${bar(R.time[a]/mx)}<span>${fmtT(R.time[a])}</span></div>`).join('');
+ const areaRows=R.areas.map(x=>{const tg=`<span class="tag ${UKIND[x.k][1]}">${UKIND[x.k][0]}</span>`;return `<tr><td>${AREAS[x.a]}<span class="umob">${tg}</span></td><td>${R.lt?upct(x.sec,R.lt)+'%':'–'}</td><td>${x.a==='diario'?(R.dw?`${(R.de/R.dw*100).toFixed(1).replace('.',',')} erros <span class="small">/100 palavras</span>`:'–'):x.n?`${Math.round(x.p*100)}% <span class="small">(${x.n})</span>`:'–'}</td><td class="udesk">${tg}</td></tr>`}).join('');
+ const perRows=R.per.filter(p=>p.sec||p.n).map(p=>`<div class="urow"><span>${p.nm}</span>${bar(p.p??0)}<span>${p.n?Math.round(p.p*100)+'%':'–'} <span class="small">· ${fmtT(p.sec)}</span></span></div>`).join('');
+ const fatRows=R.fat.filter(f=>f.n).map(f=>`<div class="urow"><span>${f.nm}</span>${bar(f.p)}<span>${Math.round(f.p*100)}% <span class="small">(${f.n})</span></span></div>`).join('');
+ const typRows=R.typ.slice(0,10).map(t=>`<tr><td>${esc(TYPES[t.t]||t.t)}</td><td>${t.n}</td><td>${Math.round(t.p*100)}%</td><td>${t.sec?t.sec.toFixed(0)+' s':'–'}</td></tr>`).join('');
+ const srcRows=R.src.map(x=>`<tr><td>${esc(SRCN[x.k]||x.k)}</td><td>${x.st}</td><td>${upct(x.fin,x.st)}%</td><td>${x.quit}</td></tr>`).join('');
+ const wmx=Math.max(1,...R.wd.map(w=>w.days));
+ const wdRows=[1,2,3,4,5,6,0].map(i=>{const w=R.wd[i];return `<div class="urow"><span>${WD[i]}</span>${bar(w.days/wmx)}<span>${w.days} ${w.days===1?'dia':'dias'}${w.n?` <span class="small">· ${upct(w.ok,w.n)}%</span>`:''}</span></div>`}).join('');
+ const empty=t=>`<p class="small">${t}</p>`;
+ el.innerHTML=`<div class="ubox" style="margin:12px 0 4px"><h4 style="margin:0 0 8px;font-size:15px;font-weight:800">O que os dados dizem</h4>${ins.length?`<ul class="uins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul>`:empty('Ainda coletando. As conclusões aparecem conforme você usa o app: cada uma só aparece quando há dados suficientes para não ser chute.')}</div>
+ ${planBox()}<div class="ugrid">
+  <div><h4>Onde o tempo vai</h4>${timeRows||empty('O relógio conta só o tempo em que você está mexendo no app. Os primeiros minutos aparecem aqui.')}${R.tot?`<p class="small">Total: ${fmtT(R.tot)} de uso ativo.</p>`:''}</div>
+  <div><h4>Gosta × precisa</h4><table class="utab"><tr><th>Área</th><th>Tempo</th><th>Acerto</th><th class="udesk"></th></tr>${areaRows}</table><p class="small" style="margin-top:6px">Gosta = 20% ou mais do tempo de estudo (vale depois de 30 min medidos). Precisa = menos de 70% de acerto (no diário, 6 ou mais erros a cada 100 palavras).</p></div>
+  <div><h4>Horário</h4>${perRows||empty('Aparece depois das primeiras respostas.')}</div>
+  <div><h4>Dias da semana <span class="small">(histórico todo)</span></h4>${R.wd.some(w=>w.days)?wdRows:empty('Aparece depois do primeiro dia de estudo.')}</div>
+  <div><h4>Sessões</h4>${R.ss.length?`<p style="font-size:15px">${R.ss.length} ${R.ss.length===1?'sessão':'sessões'} em ${R.days} dias · duração típica <b>${fmtT(R.sMed)}</b> de uso ativo · <b>${Math.round(R.sAns)}</b> respostas por sessão.</p>`:empty('Uma sessão termina depois de 10 min sem uso.')}<h4 style="margin-top:12px">Acerto ao longo da sessão</h4>${fatRows||empty('Mostra se o acerto cai com o cansaço.')}</div>
+  <div><h4>Ritmo por exercício</h4>${typRows?`<table class="utab"><tr><th>Tipo</th><th>Resp.</th><th>Acerto</th><th>Tempo</th></tr>${typRows}</table>`:empty('Tempo médio e acerto por tipo de exercício.')}</div>
+  <div style="grid-column:1/-1"><h4>Começa × termina</h4>${srcRows?`<table class="utab"><tr><th>Origem</th><th>Começou</th><th>Terminou</th><th>Saiu no meio</th></tr>${srcRows}</table>`:empty('Quantas atividades você começa e termina, e se termina mais as sugeridas ou as que escolhe.')}</div>
+ </div>`;
+}
+function useCSV(){
+ const u=U(),ds=[...new Set([...Object.keys(u.act),...Object.keys(u.dac),...Object.keys(S.dayCat||{})])].sort();
+ const rows=[['data','area','minutos_ativos','respostas','acertos']];
+ ds.forEach(d=>{const as=new Set([...Object.keys(u.act[d]||{}),...Object.keys((u.dac||{})[d]||{})]);as.forEach(a=>{const x=(u.dac[d]||{})[a]||[0,0];rows.push([d,a,((u.act[d]||{})[a]||0)/60,x[0],x[1]].map(v=>typeof v==='number'?String(Math.round(v*10)/10):v))});
+  const dc=(S.dayCat||{})[d];if(dc)Object.entries(dc).forEach(([c,v])=>rows.push([d,'assunto:'+c,'',v[0],v[1]]))});
+ rows.push([]);rows.push(['sessao_inicio','duracao_s','ativo_s','respostas','acertos']);
+ u.ses.forEach(x=>rows.push([new Date(x[0]*60000).toISOString().slice(0,16).replace('T',' '),x[1],x[2],x[3],x[4]]));
+ return rows.map(r=>r.join(';')).join('\n');
+}
+$('#ucsv').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+useCSV()],{type:'text/csv'}));a.download='studio-english-dados-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Não consegui baixar aqui. Abra o app no navegador.')}};
+
+/* ---------- plano 70/30: ~70% no que ela usa e gosta, ~30% no que ela precisa ---------- */
+const PLAN_DEF=['gap','mc','match'],PLAN_MIN=40;
+function usePlan(){
+ const R=useProfile(30),u=R.u;
+ const typs=Object.entries(u.typ).filter(([t,v])=>!['revcard','card','write'].includes(t)&&v.n>=5);
+ const measured=typs.reduce((x,[,v])=>x+v.n,0),ready=measured>=PLAN_MIN;
+ // gosta = formatos que ela mais faz (volume), menos os que ela erra demais
+ const fav=typs.filter(([,v])=>v.ok/v.n>=.5).sort((a,b)=>b[1].n-a[1].n).slice(0,4).map(x=>x[0]);
+ const weakT=typs.filter(([,v])=>v.n>=6&&v.ok/v.n<.65).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n).map(([t,v])=>({t,p:v.ok/v.n,sec:v.tn?v.ms/v.tn/1000:0}));
+ const weakC=Object.entries(S.stats).filter(([,v])=>v.n>=6&&v.ok/v.n<.7).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n).slice(0,4).map(([c,v])=>({c,p:v.ok/v.n}));
+ const conc=trailFocus().map(r=>r.id);
+ const likeA=R.areas.filter(a=>a.like).map(a=>a.a),weakA=R.areas.filter(a=>a.k==='prioridade'||a.k==='insistir').map(a=>a.a);
+ const all=Object.values(u.src).reduce((x,v)=>[x[0]+v[0],x[1]+v[1]],[0,0]),quit=all[0]>=5?1-all[1]/all[0]:0;
+ let n=12;if(R.drop&&FATM[R.drop.i-1]<=10)n=8;else if(R.drop)n=10;else if(R.maxOk>=30&&quit<.15)n=15;if(quit>=.3)n=Math.max(8,n-2);
+ const mins=R.drop?FATM[R.drop.i-1]:0;
+ return {ready,measured,fav:ready&&fav.length?fav:PLAN_DEF,weakT:ready?weakT:[],weakC,conc,likeA:ready?likeA:[],weakA:ready?weakA:[],n,mins,quit,R};
+}
+const isWeakIt=(pl,it)=>pl.weakC.some(c=>c.c===it.cat)||(!!it.c&&pl.conc.includes(it.c));
+const tName=t=>(TYPES[t]||t)+' ['+t+']';
+function planMd(){
+ const pl=usePlan();
+ const weakTxt=[...pl.weakC.map(c=>`${catName(c.c)} [${c.c}] ${Math.round(c.p*100)}%`),...pl.conc.map(id=>CONCEPT[id]?`conceito ${id} (${CONCEPT[id].n})`:'').filter(Boolean)].join('; ')||'ainda sem pontos fracos claros';
+ if(!pl.ready)return `--- PLANO 70/30 (medido pelo app) ---
+Ainda coletando dados (${pl.measured} de ${PLAN_MIN} respostas medidas). Por enquanto use uma mistura equilibrada de formatos, com ~30% dos itens nos pontos fracos: ${weakTxt}.
+--- FIM DO PLANO ---`;
+ const fail=[];pl.weakT.slice(0,3).forEach(w=>fail.push(`${tName(w.t)} ${Math.round(w.p*100)}% de acerto${w.sec?`, ${Math.round(w.sec)} s por resposta`:''}`));
+ const R=pl.R;if(R.drop)fail.push(`acerto cai de ${R.drop.from}% para ${R.drop.to}% depois de ~${FATM[R.drop.i-1]} min de sessão`);if(pl.quit>=.2)fail.push(`sai no meio de ${Math.round(pl.quit*100)}% das atividades`);
+ const sg=R.u.src.sugerida,es=R.u.src.escolhida;if(sg&&es&&sg[0]>=3&&es[0]>=3)fail.push(`termina ${Math.round(sg[1]/sg[0]*100)}% das aulas sugeridas e ${Math.round(es[1]/es[0]*100)}% das escolhidas`);
+ return `--- PLANO 70/30 (medido pelo app) ---
+Formatos que ela mais faz e termina (70%): ${pl.fav.map(tName).join(', ')}
+Áreas onde passa mais tempo: ${pl.likeA.map(a=>AREAS[a]).join(', ')||'sem preferência clara'}
+Pontos fracos (30%): ${weakTxt}
+Áreas que evita ou erra muito: ${pl.weakA.map(a=>AREAS[a]).join(', ')||'nenhuma'}
+Sinais de falha: ${fail.join('; ')||'nenhum'}
+Tamanho certo: ${pl.n} itens${pl.mins?` (rende melhor até ~${pl.mins} min)`:''}
+Regra: ~70% dos itens nos formatos e temas de que ela gosta; ~30% nos pontos fracos, apresentados nesses formatos preferidos. Dos 30%, no máximo 1 ou 2 itens curtos de um formato em que ela erra, com dica.
+--- FIM DO PLANO ---`;
+}
+// aula montada no próprio app, offline, com as aulas que já existem e a fila de erros
+function tailorItems(){
+ const pl=usePlan(),lv=S.profile.level||'B1',li=lvIdx(lv),n=pl.n,nW=Math.round(n*.3),key=it=>mKey(it);
+ const pool=[],seen=new Set();
+ allPacks().filter(p=>{const i=lvIdx(p.level||'');return i===li||(li>0&&i===li-1)}).forEach(p=>expandItems(p.items||[]).forEach(it=>{if(['card','write','ep'].includes(it.t)||!R[it.t])return;const k=key(it);if(seen.has(k))return;seen.add(k);pool.push({it,cur:p.level===lv,fresh:!S.done[p.id]})}));
+ const used=new Set(),out=[],take=(list,max)=>{for(const x of list){if(out.length>=n||max<=0)break;const k=key(x.it);if(used.has(k))continue;used.add(k);out.push(x);max--}};
+ const rank=a=>shuffle(a).sort((x,y)=>(y.cur-x.cur)||(y.fresh-x.fresh));
+ const fav=t=>pl.fav.includes(t);
+ // 30%: erros dela primeiro (nos formatos que ela gosta), depois itens dos pontos fracos nos formatos preferidos, e 1 item de um formato fraco
+ const miss=missList().filter(m=>R[m.it.t]).sort((a,b)=>(fav(b.it.t)-fav(a.it.t))||(isWeakIt(pl,b.it)-isWeakIt(pl,a.it))||b.n-a.n).map(m=>({it:JSON.parse(JSON.stringify(m.it)),w:1}));
+ take(miss,Math.ceil(nW/2));
+ take(rank(pool.filter(x=>isWeakIt(pl,x.it)&&fav(x.it.t))).map(x=>Object.assign({w:1},x)),nW-out.length-(pl.weakT.length?1:0));
+ if(pl.weakT.length)take(rank(pool.filter(x=>pl.weakT.some(w=>w.t===x.it.t))).sort((a,b)=>isWeakIt(pl,b.it)-isWeakIt(pl,a.it)).map(x=>Object.assign({w:1},x)),1);
+ take(rank(pool.filter(x=>isWeakIt(pl,x.it))).map(x=>Object.assign({w:1},x)),nW-out.length);
+ const wN=out.length;
+ // 70%: formatos de que ela gosta, de preferência aulas do nível dela que ainda não fez
+ const rr=list=>{const g={};list.forEach(x=>(g[x.it.t]=g[x.it.t]||[]).push(x));const ks=Object.keys(g).sort((a,b)=>{const i=t=>{const k=pl.fav.indexOf(t);return k<0?9:k};return i(a)-i(b)}),o=[];let more=true;while(more){more=false;ks.forEach(k=>{if(g[k].length){o.push(g[k].shift());more=true}})}return o};
+ take(rr(rank(pool.filter(x=>fav(x.it.t)&&!isWeakIt(pl,x.it)))),n-out.length);
+ take(rank(pool.filter(x=>!isWeakIt(pl,x.it))),n-out.length);
+ take(rank(pool),n-out.length);
+ // espalha os itens fracos no meio dos outros (começa e termina com algo que ela gosta)
+ const W=out.filter(x=>x.w),F=out.filter(x=>!x.w),mix=[];const step=W.length?Math.max(1,Math.floor(F.length/(W.length+1))):1;
+ let fi=0;W.forEach(w=>{for(let k=0;k<step&&fi<F.length;k++)mix.push(F[fi++]);mix.push(w)});while(fi<F.length)mix.push(F[fi++]);
+ return {items:mix.map(x=>x.it),weak:wN,n:mix.length,pl};
+}
+function startTailor(){
+ const t=tailorItems();if(!t.items.length){toast('Ainda não tenho exercícios suficientes. Faça uma aula primeiro.');return}
+ useSrcNext='medida';
+ startPack({id:'medida',title:'Aula sob medida',level:S.profile.level,topic:`${t.n-t.weak} no que você gosta · ${t.weak} no que precisa`,items:[]},{items:t.items,practice:true});
 }
 
 /* ---------- profile, onboarding, backup ---------- */
@@ -6467,7 +6693,7 @@ const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromChar
  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
 async function zip(str){const u=new TextEncoder().encode(str);if(!window.CompressionStream)return 'j'+b64u.enc(u);const cs=new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u.enc(new Uint8Array(await new Response(cs).arrayBuffer()))}
 async function unzip(t){const k=t[0],u=b64u.dec(t.slice(1));if(k==='j')return new TextDecoder().decode(u);if(k!=='z'||!window.DecompressionStream)throw new Error('formato');const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()}
-function syncPayload(){const o=JSON.parse(JSON.stringify(S));delete o.voice;delete o.theme;delete o.sess;delete o.openClaude;delete o.openApp;o.errs=(o.errs||[]).slice(0,40);o._from=navigator.userAgent.includes('Mobi')?'celular':'computador';o._at=new Date().toISOString();return o}
+function syncPayload(){const o=JSON.parse(JSON.stringify(S));if(o.use)delete o.use.cur;delete o.voice;delete o.theme;delete o.sess;delete o.openClaude;delete o.openApp;o.errs=(o.errs||[]).slice(0,40);o._from=navigator.userAgent.includes('Mobi')?'celular':'computador';o._at=new Date().toISOString();return o}
 async function syncFrames(){const code=await zip(JSON.stringify(syncPayload()));const id=Math.random().toString(36).slice(2,6);const n=Math.max(1,Math.ceil(code.length/SYNC_CHUNK));const fr=[];for(let i=0;i<n;i++)fr.push(`SE2:${id}:${i+1}/${n}:`+code.slice(i*SYNC_CHUNK,(i+1)*SYNC_CHUNK));return {fr,code}}
 function drawQR(cv,text){const q=qrcode(0,'L');q.addData(text,'Byte');q.make();const m=q.getModuleCount(),qz=3,tot=m+qz*2;const px=Math.max(2,Math.floor(cv.width/tot));const sz=px*tot;cv.width=cv.height=sz;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sz,sz);g.fillStyle='#000';for(let r=0;r<m;r++)for(let c=0;c<m;c++)if(q.isDark(r,c))g.fillRect((c+qz)*px,(r+qz)*px,px,px)}
 
@@ -6492,6 +6718,20 @@ function mergeState(a,b){
  const pa=a.profile||{},pb=b.profile||{};r.profile=Object.assign({},pa,{name:pa.name||pb.name||'',level:lvIdx(pb.level||'')>lvIdx(pa.level||'')?pb.level:pa.level,topics:[...new Set([...(pa.topics||[]),...(pb.topics||[])])]});
  if(!r.projectUrl&&b.projectUrl)r.projectUrl=b.projectUrl;
  r.miss=Object.assign({},b.miss,a.miss);r.missFixed=mx(a.missFixed,b.missFixed);r.missInit=1;
+ if(a.use||b.use)r.use=mergeUse(a.use||{},b.use||{});
+ return r;
+}
+// métricas: por dia e por área fica o maior valor; sessões entram as dos dois aparelhos, sem repetir
+function mergeUse(a,b){
+ const r={since:[a.since,b.since].filter(Boolean).sort()[0]||today(),cur:a.cur||null},mx=(x,y)=>Math.max(+x||0,+y||0),big=(x,y)=>(y&&(!x||(y[0]||0)>(x[0]||0)))?y:x;
+ r.act={};[a.act,b.act].forEach(o=>{for(const d in o||{}){const t=r.act[d]||(r.act[d]={});for(const k in o[d])t[k]=mx(t[k],o[d][k])}});
+ r.dac={};[a.dac,b.dac].forEach(o=>{for(const d in o||{}){const t=r.dac[d]||(r.dac[d]={});for(const k in o[d])t[k]=big(t[k],o[d][k])}});
+ const seen=new Set();r.ses=[...(a.ses||[]),...(b.ses||[])].filter(x=>{const k=x[0];if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>x[0]-y[0]).slice(-150);
+ r.typ=Object.assign({},a.typ);for(const k in b.typ||{})if(!r.typ[k]||(b.typ[k].n||0)>(r.typ[k].n||0))r.typ[k]=b.typ[k];
+ r.hr={};for(let h=0;h<24;h++){const x=(a.hr||{})[h],y=(b.hr||{})[h];if(x||y){const z=big(x,y);r.hr[h]=[z[0],z[1],mx(x&&x[2],y&&y[2])]}}
+ r.fat={};for(let i=0;i<6;i++){const z=big((a.fat||{})[i],(b.fat||{})[i]);if(z)r.fat[i]=z}
+ r.src={};[a.src,b.src].forEach(o=>{for(const k in o||{}){const t=r.src[k]||(r.src[k]=[0,0,0]);o[k].forEach((v,i)=>t[i]=mx(t[i],v))}});
+ r.ab=big(a.ab,b.ab)||[0,0];
  return r;
 }
 function applyIncoming(o,mode){if(!o||o.v!==1||!o.profile)throw new Error('formato');const keep={voice:S.voice,theme:S.theme,sess:S.sess,openClaude:S.openClaude,openApp:S.openApp};delete o._from;delete o._at;

@@ -186,7 +186,8 @@ As abas ficam em grupos, separados por uma linha fina: **Obra · Painel** (acomp
 - **Prédio:** o mascote (veja *Meu prédio*), que cresce com a trilha. Mostra a fase, os andares, a barra do nível atual, quantos conceitos ela já domina e o próximo item a liberar.
 - **Recado do prédio:** ao lado da saudação, um recado do dia com um link para a tela certa: diário pendente (abre o Diário), erros na fila (abre Revisar meus erros), sequência ou meta batida (abre o Painel), próximo item ou fase (abre Meu prédio).
 - **Meta de hoje:** barra de XP do dia contra a meta diária.
-- **Continuar:** abre a próxima aula do nível dela que ainda não foi concluída.
+- **Continuar:** abre a próxima aula do nível dela que ainda não foi concluída. Com dados suficientes (40 respostas medidas), escolhe entre as não feitas a que mais combina com o *Plano 70/30*.
+- **Aula sob medida:** monta uma aula no próprio app, sem o Claude, seguindo o *Plano 70/30*: ~70% nos formatos que ela mais faz e ~30% nos pontos fracos (primeiro os erros da fila, depois itens dos assuntos e conceitos fracos, nos formatos preferidos, e 1 item de um formato em que ela erra). Os itens fracos ficam espalhados no meio da aula.
 - **Trilha:** quantos conceitos do nível atual já estão dominados, com atalho para a trilha.
 - **Onde focar:** as 3 áreas com menor acerto.
 - **Aulas:** 18 aulas **prontas** (3 por nível, marcadas como *pronta*) mais as aulas do Claude. Lista filtrável por nível (Todos, A1 a C2) e por origem (*Do Claude*). Cada cartão mostra nível, título, tema, número de exercícios e estrelas.
@@ -204,6 +205,28 @@ Mostra só a evolução dela, sem comparar com ninguém:
 - **Áreas e tendência:** acerto de cada área, comparando os últimos 14 dias com o período anterior. Fica *subindo* com mais de 5 pontos de melhora, *pede atenção* com mais de 5 pontos de queda, *estável* no meio, e *começando* quando ainda não há dados dos dois períodos.
 - **Vocabulário:** cartões aprendendo (caixas 1 e 2), revisando (3 e 4) e dominados (5).
 - **Conquistas recentes:** as 4 últimas, com data.
+- **Seu perfil de estudo:** montado só com dados concretos (sem questionário), nos últimos 30 dias:
+  - *O que os dados dizem:* conclusões em texto, cada uma só aparece quando há dados suficientes;
+  - *Plano 70/30 em uso* (veja abaixo);
+  - *Onde o tempo vai:* tempo ativo por área (exercícios, escuta, fala, escrita, diário, revisão, aba Claude);
+  - *Gosta × precisa:* gosta = 20% ou mais do tempo de estudo (depois de 30 min medidos); precisa = menos de 70% de acerto (no diário, 6 ou mais erros a cada 100 palavras);
+  - *Horário*, *Dias da semana* (histórico todo), *Sessões* e *Acerto ao longo da sessão* (sinal de cansaço);
+  - *Ritmo por exercício:* respostas, acerto e tempo médio por tipo;
+  - *Começa × termina:* atividades começadas, terminadas e abandonadas, por origem (sugerida, escolhida, sob medida, erros...);
+  - *Baixar dados (CSV):* uma linha por dia e área (minutos, respostas, acertos), acertos por assunto e a lista de sessões.
+
+#### Como o uso é medido
+- O tempo só conta enquanto ela está mexendo no app: um toque, tecla ou rolagem nos últimos 30 s, com a página visível. A área vem da tela aberta, e dentro de uma aula vem do tipo do exercício.
+- Uma sessão termina depois de 10 min sem uso.
+- Cada resposta guarda o tempo até responder, o horário e em que minuto da sessão aconteceu.
+- Tudo fica em `use` no estado: até 120 dias de tempo e acerto por área e 150 sessões.
+
+#### Plano 70/30
+- **70%:** os formatos que ela mais faz e termina (com 50% de acerto ou mais).
+- **30%:** os pontos fracos: assuntos com menos de 70% de acerto (6 respostas ou mais) e os conceitos da trilha a reforçar. Vêm nos formatos preferidos, com no máximo 1 ou 2 itens de um formato em que ela erra (menos de 65%).
+- **Tamanho:** 12 itens; 10 ou 8 se o acerto cai cedo na sessão; 15 se não cai até 30 min; 2 a menos se ela abandona 30% ou mais.
+- **Onde vale:** Aula sob medida, Continuar, ordem da fila de *Revisar meus erros* e todos os pedidos ao Claude. O bloco `PLANO 70/30` vai junto do `PROGRESSO`. O pedido de aula diz quantos itens e quais formatos usar. O relatório pede que os próximos focos sigam o plano e que o Claude explique os sinais de falha (formato com erro alto, resposta lenta, abandono, cansaço). O diário pede os exercícios no formato preferido.
+- Antes de 40 respostas medidas, o plano avisa que ainda está coletando e pede formatos variados.
 
 ### Revisão (cartões)
 - Repetição espaçada em 5 caixas, com um gráfico de prateleiras mostrando quantos cartões há em cada caixa e quantos vencem hoje.
@@ -445,7 +468,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 ## Dados, privacidade, backup e sincronização
 - Tudo fica no `localStorage` do navegador, na chave `studioEnglish.v1`. Nada é enviado a servidores, e nada sai do aparelho a não ser o que ela mesma copia para o Claude.
 - O app pede ao navegador armazenamento persistente. No iPhone, instalar na Tela de Início evita que os dados sejam apagados por falta de uso.
-- **Backup (Perfil):** *Baixar backup* gera um arquivo `.json`, e *Copiar backup* copia o texto. *Restaurar* aceita o arquivo ou o texto colado e pergunta se é para **juntar** ou **substituir** (veja abaixo).
+- **Backup (Perfil):** *Baixar backup* gera um arquivo `.json`, e *Copiar backup* copia o texto. *Restaurar* aceita o arquivo ou o texto colado e pergunta se é para **juntar** ou **substituir** (veja abaixo). As métricas de uso vão junto no backup e no QR. Ao juntar, fica o maior valor de cada dia e área e entram as sessões dos dois aparelhos, sem repetir.
 
 ### Celular e computador (QR code)
 Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
