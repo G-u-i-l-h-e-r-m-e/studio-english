@@ -233,6 +233,35 @@ Mostra só a evolução dela, sem comparar com ninguém:
 - **Revisar agora:** até 20 cartões vencidos, em ordem aleatória. O cartão vira com um toque e fala a palavra.
 - **Criar um cartão:** inglês, português e uma associação opcional.
 
+### Baú de palavras (na Revisão)
+- Toda palavra em que ela toca para pedir dica entra no baú, com a frase onde apareceu, quantas vezes tocou e de 1 a 3 estrelas (3 = descobriu com 1 dica, 1 = precisou do significado).
+- Em cada palavra: **Significado** (escondido até tocar), **Virar cartão** (entra na revisão espaçada) e **Tirar** (toque duas vezes).
+- **Pedir ao Claude:** para as palavras sem significado conhecido, copia um pedido `GLOSSÁRIO`. A resposta é colada ali mesmo, em *Colar a resposta do Claude*.
+- Mostra o tamanho do dicionário: as palavras prontas mais as trazidas pelo Claude.
+
+### Dicas em camadas
+- Nas questões, as palavras em inglês do enunciado têm um sublinhado pontilhado. Os botões de resposta ficam de fora, para a dica nunca entregar a resposta.
+- Ao tocar numa palavra, abre um painel embaixo da tela, sem bloquear a questão:
+  1. emoji e a palavra em outra frase simples (com botão de ouvir);
+  2. "Parece com ... em português" quando é cognato, senão um sinônimo em inglês simples (ou as primeiras letras da tradução);
+  3. o significado.
+- Se ela acertar a questão, ganha XP por palavra: +3 com 1 dica, +2 com 2, +1 com o significado.
+- **De onde vêm as dicas:**
+  - o dicionário dela (o que o Claude manda), por cima de um dicionário embutido de 217 palavras das aulas prontas;
+  - os pares que as aulas já trazem (cartões, ligar pares) e os cartões dela;
+  - as frases do banco de aulas e episódios.
+  - Funciona offline.
+
+### Dicionário que cresce com o Claude
+- Todo pedido ao Claude (aula, escuta, conversa, relatório, diário, nivelamento, prova) pede um bloco `glossario` com 3 a 8 palavras **tiradas do conteúdo daquela resposta**: as que aparecem nos exercícios, no texto ou na correção. O pedido lista as últimas palavras que ela já tem, para não repetir.
+- Toda resposta colada (aba Claude, Diário ou Baú) alimenta o dicionário. O app **descarta** palavras que não aparecem no conteúdo da resposta, no texto dela, nos erros da sessão ou no baú. Uma palavra que já existe é atualizada.
+- Até 1.500 palavras; saem as mais antigas, nunca as do baú.
+
+### Não consigo falar agora
+- Toda questão de fala tem o botão **Não consigo falar agora**. Ele troca a questão por *montar a mesma frase* e pausa a fala por 10 minutos.
+- Durante a pausa, as questões de fala da aula (e de outras aulas) já chegam trocadas, com o aviso do horário e o botão **Já posso falar**. Frases de 1 ou 2 palavras são puladas. Abrir o *Treino de fala* encerra a pausa.
+- Pular não conta como erro nem como abandono. O app conta os pulos: com 2 ou mais, o *Plano 70/30* pede ao Claude falas mais curtas.
+
 ### Escuta
 - **Episódios:** áudios curtos (notícia, podcast, entrevista, cena de série, recado de voz). O app traz 12, dois por nível, e os que o Claude manda entram na mesma lista. O filtro mostra *Perto do meu nível* (o nível dela, um acima e um abaixo) ou *Todos*. Cada cartão guarda as estrelas.
   - Cada episódio tem 1 pergunta de **ideia geral** (sempre a primeira) e 2 de **detalhe**, e termina com **ditado** de 1 ou 2 frases do próprio áudio.
@@ -455,11 +484,13 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
   {"t":"dict","text":"One sentence.","cat":"listen"},
   {"t":"speak","text":"Sentence to say.","tip":"dica de pronúncia"},
   {"t":"write","prompt":"Tarefa em português","min":40}
- ]}
+ ],
+ "glossario":[{"w":"deadline","e":"⏰","ex":"The deadline is Friday.","syn":"the last day to finish","pt":"prazo final"}]}
 ```
 
 - `a` é o índice da resposta certa, começando em 0.
 - `wrong` é a posição da palavra errada na frase, contando a partir de 0.
+- `glossario` (opcional) traz as dicas em camadas de palavras da aula: `e` emoji, `ex` outra frase, `syn` sinônimo em inglês simples, `pt` tradução. Pode vir também junto das notas do coach ou da correção do diário.
 - `c` (opcional) é o id do conceito da trilha, como `b1-pp`. A prova usa o mesmo formato, com `"exam":true`.
 - O app já vem com **18 aulas prontas**, 3 por nível, com temas de arquitetura, obra, trabalho, sustentabilidade e arte. As 12 mais novas trazem o campo `c` e contam direto para os conceitos da trilha.
 
@@ -468,7 +499,7 @@ Calculadas sobre os exercícios corrigíveis: **3 estrelas** com 90% ou mais, **
 ## Dados, privacidade, backup e sincronização
 - Tudo fica no `localStorage` do navegador, na chave `studioEnglish.v1`. Nada é enviado a servidores, e nada sai do aparelho a não ser o que ela mesma copia para o Claude.
 - O app pede ao navegador armazenamento persistente. No iPhone, instalar na Tela de Início evita que os dados sejam apagados por falta de uso.
-- **Backup (Perfil):** *Baixar backup* gera um arquivo `.json`, e *Copiar backup* copia o texto. *Restaurar* aceita o arquivo ou o texto colado e pergunta se é para **juntar** ou **substituir** (veja abaixo). As métricas de uso vão junto no backup e no QR. Ao juntar, fica o maior valor de cada dia e área e entram as sessões dos dois aparelhos, sem repetir.
+- **Backup (Perfil):** *Baixar backup* gera um arquivo `.json`, e *Copiar backup* copia o texto. *Restaurar* aceita o arquivo ou o texto colado e pergunta se é para **juntar** ou **substituir** (veja abaixo). As métricas de uso, o baú e o dicionário vão junto no backup e no QR (o QR leva as 250 palavras mais recentes do dicionário e todas as do baú; o backup leva tudo). Ao juntar, fica o maior valor de cada dia e área e entram as sessões dos dois aparelhos, sem repetir.
 
 ### Celular e computador (QR code)
 Em **Perfil > Celular e computador**, sem servidor, sem conta e sem internet:
