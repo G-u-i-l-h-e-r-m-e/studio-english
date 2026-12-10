@@ -213,6 +213,27 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .tag.nc{background:var(--surf2);color:var(--mut)}
 .dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .dash .wide{grid-column:1/-1}
+.gpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.gcard{display:grid;gap:8px;text-align:left;cursor:pointer;border:1px solid var(--line);background:var(--surf);border-radius:18px;padding:18px;font:inherit;color:inherit}
+.gcard:hover{border-color:var(--pri)}.gcard .gi{font-size:38px;line-height:1}.gcard b{font-size:21px;font-weight:800}
+.seg{display:inline-flex;background:var(--surf2);border-radius:99px;padding:3px;gap:2px}.seg button{border:0;background:none;font:inherit;font-weight:700;font-size:14px;padding:6px 12px;border-radius:99px;color:var(--mut);cursor:pointer}.seg button.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mem{display:grid;gap:10px;margin-top:16px;grid-template-columns:repeat(var(--mc,4),minmax(0,1fr))}
+.mem .mcard{display:block;width:100%;height:auto;min-height:0;aspect-ratio:1/1.05;perspective:700px;border:0;background:none;padding:0;margin:0;border-radius:14px;box-shadow:none;cursor:pointer;font:inherit;color:inherit}
+.mcard .in{display:block;position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.mcard.up .in,.mcard.ok .in{transform:rotateY(180deg)}
+.mcard .f,.mcard .b{position:absolute;inset:0;border-radius:14px;display:grid;place-items:center;padding:6px;backface-visibility:hidden;text-align:center;border:1px solid var(--line)}
+.mcard .f{background:repeating-linear-gradient(45deg,var(--pri2),var(--pri2) 8px,var(--surf) 8px,var(--surf) 16px)}
+.mcard .b{background:var(--surf);transform:rotateY(180deg);font-weight:700;font-size:clamp(13px,3.4vw,18px);line-height:1.2;overflow:hidden;word-break:break-word}
+.mcard .b .e{font-size:clamp(22px,6vw,34px);display:block;margin-bottom:2px}
+.mcard.ok .b{background:var(--okbg);border-color:var(--ok)}
+.rain{position:relative;height:clamp(220px,calc(100vh - 520px),420px);margin-top:14px;border-radius:18px;overflow:hidden;background:linear-gradient(var(--pri2),var(--surf));border:1px solid var(--line)}
+.rain .ground{position:absolute;left:0;right:0;bottom:0;height:10px;background:var(--surf2);border-top:2px solid var(--draw)}
+.drop{position:absolute;top:0;transform:translate(-50%,-60px);background:var(--surf);border:2px solid var(--pri);border-radius:14px;padding:8px 14px;font-weight:800;font-size:20px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.drop.pop{transition:transform .35s,opacity .35s;opacity:0}
+.drop.miss{border-color:var(--mut);color:var(--mut)}
+.ropts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ropts button{min-height:50px}
+@media(max-width:760px){.gpick{grid-template-columns:minmax(0,1fr)}.ropts{grid-template-columns:minmax(0,1fr);gap:6px}.ropts button{min-height:44px}}
 .wd{cursor:help;text-decoration:underline dotted color-mix(in srgb,var(--ink) 28%,transparent);text-underline-offset:5px;text-decoration-thickness:1.5px;border-radius:4px}
 .wd:hover,.wd.on{background:var(--pri2)}
 #wsheet{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));z-index:60;background:var(--surf);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px 16px 14px;display:grid;gap:10px;max-height:60vh;overflow:auto}
@@ -305,6 +326,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    <span class="tsep" aria-hidden="true"></span>
    <button data-v="diary">Diário</button>
    <button data-v="review">Revisão</button>
+   <button data-v="games">Jogos</button>
    <span class="tsep" aria-hidden="true"></span>
    <button data-v="trail">Trilha</button>
    <button data-v="errors">Pontos fracos</button>
@@ -372,6 +394,11 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   </div>
  </section>
 
+ <section class="view" id="v-games">
+  <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Jogos</h2>
+  <p class="small" style="margin-top:6px">Área de descompressão: um intervalo leve com as suas palavras. Sem nota e sem erro contado. Errar aqui não vai para os pontos fracos.</p>
+  <div id="gbox"></div>
+ </section>
  <section class="view" id="v-review">
   <div class="two">
    <div>
@@ -4902,7 +4929,7 @@ try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}c
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- métricas de uso: só tempo de uso de verdade (com toque ou digitação nos últimos 30 s) ---------- */
-const AREAS={exerc:'Exercícios',escuta:'Escuta',fala:'Fala',escrita:'Escrita',diario:'Diário',revisao:'Revisão',claude:'Aba Claude',outros:'Navegando'};
+const AREAS={exerc:'Exercícios',escuta:'Escuta',fala:'Fala',escrita:'Escrita',diario:'Diário',revisao:'Revisão',claude:'Aba Claude',jogos:'Jogos',outros:'Navegando'};
 const LEARN=['exerc','escuta','fala','escrita','diario','revisao'];
 const TYPES={card:'Cartão novo',mc:'Múltipla escolha',gap:'Completar',order:'Ordenar frase',match:'Ligar pares',fix:'Achar o erro',sort:'Separar',listen:'Escuta',dict:'Ditado',speak:'Fala',write:'Texto',epq:'Episódio',tf:'Verdadeiro ou falso',revcard:'Revisão de cartões'};
 const USE_IDLE=30000,USE_GAP=600000,USE_TICK=5000,USE_DAYS=120;
@@ -4910,7 +4937,7 @@ function U(){const u=S.use||(S.use={});u.since=u.since||today();['act','dac','ty
 let useLast=Date.now(),useView='home',useSrcNext=null;
 ['pointerdown','keydown','input','scroll','touchstart','wheel'].forEach(ev=>addEventListener(ev,()=>{useLast=Date.now()},{passive:true,capture:true}));
 const ITEM_AREA=t=>({listen:'escuta',dict:'escuta',epq:'escuta',ep:'escuta',speak:'fala',write:'escrita',revcard:'revisao'}[t]||'exerc');
-const VIEW_AREA={review:'revisao',errors:'revisao',listen:'escuta',speak:'fala',diary:'diario',claude:'claude'};
+const VIEW_AREA={games:'jogos',review:'revisao',errors:'revisao',listen:'escuta',speak:'fala',diary:'diario',claude:'claude'};
 function useArea(){if(useView==='play'&&typeof P!=='undefined'&&P){if(P.miss)return 'revisao';const it=P.items[Math.max(0,P.i)];return it?ITEM_AREA(it.t):'exerc'}return VIEW_AREA[useView]||'outros'}
 function useClose(){const u=U(),c=u.cur;if(!c)return;if(c.a>=20){const du=Math.max(Math.round((c.l-c.s)/1000),c.a);u.ses.push([Math.round(c.s/60000),du,c.a,c.n,c.ok])}u.ses=u.ses.slice(-150);u.cur=null}
 function useSess(now){const u=U();if(u.cur&&now-u.cur.l>USE_GAP)useClose();if(!u.cur)u.cur={s:now,l:now,a:0,n:0,ok:0};return u.cur}
@@ -5222,11 +5249,12 @@ function renderStats(){
 function show(v){
  useView=v;
  if(v!=='play')closeHint();
+ if(v!=='games'&&typeof gState!=='undefined'&&gState&&gState.stop){gState.stop();gState=null}
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('#tabs').style.display=v==='play'?'none':'';
  if(v!=='play'&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);
- ({trail:renderTrail,dash:renderDash,home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,diary:renderDiary,build:renderBuild,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
+ ({games:renderGames,trail:renderTrail,dash:renderDash,home:renderHome,review:renderReview,listen:renderListen,errors:renderErrors,diary:renderDiary,build:renderBuild,claude:renderClaude,profile:renderProfile}[v]||(()=>{}))();
  mascotShow(v==='play');
  scrollTo(0,0);
 }
@@ -6699,7 +6727,7 @@ function wIndex(){const n=allPacks().length+Object.keys(S.cards||{}).length+Obje
  const addS=t=>String(t||'').replace(/([.!?])\s+/g,'$1\n').split('\n').forEach(x=>{x=x.replace(/^[AB]:\s*/,'').trim();if(x.length<8||x.length>110||/_{2,}/.test(x)||seen.has(x))return;seen.add(x);sents.push(x)});
  const addW=t=>String(t||'').split(/[^A-Za-z'’]+/).forEach(w=>{w=wClean(w);if(w.length>=3)corp.add(w)});
  const addP=(en,p)=>{String(en||'').split('/').forEach(e=>{e=wClean(e.trim());if(e&&!/\s/.test(e)&&p&&!pt[e])pt[e]=String(p)})};
- allPacks().forEach(pk=>{(pk.intro&&pk.intro.ex||[]).forEach(x=>{addS(x);addW(x)});expandItems(pk.items||[]).forEach(it=>{[it.s,it.text,it.ex].forEach(x=>{addS(x);addW(x)});if(it.t!=='mc'||/[a-z]/.test(it.q||''))addW(it.q);(it.opts||[]).forEach(addW);if(it.front)addP(it.front,it.back);(it.pairs||[]).forEach(x=>{addP(x[0],x[1]);addW(x[0])});(it.words||[]).forEach(x=>addW(x[0]))})});
+ allPacks().forEach(pk=>{(pk.intro&&pk.intro.ex||[]).forEach(x=>{addS(x);addW(x)});expandItems(pk.items||[]).forEach(it=>{[it.s,it.text,it.ex].forEach(x=>{addS(x);addW(x)});if(it.t!=='mc'||/[a-z]/.test(it.q||''))addW(it.q);(it.opts||[]).forEach(addW);if(it.front)addP(it.front,it.back);(it.pairs||[]).forEach(x=>{if(it.cat!=='tense'&&it.cat!=='pron')addP(x[0],x[1]);addW(x[0])});(it.words||[]).forEach(x=>addW(x[0]))})});
  (typeof allEps==='function'?allEps():[]).forEach(e=>{addS(e.text);addW(e.text)});
  Object.values(S.cards||{}).forEach(c=>addP(c.front,c.back));
  Object.keys(GLOSS).forEach(w=>corp.add(w));Object.keys(S.gloss||{}).forEach(w=>corp.add(w));
@@ -6784,6 +6812,75 @@ function takeGloss(txt){let n=0;glossSkipped=0;try{const {objs}=scanObjects(Stri
   S.gloss=S.gloss||{};g.forEach(x=>{if(!x||typeof x!=='object')return;const w=wClean(pick(x,'w','word','palavra'));if(!w)return;if(!inContent(w,ctx)){glossSkipped++;return}const v={e:String(pick(x,'e','emoji')||'').slice(0,8),ex:String(pick(x,'ex','example','exemplo','frase')||''),syn:String(pick(x,'syn','synonym','sinonimo','sinônimo','explicacao')||''),pt:String(pick(x,'pt','traducao','tradução','translation','significado')||''),d:today()};if(!v.pt&&!v.syn&&!v.ex)return;const old=S.gloss[w];delete S.gloss[w];S.gloss[w]=old?Object.assign({},old,Object.fromEntries(Object.entries(v).filter(([,y])=>y))):v;n++;if(S.bau&&S.bau[w]&&v.pt)S.bau[w].pt=v.pt});
   glossTrim(S.gloss,S.bau)})}catch(e){}wIdx=null;return n}
 
+/* ---------- jogos: área de descompressão ---------- */
+const GRM=matchMedia('(prefers-reduced-motion: reduce)');
+// palavras dela primeiro: baú, cartões difíceis, erros recentes; depois o vocabulário das aulas do nível
+function gameWords(n){
+ const out=new Map(),add=(w,src)=>{const k=wClean(w);if(!k||k.length<3||out.has(k)||WSTOP.has(k))return;const i=wordInfo(k,'');if(!i.pt)return;out.set(k,{w:k,pt:i.pt.split(/[;,]/)[0].replace(/\(.*?\)/g,'').trim(),e:i.e||'',src})};
+ const bau=Object.entries(S.bau||{}).sort((a,b)=>(a[1].best||3)<(b[1].best||3)?1:-1);shuffle(bau).forEach(([k])=>add(k,'bau'));
+ shuffle(Object.values(S.cards||{}).filter(c=>c.box<=2&&!/\s/.test(String(c.front).trim()))).forEach(c=>add(c.front,'cartao'));
+ (S.errs||[]).slice(0,30).forEach(e=>String(e.exp||'').split(/\s+/).forEach(w=>add(w,'erro')));
+ const lv=S.profile.level||'B1',li=lvIdx(lv),ix=wIndex();
+ const lvWords=new Set();allPacks().filter(p=>{const i=lvIdx(p.level||'');return i===li||i===li-1}).forEach(p=>expandItems(p.items||[]).forEach(it=>{if(it.front)lvWords.add(wClean(String(it.front).split('/')[0]));(it.pairs||[]).forEach(x=>lvWords.add(wClean(x[0])));[it.s,it.text,it.q].forEach(t=>String(t||'').split(/[^A-Za-z']+/).forEach(w=>lvWords.add(wClean(w))))}));
+ shuffle([...lvWords]).forEach(w=>{if(GLOSS[w]||ix.pt[w]||(S.gloss||{})[w])add(w,'aula')});
+ shuffle(Object.keys(GLOSS)).forEach(w=>add(w,'dicionario'));
+ const all=[...out.values()];const mine=all.filter(x=>x.src!=='aula'&&x.src!=='dicionario');
+ // metade (ou mais) das palavras dela, o resto do nível
+ const pickN=[...mine.slice(0,Math.ceil(n*.6)),...all.filter(x=>!mine.slice(0,Math.ceil(n*.6)).includes(x))].slice(0,n);
+ // sem dois significados iguais
+ const seenPt=new Set();return pickN.filter(x=>{const k=norm(x.pt);if(seenPt.has(k))return false;seenPt.add(k);return true})}
+let gState=null;
+function renderGames(){if(gState&&gState.stop)gState.stop();gState=null;const g=S.games||{};
+ $('#gbox').innerHTML=`<div class="gpick"><button class="gcard" data-g="mem"><span class="gi">🃏</span><b>Memória</b><span class="small">Vire duas cartas e ache o par: a palavra em inglês e o seu significado.</span>${g.mem?`<span class="small">Partidas: ${g.mem.n}</span>`:''}</button>
+ <button class="gcard" data-g="rain"><span class="gi">🌧️</span><b>Chuva de palavras</b><span class="small">As palavras caem devagar. Toque no significado antes de chegarem ao chão. No modo calmo, nada tem pressa.</span>${g.rain?`<span class="small">Partidas: ${g.rain.n}</span>`:''}</button></div>
+ <p class="small" style="margin-top:14px">As palavras vêm primeiro do seu baú, dos cartões difíceis e dos seus erros; o resto vem das aulas do seu nível.</p>`;
+ $('#gbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;b.dataset.g==='mem'?memSetup():rainSetup()}}
+function gDone(kind,xp){S.games=S.games||{};const g=S.games[kind]||(S.games[kind]={n:0,last:''});g.n++;g.last=today();if(xp)addXP(xp);save();renderStats()}
+function backBtn(){return '<button class="btn" id="gback">Voltar aos jogos</button>'}
+// ---- Memória ----
+let memPairs=Number(localStorage.getItem('se.memN'))||6;
+function memSetup(){
+ $('#gbox').innerHTML=`<div class="row between" style="margin-top:14px;align-items:center">${backBtn()}<div class="seg" id="mseg">${[4,6,8].map(n=>`<button data-n="${n}" class="${n===memPairs?'on':''}">${n} pares</button>`).join('')}</div></div><div id="mstage"></div>`;
+ $('#gback').onclick=renderGames;$('#mseg').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;memPairs=+b.dataset.n;localStorage.setItem('se.memN',memPairs);memSetup()};memStart()}
+function memStart(){
+ const ws=gameWords(memPairs);if(ws.length<3){$('#mstage').innerHTML='<p class="empty" style="margin-top:16px">Ainda não tenho palavras suficientes. Faça uma aula e volte aqui.</p>';return}
+ const cards=shuffle(ws.flatMap((w,i)=>[{i,kind:'en',w},{i,kind:'pt',w}]));
+ const cols=cards.length<=8?4:cards.length<=12?4:4;
+ $('#mstage').innerHTML=`<p class="small" style="margin-top:12px" id="mmsg">Ache os ${ws.length} pares. Sem relógio, sem pressa.</p><div class="mem" style="--mc:${cols}">${cards.map((c,k)=>`<button class="mcard" data-k="${k}" aria-label="Carta virada"><span class="in"><span class="f"></span><span class="b">${c.kind==='en'?esc(c.w.w):`${c.w.e?`<span class="e">${c.w.e}</span>`:''}${esc(c.w.pt)}`}</span></span></button>`).join('')}</div>`;
+ let open=[],moves=0,found=0,lock=false;
+ $('#mstage').querySelector('.mem').onclick=e=>{const b=e.target.closest('.mcard');if(!b||lock||b.classList.contains('up')||b.classList.contains('ok'))return;
+  const c=cards[+b.dataset.k];b.classList.add('up');b.setAttribute('aria-label',c.kind==='en'?c.w.w:c.w.pt);if(c.kind==='en')say(c.w.w,.95);open.push([b,c]);
+  if(open.length<2)return;moves++;const [[b1,c1],[b2,c2]]=open;open=[];
+  if(c1.i===c2.i){found++;setTimeout(()=>{b1.classList.add('ok');b2.classList.add('ok');sfx.ok();if(c1.kind!=='en'||c2.kind!=='en')say(c1.w.w,.95)},250);
+   if(found===ws.length)setTimeout(()=>{const xp=5+ws.length*2;gDone('mem',xp);confetti();sfx.up();$('#mmsg').innerHTML=`<b>Pronto!</b> Todos os pares em ${moves} jogadas. +${xp} XP. <button class="btn y" id="magain">Jogar de novo</button>`;$('#magain').onclick=memStart},700)}
+  else{lock=true;setTimeout(()=>{b1.classList.remove('up');b2.classList.remove('up');lock=false},1100)}}}
+// ---- Chuva de palavras ----
+const RAIN_SPEED={calma:11000,normal:7500,rapida:5000};let rainMode=localStorage.getItem('se.rain')||'calma';
+function rainSetup(){
+ $('#gbox').innerHTML=`<div class="row between" style="margin-top:14px;align-items:center">${backBtn()}<div class="seg" id="rseg">${[['calma','Calma'],['normal','Normal'],['rapida','Rápida']].map(([k,l])=>`<button data-m="${k}" class="${k===rainMode?'on':''}">${l}</button>`).join('')}</div></div><div id="rstage"></div>`;
+ $('#gback').onclick=renderGames;$('#rseg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;rainMode=b.dataset.m;localStorage.setItem('se.rain',rainMode);rainSetup()};rainStart()}
+function rainStart(){
+ if(gState&&gState.stop)gState.stop();
+ const ws=gameWords(14);if(ws.length<4){$('#rstage').innerHTML='<p class="empty" style="margin-top:16px">Ainda não tenho palavras suficientes. Faça uma aula e volte aqui.</p>';return}
+ const total=Math.min(12,ws.length);let q=ws.slice(0,total),idx=0,hits=0,again=[];const st={alive:true};gState={stop:()=>{st.alive=false;cancelAnimationFrame(st.raf)}};
+ $('#rstage').innerHTML=`<p class="small" style="margin-top:12px" id="rmsg">Toque no significado da palavra que está caindo. Se ela chegar ao chão, tudo bem: ela volta depois.</p><div class="rain" id="rain"><div class="ground"></div></div><div class="ropts" id="ropts"></div>`;
+ const rain=$('#rain'),ro=$('#ropts');
+ const nextDrop=()=>{if(!st.alive)return;if(idx>=q.length){if(again.length){q.push(...again.splice(0));}else return rainEnd()}
+  const w=q[idx++],opts=shuffle([w,...shuffle(ws.filter(x=>x!==w)).slice(0,2)]);
+  const d=document.createElement('div');d.className='drop';d.textContent=w.w;d.style.left=(20+Math.random()*60)+'%';rain.appendChild(d);
+  ro.innerHTML=opts.map(o=>`<button class="btn" data-pt="${esc(o.pt)}">${o.e?o.e+' ':''}${esc(o.pt)}</button>`).join('');
+  const H=rain.clientHeight-10-d.offsetHeight,dur=RAIN_SPEED[rainMode],t0=performance.now();let done=false;
+  const fin=(ok)=>{if(done)return;done=true;cancelAnimationFrame(st.raf);ro.onclick=null;
+   if(ok){hits++;sfx.ok();say(w.w,.95);d.classList.add('pop');d.style.transform+=' scale(1.4)';}
+   else{d.classList.add('miss');d.textContent=w.w+' = '+w.pt;if(!w.back){w.back=1;again.push(w)}}
+   setTimeout(()=>{d.remove();nextDrop()},ok?450:1600)};
+  const step=t=>{if(!st.alive)return;const p=Math.min(1,(t-t0)/dur);d.style.transform=`translate(-50%,${-60+p*(H+60)}px)`;if(p>=1)return fin(false);st.raf=requestAnimationFrame(step)};
+  if(GRM.matches)d.style.transform=`translate(-50%,${H*.35}px)`;else st.raf=requestAnimationFrame(step);
+  if(GRM.matches)st.raf=0;
+  ro.onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;if(b.dataset.pt===w.pt)fin(true);else{b.disabled=true;b.style.opacity=.45;sfx.tap&&sfx.tap()}}};
+ const rainEnd=()=>{const xp=Math.min(20,4+hits);gDone('rain',xp);sfx.up();ro.innerHTML='';$('#rmsg').innerHTML=`<b>Fim da chuva.</b> Você pegou ${hits} ${hits===1?'palavra':'palavras'}. +${xp} XP. <button class="btn y" id="ragain">Outra chuva</button>`;$('#ragain').onclick=rainStart};
+ nextDrop()}
+
 /* ---------- profile, onboarding, backup ---------- */
 let draft=null;
 function lvButtons(cur){return LEVELS.map(l=>`<button class="${l[0]===cur?'on':''}" data-l="${l[0]}"><b>${l[0]}</b><span>${l[1]}: ${l[2]}</span></button>`).join('')}
@@ -6859,6 +6956,7 @@ function mergeState(a,b){
  const pa=a.profile||{},pb=b.profile||{};r.profile=Object.assign({},pa,{name:pa.name||pb.name||'',level:lvIdx(pb.level||'')>lvIdx(pa.level||'')?pb.level:pa.level,topics:[...new Set([...(pa.topics||[]),...(pb.topics||[])])]});
  if(!r.projectUrl&&b.projectUrl)r.projectUrl=b.projectUrl;
  r.bau=Object.assign({},b.bau);for(const k in a.bau||{}){const x=a.bau[k],y=(b.bau||{})[k];r.bau[k]=y?Object.assign({},y,x,{n:mx(x.n,y.n),pts:mx(x.pts,y.pts),best:Math.min(x.best||3,y.best||3),pt:x.pt||y.pt,last:(x.last||'')>(y.last||'')?x.last:y.last}):x}
+ r.games=Object.assign({},b.games,a.games);for(const k in b.games||{})if(a.games&&a.games[k])r.games[k]={n:mx(a.games[k].n,b.games[k].n),last:(a.games[k].last||'')>(b.games[k].last||'')?a.games[k].last:b.games[k].last};
  r.gloss=Object.assign({},b.gloss);for(const k in a.gloss||{}){const x=a.gloss[k],y=(b.gloss||{})[k];if(!y||(x.d||'')>=(y.d||'')){delete r.gloss[k];r.gloss[k]=x}}
  glossTrim(r.gloss,r.bau);
  r.miss=Object.assign({},b.miss,a.miss);r.missFixed=mx(a.missFixed,b.missFixed);r.missInit=1;

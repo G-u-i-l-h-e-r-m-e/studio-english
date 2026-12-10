@@ -239,6 +239,12 @@ Mostra só a evolução dela, sem comparar com ninguém:
 - **Pedir ao Claude:** para as palavras sem significado conhecido, copia um pedido `GLOSSÁRIO`. A resposta é colada ali mesmo, em *Colar a resposta do Claude*.
 - Mostra o tamanho do dicionário: as palavras prontas mais as trazidas pelo Claude.
 
+### Jogos (área de descompressão)
+- Aba própria, depois de Revisão. Um intervalo leve para fixar as palavras, sem o peso de teste: sem nota, e nada vai para pontos fracos, fila de erros ou estatísticas. Dá só XP.
+- **Memória:** ache os pares (palavra em inglês × emoji e significado). 4, 6 ou 8 pares, sem relógio; o app fala a palavra ao virar. +5 XP e +2 por par.
+- **Chuva de palavras:** uma palavra cai por vez e ela toca no significado entre 3 opções. Ritmos Calma (11 s), Normal (7,5 s) e Rápida (5 s). Se a palavra chega ao chão, mostra o significado e ela volta mais tarde. +4 XP e +1 por palavra pega (até 20).
+- **Palavras:** primeiro do baú, dos cartões difíceis (caixas 1 e 2) e dos erros recentes; depois do vocabulário das aulas do nível dela. Os significados vêm do dicionário.
+
 ### Dicas em camadas
 - Nas questões, as palavras em inglês do enunciado têm um sublinhado pontilhado. Os botões de resposta ficam de fora, para a dica nunca entregar a resposta.
 - Ao tocar numa palavra, abre um painel embaixo da tela, sem bloquear a questão:
