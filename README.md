@@ -180,7 +180,7 @@ As notas de corte (80%, 60% e 70%) e as regras de domínio são um ponto de part
 
 ## Telas e funcionalidades
 
-As abas ficam em grupos, separados por uma linha fina: **Obra · Painel** (acompanhar) | **Diário · Revisão** (todo dia) | **Trilha · Pontos fracos · Escuta · Fala** (estudar) | **Claude** (aulas novas) | **Meu prédio · Perfil** (pessoal).
+As abas ficam em grupos, separados por uma linha fina: **Obra · Painel** (acompanhar) | **Diário · Jogos** (todo dia) | **Trilha · Pontos fracos · Escuta · Fala** (estudar) | **Claude** (aulas novas) | **Meu prédio · Perfil** (pessoal).
 
 ### Obra (início)
 - **Prédio:** o mascote (veja *Meu prédio*), que cresce com a trilha. Mostra a fase, os andares, a barra do nível atual, quantos conceitos ela já domina e o próximo item a liberar.
@@ -228,19 +228,19 @@ Mostra só a evolução dela, sem comparar com ninguém:
 - **Onde vale:** Aula sob medida, Continuar, ordem da fila de *Revisar meus erros* e todos os pedidos ao Claude. O bloco `PLANO 70/30` vai junto do `PROGRESSO`. O pedido de aula diz quantos itens e quais formatos usar. O relatório pede que os próximos focos sigam o plano e que o Claude explique os sinais de falha (formato com erro alto, resposta lenta, abandono, cansaço). O diário pede os exercícios no formato preferido.
 - Antes de 40 respostas medidas, o plano avisa que ainda está coletando e pede formatos variados.
 
-### Revisão (cartões)
-- Repetição espaçada em 5 caixas, com um gráfico de prateleiras mostrando quantos cartões há em cada caixa e quantos vencem hoje.
-- **Revisar agora:** até 20 cartões vencidos, em ordem aleatória. O cartão vira com um toque e fala a palavra.
-- **Criar um cartão:** inglês, português e uma associação opcional.
+### Cartões de vocabulário (revisados nos Jogos)
+- A aba Revisão foi retirada. Os cartões continuam em 5 caixas de repetição espaçada (1, 3, 7, 16 e 35 dias), criados pelas aulas.
+- Os cartões vencidos entram primeiro nos Jogos. Cada palavra que ela acerta na Memória ou na Chuva sobe uma caixa e volta mais tarde. Errar num jogo não muda nada.
+- O quadro *Vocabulário* do Painel mostra as caixas. O endereço antigo `#review` abre Jogos.
 
-### Baú de palavras (na Revisão)
+### Baú de palavras (na aba Jogos)
 - Toda palavra em que ela toca para pedir dica entra no baú, com a frase onde apareceu, quantas vezes tocou e de 1 a 3 estrelas (3 = descobriu com 1 dica, 1 = precisou do significado).
-- Em cada palavra: **Significado** (escondido até tocar), **Virar cartão** (entra na revisão espaçada) e **Tirar** (toque duas vezes).
+- Em cada palavra: **Significado** (escondido até tocar) e **Tirar** (toque duas vezes). As palavras do baú entram primeiro nos jogos.
 - **Pedir ao Claude:** para as palavras sem significado conhecido, copia um pedido `GLOSSÁRIO`. A resposta é colada ali mesmo, em *Colar a resposta do Claude*.
 - Mostra o tamanho do dicionário: as palavras prontas mais as trazidas pelo Claude.
 
 ### Jogos (área de descompressão)
-- Aba própria, depois de Revisão. Um intervalo leve para fixar as palavras, sem o peso de teste: sem nota, e nada vai para pontos fracos, fila de erros ou estatísticas. Dá só XP.
+- Aba própria, depois de Diário. Mostra o baú de palavras embaixo dos jogos. Um intervalo leve para fixar as palavras, sem o peso de teste: sem nota, e nada vai para pontos fracos, fila de erros ou estatísticas. Dá só XP.
 - **Memória:** ache os pares (palavra em inglês × emoji e significado). 4, 6 ou 8 pares, sem relógio; o app fala a palavra ao virar. +5 XP e +2 por par.
 - **Chuva de palavras:** uma palavra cai por vez e ela toca no significado entre 3 opções. Ritmos Calma (11 s), Normal (7,5 s) e Rápida (5 s). Se a palavra chega ao chão, mostra o significado e ela volta mais tarde. +4 XP e +1 por palavra pega (até 20).
 - **Palavras:** primeiro do baú, dos cartões difíceis (caixas 1 e 2) e dos erros recentes; depois do vocabulário das aulas do nível dela. Os significados vêm do dicionário.
@@ -408,7 +408,7 @@ Depois de cada resposta aparece a explicação: a regra, **por que** é assim e 
 | Resposta errada | 2 |
 | Exercício sem correção (cartão, escrita, fala autoavaliada como boa) | 8 |
 | Concluir uma aula | 15 |
-| Revisão de cartão: Errei / Difícil ou Fácil | 1 / 4 |
+| Jogos: Memória / Chuva de palavras | até 21 / até 20 |
 | Prova final: aprovada / não aprovada | 100 / 20 |
 
 - O XP mede o esforço (meta diária, sequência, conquistas). O crescimento do prédio vem da trilha (veja *Meu prédio*).

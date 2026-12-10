@@ -325,7 +325,6 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    <button data-v="dash">Painel</button>
    <span class="tsep" aria-hidden="true"></span>
    <button data-v="diary">Diário</button>
-   <button data-v="review">Revisão</button>
    <button data-v="games">Jogos</button>
    <span class="tsep" aria-hidden="true"></span>
    <button data-v="trail">Trilha</button>
@@ -351,7 +350,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
      <div class="row between"><h3>Meta de hoje</h3><span class="small" id="goaltxt"></span></div>
      <div class="meter"><b id="goalbar" style="width:0"></b></div>
     </div>
-    <div class="row"><button class="btn y big" id="cont">Continuar</button><button class="btn k" id="tailor" title="70% nos formatos que você mais usa, 30% nos seus pontos fracos">Aula sob medida</button><button class="btn" id="gorev">Revisar cartões</button></div>
+    <div class="row"><button class="btn y big" id="cont">Continuar</button><button class="btn k" id="tailor" title="70% nos formatos que você mais usa, 30% nos seus pontos fracos">Aula sob medida</button><button class="btn" id="gorev">Jogos</button></div>
     <div class="panel"><div class="row between"><h3 id="hometrail" style="margin:0"></h3><button class="btn" id="hometrailbtn">Ver trilha</button></div><div class="meter" style="margin-top:10px"><b id="hometrailbar" style="width:0"></b></div></div>
     <div class="panel"><h3>Onde focar</h3><div class="weak" id="weakmini"></div></div>
    </div>
@@ -396,8 +395,9 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 
  <section class="view" id="v-games">
   <h2 style="font-size:clamp(28px,4vw,40px);font-weight:800">Jogos</h2>
-  <p class="small" style="margin-top:6px">Área de descompressão: um intervalo leve com as suas palavras. Sem nota e sem erro contado. Errar aqui não vai para os pontos fracos.</p>
+  <p class="small" style="margin-top:6px">Área de descompressão: um intervalo leve com as suas palavras. Sem nota e sem erro contado. Errar aqui não vai para os pontos fracos. Os seus cartões de vocabulário são revisados aqui: cada palavra que você acerta num jogo volta mais tarde, no tempo certo.</p>
   <div id="gbox"></div>
+  <div class="panel" id="baup" style="margin-top:20px"></div>
  </section>
  <section class="view" id="v-review">
   <div class="two">
@@ -418,8 +418,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
    </div>
   </div>
   <div class="stage" id="revstage"></div>
-  <div class="panel" id="baup" style="margin-top:20px"></div>
- </section>
+</section>
 
  <section class="view" id="v-listen">
   <div class="two">
@@ -5243,10 +5242,11 @@ function addCard(front,back,ex,hint,knew){
 /* ---------- header, tabs ---------- */
 function renderStats(){
  const fl=Math.floor(S.xp/FLOOR);const due=dueCards().length;
- $('#stats').innerHTML=`<span class="pill y">${esc(S.profile.level||'--')}</span><span class="pill">${S.xp} XP</span><span class="pill">${(k=>k+(k===1?' dia':' dias'))(S.streak.last===today()||S.streak.last===addDays(-1)?S.streak.n:0)}</span><span class="pill">${due} cartões</span>`;
+ $('#stats').innerHTML=`<span class="pill y">${esc(S.profile.level||'--')}</span><span class="pill">${S.xp} XP</span><span class="pill">${(k=>k+(k===1?' dia':' dias'))(S.streak.last===today()||S.streak.last===addDays(-1)?S.streak.n:0)}</span>`;
  {const op=obraPts(),f=floorsAt(op);$('#floorcap').textContent=STAGES[stageOf(op)][1]+' · '+f+(f>1?' andares':' andar')}
 }
 function show(v){
+ if(v==='review')v='games';
  useView=v;
  if(v!=='play')closeHint();
  if(v!=='games'&&typeof gState!=='undefined'&&gState&&gState.stop){gState.stop();gState=null}
@@ -5308,7 +5308,7 @@ function renderHome(){
 $('#lvfilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lvFilter=b.dataset.k;renderHome()}});
 $('#lessons').addEventListener('click',e=>{const b=e.target.closest('.lesson');if(b)startPack(getPack(b.dataset.id))});
 $('#cont').onclick=()=>{const p=nextPack();if(p){useSrcNext='sugerida';startPack(p)}};
-$('#gorev').onclick=()=>show('review');
+$('#gorev').onclick=()=>show('games');
 $('#tailor').onclick=startTailor;
 $('#hometrailbtn').onclick=()=>show('trail');
 
@@ -6782,11 +6782,11 @@ function hintReward(ok){if(!P||!P.ih)return 0;let x=0;const ks=Object.keys(P.ih)
 // ---- baú ----
 let bauSort='rec';
 function renderBau(){const el=$('#baup');if(!el)return;const all=Object.entries(S.bau||{});
- const noPt=all.filter(([,b])=>!b.pt).length;
+ const hasPt=k=>{const b=(S.bau||{})[k];if(b&&b.pt)return true;const i=wordInfo(k,'');if(i.pt&&b)b.pt=i.pt;return !!i.pt};const noPt=all.filter(([k])=>!hasPt(k)).length;
  const list=all.sort((a,b)=>bauSort==='az'?a[0].localeCompare(b[0]):(b[1].last||'').localeCompare(a[1].last||'')||b[1].n-a[1].n);
  const st=b=>{const s=b.best===1?3:b.best===2?2:1;return `<span class="stars3" title="${s===3?'descobriu com 1 dica':s===2?'precisou de 2 dicas':'precisou do significado'}">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span>`};
- el.innerHTML=`<div class="row between" style="align-items:flex-start;gap:10px"><div><h3>Baú de palavras (${all.length})</h3><p class="small">As palavras em que você tocou para pedir dica. Menos dicas, mais estrelas.</p><p class="small">Dicionário: ${Object.keys(GLOSS).length} palavras prontas + <b>${Object.keys(S.gloss||{}).length}</b> trazidas pelo Claude. Cresce a cada resposta que você cola.</p></div><div class="row">${all.length>1?`<button class="btn" id="bausort">${bauSort==='az'?'Mais recentes':'De A a Z'}</button>`:''}${noPt?`<button class="btn y" id="bauask">Pedir ao Claude (${noPt} sem significado)</button>`:''}</div></div>
- ${all.length?`<div class="bau">${list.slice(0,80).map(([k,b])=>`<div class="bauw"><div><span class="t">${esc(k)}</span> ${st(b)} <span class="small">· ${b.n}× · ${esc((b.last||'').split('-').reverse().join('/'))}</span>${b.ctx?`<div class="small" style="margin-top:2px">“${esc(b.ctx)}”</div>`:''}</div><div class="acts"><button class="btn" data-bmean="${esc(k)}">Significado</button>${b.pt&&!S.cards[norm(k)]?`<button class="btn" data-bcard="${esc(k)}">Virar cartão</button>`:''}<button class="btn k" data-bdel="${esc(k)}">Tirar</button></div><div class="mean small" id="bm-${esc(k)}" hidden></div></div>`).join('')}</div>`:'<p class="small" style="margin-top:10px">Nas aulas, toque numa palavra que você não conhece. As dicas vêm em camadas, e a palavra vem para cá.</p>'}
+ el.innerHTML=`<div class="row between" style="align-items:flex-start;gap:10px"><div><h3>Baú de palavras (${all.length})</h3><p class="small">As palavras em que você tocou para pedir dica. Elas entram primeiro nos jogos. Menos dicas, mais estrelas.</p><p class="small">Dicionário: ${Object.keys(GLOSS).length} palavras prontas + <b>${Object.keys(S.gloss||{}).length}</b> trazidas pelo Claude. Cresce a cada resposta que você cola.</p></div><div class="row">${all.length>1?`<button class="btn" id="bausort">${bauSort==='az'?'Mais recentes':'De A a Z'}</button>`:''}${noPt?`<button class="btn y" id="bauask">Pedir ao Claude (${noPt} sem significado)</button>`:''}</div></div>
+ ${all.length?`<div class="bau">${list.slice(0,80).map(([k,b])=>`<div class="bauw"><div><span class="t">${esc(k)}</span> ${st(b)} <span class="small">· ${b.n}× · ${esc((b.last||'').split('-').reverse().join('/'))}</span>${b.ctx?`<div class="small" style="margin-top:2px">“${esc(b.ctx)}”</div>`:''}</div><div class="acts"><button class="btn" data-bmean="${esc(k)}">Significado</button><button class="btn k" data-bdel="${esc(k)}">Tirar</button></div><div class="mean small" id="bm-${esc(k)}" hidden></div></div>`).join('')}</div>`:'<p class="small" style="margin-top:10px">Nas aulas, toque numa palavra que você não conhece. As dicas vêm em camadas, e a palavra vem para cá.</p>'}
  ${noPt?`<details style="margin-top:12px"><summary class="small">Colar a resposta do Claude</summary><textarea id="bauin" rows="4" style="width:100%;margin-top:8px" placeholder="Cole aqui o bloco com &quot;glossario&quot;"></textarea><div class="row" style="margin-top:6px"><button class="btn" id="bauimp">Guardar</button><span class="small" id="baumsg"></span></div></details>`:''}`;
  const sb=$('#bausort');if(sb)sb.onclick=()=>{bauSort=bauSort==='az'?'rec':'az';renderBau()};
  const ak=$('#bauask');if(ak)ak.onclick=()=>send(glossReq(),'Pedido copiado. Cole no Claude e traga a resposta para cá.');
@@ -6799,7 +6799,7 @@ const GLOSS_MAX=1500;
 function glossTrim(g,bau){const ks=Object.keys(g).map((k,i)=>[k,i]).sort((x,y)=>(g[x[0]].d||'').localeCompare(g[y[0]].d||'')||x[1]-y[1]).map(x=>x[0]);let x=ks.length-GLOSS_MAX;for(const k of ks){if(x<=0)break;if(bau&&bau[k])continue;delete g[k];x--}}
 function glossAsk(){const known=Object.keys(S.gloss||{}).slice(-40);
  return `DICIONÁRIO DELA (o app guarda e mostra como dicas em camadas quando ela toca na palavra): no bloco json final da sua resposta, inclua também "glossario":[{"w":"palavra na forma base","e":"1 emoji","ex":"outra frase curta e simples com a palavra","syn":"sinônimo ou explicação curtíssima em inglês simples","pt":"tradução no sentido usado"}] com 3 a 8 palavras TIRADAS DO CONTEÚDO desta resposta: palavras que aparecem nos exercícios, no texto ou na correção que você mandou (ou no texto dela que você corrigiu), escolhendo as que podem ser novas para ela e as ligadas aos erros dela. Não inclua palavras que não aparecem nesse conteúdo: o app descarta palavras fora dele.${known.length?` Já estão no dicionário (não repita): ${known.join(', ')}.`:''}`}
-function glossReq(){const ws=Object.entries(S.bau||{}).filter(([,b])=>!b.pt).slice(0,30);
+function glossReq(){const ws=Object.entries(S.bau||{}).filter(([k,b])=>!b.pt&&!wordInfo(k,'').pt).slice(0,30);
  return `GLOSSÁRIO\nnível: ${S.profile.level||'B1'}\nPalavras que ela não conhecia (com a frase onde apareceu):\n${ws.map(([k,b])=>`- ${k}${b.ctx?` | "${b.ctx}"`:''}`).join('\n')}\n\nPara cada palavra, dê dicas em camadas para ela descobrir sozinha. Responda só com um bloco json assim: {"glossario":[{"w":"palavra (forma base)","e":"1 emoji","ex":"outra frase curta e simples com a palavra, no nível dela","syn":"sinônimo ou explicação curtíssima em inglês simples","pt":"tradução no sentido da frase"}]}`}
 function glossContent(txt,objs){let t=String(txt||'');
  const strip=o=>{if(!o||typeof o!=='object')return o;if(Array.isArray(o))return o.map(strip);const r={};for(const k in o){if(/^(glossario|glossary|glossário|dicionario)$/.test(k))continue;r[k]=strip(o[k])}return r};
@@ -6816,8 +6816,9 @@ function takeGloss(txt){let n=0;glossSkipped=0;try{const {objs}=scanObjects(Stri
 const GRM=matchMedia('(prefers-reduced-motion: reduce)');
 // palavras dela primeiro: baú, cartões difíceis, erros recentes; depois o vocabulário das aulas do nível
 function gameWords(n){
- const out=new Map(),add=(w,src)=>{const k=wClean(w);if(!k||k.length<3||out.has(k)||WSTOP.has(k))return;const i=wordInfo(k,'');if(!i.pt)return;out.set(k,{w:k,pt:i.pt.split(/[;,]/)[0].replace(/\(.*?\)/g,'').trim(),e:i.e||'',src})};
+ const out=new Map(),add=(w,src)=>{const k=wClean(w);if(!k||k.length<3||out.has(k)||WSTOP.has(k))return;const i=wordInfo(k,'');if(!i.pt&&S.cards&&S.cards[norm(w)])i.pt=S.cards[norm(w)].back;if(!i.pt)return;out.set(k,{w:k,pt:i.pt.split(/[;,]/)[0].replace(/\(.*?\)/g,'').trim(),e:i.e||'',src})};
  const bau=Object.entries(S.bau||{}).sort((a,b)=>(a[1].best||3)<(b[1].best||3)?1:-1);shuffle(bau).forEach(([k])=>add(k,'bau'));
+ shuffle(dueCards().map(x=>x[1]).filter(c=>!/\s/.test(String(c.front).trim()))).forEach(c=>add(c.front,'cartao'));
  shuffle(Object.values(S.cards||{}).filter(c=>c.box<=2&&!/\s/.test(String(c.front).trim()))).forEach(c=>add(c.front,'cartao'));
  (S.errs||[]).slice(0,30).forEach(e=>String(e.exp||'').split(/\s+/).forEach(w=>add(w,'erro')));
  const lv=S.profile.level||'B1',li=lvIdx(lv),ix=wIndex();
@@ -6834,7 +6835,9 @@ function renderGames(){if(gState&&gState.stop)gState.stop();gState=null;const g=
  $('#gbox').innerHTML=`<div class="gpick"><button class="gcard" data-g="mem"><span class="gi">🃏</span><b>Memória</b><span class="small">Vire duas cartas e ache o par: a palavra em inglês e o seu significado.</span>${g.mem?`<span class="small">Partidas: ${g.mem.n}</span>`:''}</button>
  <button class="gcard" data-g="rain"><span class="gi">🌧️</span><b>Chuva de palavras</b><span class="small">As palavras caem devagar. Toque no significado antes de chegarem ao chão. No modo calmo, nada tem pressa.</span>${g.rain?`<span class="small">Partidas: ${g.rain.n}</span>`:''}</button></div>
  <p class="small" style="margin-top:14px">As palavras vêm primeiro do seu baú, dos cartões difíceis e dos seus erros; o resto vem das aulas do seu nível.</p>`;
- $('#gbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;b.dataset.g==='mem'?memSetup():rainSetup()}}
+ $('#gbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;$('#baup').hidden=true;b.dataset.g==='mem'?memSetup():rainSetup()};
+ $('#baup').hidden=false;renderBau()}
+function gameRev(w){const c=S.cards&&S.cards[norm(w)];if(!c||c.due>today())return;c.box=Math.min(5,(c.box||1)+1);c.due=addDays(BOX_DAYS[c.box+1]||35);S.cnt.rev++;save()}
 function gDone(kind,xp){S.games=S.games||{};const g=S.games[kind]||(S.games[kind]={n:0,last:''});g.n++;g.last=today();if(xp)addXP(xp);save();renderStats()}
 function backBtn(){return '<button class="btn" id="gback">Voltar aos jogos</button>'}
 // ---- Memória ----
@@ -6851,7 +6854,7 @@ function memStart(){
  $('#mstage').querySelector('.mem').onclick=e=>{const b=e.target.closest('.mcard');if(!b||lock||b.classList.contains('up')||b.classList.contains('ok'))return;
   const c=cards[+b.dataset.k];b.classList.add('up');b.setAttribute('aria-label',c.kind==='en'?c.w.w:c.w.pt);if(c.kind==='en')say(c.w.w,.95);open.push([b,c]);
   if(open.length<2)return;moves++;const [[b1,c1],[b2,c2]]=open;open=[];
-  if(c1.i===c2.i){found++;setTimeout(()=>{b1.classList.add('ok');b2.classList.add('ok');sfx.ok();if(c1.kind!=='en'||c2.kind!=='en')say(c1.w.w,.95)},250);
+  if(c1.i===c2.i){found++;gameRev(c1.w.w);setTimeout(()=>{b1.classList.add('ok');b2.classList.add('ok');sfx.ok();if(c1.kind!=='en'||c2.kind!=='en')say(c1.w.w,.95)},250);
    if(found===ws.length)setTimeout(()=>{const xp=5+ws.length*2;gDone('mem',xp);confetti();sfx.up();$('#mmsg').innerHTML=`<b>Pronto!</b> Todos os pares em ${moves} jogadas. +${xp} XP. <button class="btn y" id="magain">Jogar de novo</button>`;$('#magain').onclick=memStart},700)}
   else{lock=true;setTimeout(()=>{b1.classList.remove('up');b2.classList.remove('up');lock=false},1100)}}}
 // ---- Chuva de palavras ----
@@ -6871,7 +6874,7 @@ function rainStart(){
   ro.innerHTML=opts.map(o=>`<button class="btn" data-pt="${esc(o.pt)}">${o.e?o.e+' ':''}${esc(o.pt)}</button>`).join('');
   const H=rain.clientHeight-10-d.offsetHeight,dur=RAIN_SPEED[rainMode],t0=performance.now();let done=false;
   const fin=(ok)=>{if(done)return;done=true;cancelAnimationFrame(st.raf);ro.onclick=null;
-   if(ok){hits++;sfx.ok();say(w.w,.95);d.classList.add('pop');d.style.transform+=' scale(1.4)';}
+   if(ok){hits++;gameRev(w.w);sfx.ok();say(w.w,.95);d.classList.add('pop');d.style.transform+=' scale(1.4)';}
    else{d.classList.add('miss');d.textContent=w.w+' = '+w.pt;if(!w.back){w.back=1;again.push(w)}}
    setTimeout(()=>{d.remove();nextDrop()},ok?450:1600)};
   const step=t=>{if(!st.alive)return;const p=Math.min(1,(t-t0)/dur);d.style.transform=`translate(-50%,${-60+p*(H+60)}px)`;if(p>=1)return fin(false);st.raf=requestAnimationFrame(step)};
@@ -7048,7 +7051,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 applyTheme();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 renderStats();
 const start=location.hash.slice(1);
-show(['home','trail','dash','review','listen','speak','diary','build','errors','claude','profile'].includes(start)?start:'home');
+show(['home','trail','dash','games','review','listen','speak','diary','build','errors','claude','profile'].includes(start)?start:'home');
 if(!S.profile.level)onboard();
 }
 </script>
