@@ -364,6 +364,7 @@ O mascote é o próprio prédio da tela inicial: um prédio com rosto e bracinho
 - Itens que já estavam liberados pelas regras antigas (XP e conquistas) continuam liberados (`mascot.kept`).
 - *O que ainda vai liberar* lista cada item bloqueado e como liberar.
 - **Mostrar o prédio nos exercícios e na tela inicial:** liga e desliga.
+- **🎄 Enfeites de Natal** (de 1º de dezembro a 6 de janeiro, livres para todos): pisca-pisca, guirlanda na porta, gorro de Papai Noel, estrela no topo, neve com flocos caindo, árvore de Natal e presentes na entrada. Ela liga cada um ou usa *Decorar tudo*. Funcionam em todas as fases, no 3D e no desenho simples. Fora da época eles somem, mas a escolha fica guardada (`mascot.xmas`) e volta no Natal seguinte; vai junto no QR e no backup.
 
 **Na tela inicial:** o prédio ocupa o quadro da obra, com a barra do nível e o próximo item a liberar. Tocar nele abre Meu prédio. Ao lado da saudação, ele deixa um recado do dia.
 

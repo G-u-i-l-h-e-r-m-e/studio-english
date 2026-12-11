@@ -287,6 +287,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .m-happy .m-armR,.m-party .m-armR{animation:mwaveR .45s ease 3}.m-party .m-armL{animation:mwaveL .45s ease 3}
 @keyframes mwaveR{0%,100%{transform:rotate(0)}50%{transform:rotate(-55deg)}}
 @keyframes mwaveL{0%,100%{transform:rotate(0)}50%{transform:rotate(55deg)}}
+.m-xl{animation:mxl 1.2s ease-in-out infinite alternate}@keyframes mxl{from{opacity:.35}to{opacity:1}}.m-xs{animation:mxs 4s linear infinite}@keyframes mxs{from{transform:translateY(-6px)}to{transform:translateY(10px)}}.m-xstar{transform-box:fill-box;transform-origin:center;animation:mxstar 2s ease-in-out infinite}@keyframes mxstar{50%{transform:scale(1.15)}}
 .m-flag{transform-box:fill-box;transform-origin:left center;animation:mflag 1.6s ease-in-out infinite}
 @keyframes mflag{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.8)}}
 .m-spark{animation:mspark 1.8s ease-in-out infinite}@keyframes mspark{0%,100%{opacity:.2}50%{opacity:1}}
@@ -316,7 +317,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .chip:disabled{opacity:.55}
 @media(max-width:700px){.m-ed{grid-template-columns:1fr}.masc #msvg{width:62px}.mbub{max-width:170px;font-size:13px}}
 @media(max-width:700px){.b-top{grid-template-columns:minmax(0,1fr)}#bprev{max-width:260px;margin:0 auto;width:100%}}
-@media(prefers-reduced-motion:reduce){.m-eyes,.m-happy,.m-party,.m-think,.m-sad,.m-arm,.m-flag,.m-spark,.m-neon,.m-idle{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.m-eyes,.m-happy,.m-party,.m-think,.m-sad,.m-arm,.m-flag,.m-spark,.m-neon,.m-idle,.m-xl,.m-xs,.m-xstar{animation:none!important}}
 </style>
 </head>
 <body>
@@ -5696,7 +5697,10 @@ const MB={
  door:[['Simples',0],['Toldo listrado',0],['Marquise com vasos',11],['Portaria de luxo',46]],
  ext:[['balc','Varandas com plantas',3],['flag','Bandeira no topo',0],['sign','Letreiro com o nome',0],['solar','Painéis solares',14],['green','Fachada verde',19],['neon','Luzes neon',28],['gold','Detalhes dourados',36],['clock','Relógio na fachada',22]]
 };
-const mDef=()=>({name:'',color:0,win:0,mat:0,roof:0,door:0,ext:[],on:true,v:2});
+const XMAS=[['lights','💡 Pisca-pisca'],['wreath','🎀 Guirlanda na porta'],['hat','🎅 Gorro de Papai Noel'],['star','⭐ Estrela no topo'],['snow','❄️ Neve'],['tree','🎄 Árvore de Natal'],['gifts','🎁 Presentes']];
+const xmasSeason=(d=new Date())=>d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6);
+const xmasOn=m=>xmasSeason()&&m&&Array.isArray(m.xmas)?m.xmas.filter(k=>XMAS.some(x=>x[0]===k)):[];
+const mDef=()=>({name:'',color:0,win:0,mat:0,roof:0,door:0,ext:[],xmas:[],on:true,v:2});
 function mGet(){const m=S.mascot;if(!m||m.v!==2)return Object.assign(mDef(),m&&m.name?{name:m.name}:{},m&&m.on===false?{on:false}:{});return Object.assign(mDef(),m)}
 const optReq=(k,i)=>{const o=k==='ext'?MB.ext.find(x=>x[0]===i):MB[k][i];return o?(k==='ext'?o[2]:o[1]):999};
 const optOk=(k,i)=>{const m=S.mascot;if(m&&Array.isArray(m.kept)&&m.kept.includes(k+':'+i))return true;return obraPts()>=optReq(k,i)};
@@ -5789,6 +5793,20 @@ function mascotSVG(m,expr='idle',stageOverride){
  if(ext.has('solar'))g+=[0,1,2].map(i=>`<path d="M${x0+4+i*14} ${top-(roof===0?2:6)} L${x0+14+i*14} ${top-(roof===0?2:6)} L${x0+16+i*14} ${top-(roof===0?8:12)} L${x0+6+i*14} ${top-(roof===0?8:12)} Z" fill="#3e4b6e" stroke="#9fc7c3" stroke-width=".8"/>`).join('');
  if(ext.has('flag')){const fx=roof===0?(ext.has('sign')?x1-4:70):(ext.has('sign')?x1-6:x0+6),fy0=roof===0?top-22:top-5;g+=`<path d="M${fx} ${fy0} L${fx} ${fy0-20}" stroke="#555" stroke-width="1.5"/><path class="m-flag" d="M${fx} ${fy0-20} L${fx+13} ${fy0-16} L${fx} ${fy0-12} Z" fill="#2f7a86"/>`}
  if(ext.has('sign')){const nm=(m.name||'Studio').slice(0,14);const sy=(roof===0?top-22:roof>=3?top-20:top-5)-14,sw=Math.min(W+6,24+nm.length*4.6);g+=`<path d="M${70-sw/3} ${sy+10} L${70-sw/3} ${sy+14} M${70+sw/3} ${sy+10} L${70+sw/3} ${sy+14}" stroke="#555" stroke-width="1.5"/><rect x="${70-sw/2}" y="${sy}" width="${sw}" height="10" rx="2" fill="${ext.has('neon')?'#2b2320':'#fdf6e3'}" stroke="${trim}" stroke-width="1"/><text x="70" y="${sy+7.3}" text-anchor="middle" font-size="6.8" font-weight="700" font-family="system-ui,sans-serif" fill="${ext.has('neon')?'#ff6bd5':dk(trim)}">${esc(nm)}</text>`}
+ const xs=new Set(xmasOn(m));
+ if(xs.size){
+  if(xs.has('snow')){g+=roof===0?`<path d="M${x0+5} ${top-7} L70 ${top-22} L${x1-5} ${top-7} Q${x1-12} ${top-3} ${x1-18} ${top-7} Q${70} ${top-2} ${x0+18} ${top-7} Q${x0+12} ${top-3} ${x0+5} ${top-7} Z" fill="#fff" stroke="#d5e6f2" stroke-width=".8"/>`:`<rect x="${x0-4}" y="${top-8}" width="${W+8}" height="5" rx="2.5" fill="#fff" stroke="#d5e6f2" stroke-width=".8"/>`;
+   g+=`<ellipse cx="70" cy="${G+5}" rx="${W/2+26}" ry="4.5" fill="#fff" stroke="#d5e6f2" stroke-width=".8"/>`;
+   for(let i=0;i<14;i++)g+=`<circle class="m-xs" cx="${8+((i*41)%124)}" cy="${10+((i*67)%150)}" r="${1.4+(i%3)*.5}" fill="#fff" stroke="#b9d3e6" stroke-width=".6" style="animation-delay:${-(i%7)*.5}s"/>`}
+  if(xs.has('lights')){const lc=['#ff4d4d','#ffc93d','#34d07a','#3da5ff'];let n=0;const line=(y)=>{let s='';for(let x=x0+3;x<=x1-3;x+=7){const c=lc[n%4];s+=`<circle class="m-xl" cx="${x}" cy="${y+1.5+Math.sin((x-x0)/7*Math.PI)*1.2}" r="1.9" fill="${c}" style="animation-delay:${(n++%4)*.3}s"/>`}return s};
+   g+=line(top+1);const stp=Math.max(1,Math.ceil((floors-1)/4));for(let i=floors-1;i>=1;i-=stp){const y=G-i*fh;if(y>zone[0]-2&&y<zone[1]+2)continue;g+=line(y)}}
+  if(xs.has('wreath')){const dh2=st===0?12:st===1?16:Math.min(fh-3,22),cy=G-dh2*.62;g+=`<circle cx="70" cy="${cy}" r="4.2" fill="none" stroke="#2f7d3a" stroke-width="2.8"/><circle cx="67" cy="${cy-2.5}" r=".9" fill="#d23a3a"/><circle cx="73.5" cy="${cy}" r=".9" fill="#d23a3a"/><path d="M67 ${cy+4.5} L70 ${cy+3} L73 ${cy+4.5} L73 ${cy+2} L67 ${cy+2} Z" fill="#d23a3a"/>`}
+  const hy=roof===0?top-20:roof===1?top-5:top-14;
+  if(xs.has('hat'))g+=`<path d="M57 ${hy} Q60 ${hy-17} 72 ${hy-20} Q82 ${hy-21} 88 ${hy-10} Q80 ${hy-15} 76 ${hy-12} Q80 ${hy-6} 83 ${hy}Z" fill="#c8282e"/><circle cx="88" cy="${hy-9}" r="3.6" fill="#fff"/><rect x="54" y="${hy-3}" width="32" height="6" rx="3" fill="#fff"/>`;
+  if(xs.has('star')){const sx=xs.has('hat')?x0+8:70,sy=(xs.has('hat')?(roof===0?top-6:top-5):(roof===0?top-22:top-5))-18;g+=`<path d="M${sx} ${sy} L${sx} ${sy+16}" stroke="#a88a3a" stroke-width="1.4"/><path class="m-xstar" d="M${sx} ${sy-7} l2.1 4.4 4.8.6 -3.5 3.3 .9 4.8 -4.3-2.3 -4.3 2.3 .9-4.8 -3.5-3.3 4.8-.6z" fill="#ffcc33" stroke="#c7951c" stroke-width=".8"/>`}
+  if(xs.has('gifts'))g+=[[dx0-17,9,'#c8282e','#ffd34d'],[dx0-8,6,'#2a6fd6','#ffd34d'],[dx0+dw+3,8,'#2f7d3a','#fff'],[dx0+dw+12,6,'#e8b23a','#c8282e']].map(([x,h,c,r])=>`<rect x="${x}" y="${G+3-h}" width="${h}" height="${h}" rx="1" fill="${c}"/><path d="M${x+h/2} ${G+3-h} L${x+h/2} ${G+3} M${x} ${G+3-h/2} L${x+h} ${G+3-h/2}" stroke="${r}" stroke-width="1.3"/><circle cx="${x+h/2-1.3}" cy="${G+1.8-h}" r="1.3" fill="none" stroke="${r}"/><circle cx="${x+h/2+1.3}" cy="${G+1.8-h}" r="1.3" fill="none" stroke="${r}"/>`).join('');
+  if(xs.has('tree')){const tx=Math.max(14,x0-15);g=`<g><rect x="${tx-2.5}" y="${G-6}" width="5" height="7" fill="#6b4429"/><path d="M${tx} ${G-46} L${tx+13} ${G-6} L${tx-13} ${G-6}Z M${tx} ${G-52} L${tx+10} ${G-26} L${tx-10} ${G-26}Z" fill="#2f7d3a"/>${[[-6,-12,'#e23b3b'],[5,-16,'#ffc93d'],[-2,-24,'#3da5ff'],[4,-33,'#e23b3b'],[-4,-38,'#ffc93d']].map(([dx,dy,c])=>`<circle cx="${tx+dx}" cy="${G+dy}" r="1.8" fill="${c}"/>`).join('')}<path d="M${tx} ${G-58} l1.6 3.3 3.6.5 -2.6 2.5 .6 3.6 -3.2-1.7 -3.2 1.7 .6-3.6 -2.6-2.5 3.6-.5z" fill="#ffcc33"/></g>`+g}
+ }
  if(lux)g+=`<path d="M${x0} ${top+2} L${x0} ${G}" stroke="#d4a73a" stroke-width="2.5"/><path d="M${x1} ${top+2} L${x1} ${G}" stroke="#d4a73a" stroke-width="2.5"/><path d="M${x1+10} ${top+8} l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#f0d07a" class="m-spark"/>`;
  if(expr==='party')g+=`<g fill="#f0b85a"><path d="M12 40 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M124 30 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z"/></g><g fill="#2f7a86"><circle cx="20" cy="80" r="2.5"/><circle cx="122" cy="90" r="2.5"/></g>`;
  return `<svg viewBox="0 0 140 170" xmlns="http://www.w3.org/2000/svg" class="m-svg m-${expr}" role="img" aria-label="${esc(STAGES[st][1])}${m.name?' '+esc(m.name):''}">${g}</svg>`;
@@ -5982,7 +6000,56 @@ function build(m,stage,floors){
   let cx=0,cy,cz;if(clockFront){cy=fc+.7*s;cz=d/2+.03}else if(gable){cy=gable.y+gable.rh+.2;cz=.0;add(G(new T.BoxGeometry(.38,.42,.3)),trim,null,0,gable.y+gable.rh+.12,0);cz=.17}else{cx=w*.3;cy=R0+.34;add(G(new T.BoxGeometry(.4,.5,.3)),trim,null,cx,R0+.25,d/2-.3);cz=d/2-.14}
   add(cg,[ext.has('gold')?gold:trim,cm,cm],null,cx,cy,cz);hands.position.set(cx,cy,cz+.03);bd.add(hands);const hG=G(new T.BoxGeometry(.026,cr*.55,.01));hG.translate(0,cr*.27,0);const mG=G(new T.BoxGeometry(.018,cr*.82,.01));mG.translate(0,cr*.41,0);const hm=mat({color:'#2b2b2b'});const hh=new T.Mesh(hG,hm),mh=new T.Mesh(mG,hm);hands.add(hh,mh);
   ticks.push(()=>{const n=new Date(),mi=n.getMinutes()+n.getSeconds()/60;mh.rotation.z=-mi/60*Math.PI*2;hh.rotation.z=-((n.getHours()%12)+mi/60)/12*Math.PI*2});ticks[ticks.length-1](0);if(!clockFront)top=Math.max(top,cy+cr+.05)}
- return {holder,g,bd,eyes,pups,brows,mouths,arms,dots,ticks,top,w,d,H,fc,er,ey,s,dispose(){D.forEach(x=>x.dispose&&x.dispose())}}}
+ const xm=new Set(xmasOn(m));let xw=0;
+ if(xm.size){
+  const emi=(c,i)=>mat({color:c,emissive:c,emissiveIntensity:i,roughness:.4});
+  const xred=mat({color:'#c8282e',roughness:.6}),xgrn=mat({color:'#2f7d3a',roughness:.85,flatShading:true}),xwht=mat({color:'#ffffff',roughness:.9}),xgld=mat({color:'#ffcc33',emissive:'#ffb300',emissiveIntensity:.8,metalness:.4,roughness:.3});
+  const starGeo=r=>{const sh=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r,x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?sh.lineTo(x,y):sh.moveTo(x,y)}const ge=G(new T.ExtrudeGeometry(sh,{depth:r*.3,bevelEnabled:true,bevelThickness:r*.08,bevelSize:r*.06,bevelSegments:1}));ge.translate(0,0,-r*.15);return ge};
+  const slopeY=x=>gable.y+gable.rh*(1-Math.min(1,Math.abs(x)/gable.hw));
+  const clockTurret=ext.has('clock')&&!clockFront,hasSign=ext.has('sign');
+  if(xm.has('snow')){
+   if(gable){const a=Math.atan2(gable.rh,gable.hw),L=Math.hypot(gable.hw,gable.rh)*.72,sg=G(new T.BoxGeometry(L,.07,d+.32));[-1,1].forEach(k=>{const me=add(sg,xwht,null,k*(gable.hw*.36+Math.sin(a)*.04),gable.y+gable.rh*.64+Math.cos(a)*.04,0);me.rotation.z=-k*a})}
+   else{const sf=G(new T.BoxGeometry(w+.16,.06,.12)),ss=G(new T.BoxGeometry(.12,.06,d+.16));add(sf,xwht,null,0,yt+.21,d/2+.025);add(sf,xwht,null,0,yt+.21,-d/2-.025);add(ss,xwht,null,w/2+.025,yt+.21,0);add(ss,xwht,null,-w/2-.025,yt+.21,0)}
+   const pG=G(new T.SphereGeometry(1,14,8)),r=rnd(31);for(let i=0;i<7;i++){const a=r()*Math.PI*2,rr=Math.max(w,d)*.55+.25+r()*.3,p=add(pG,xwht,holder,Math.cos(a)*rr,.0,Math.sin(a)*rr*.8,false);p.scale.set(.16+r()*.14,.05,.12+r()*.1)}
+   const fG=G(new T.SphereGeometry(.028,8,6)),hT=top+.8,fl=[];for(let i=0;i<46;i++){const f=new T.Mesh(fG,xwht);const x=(r()-.5)*(w+1.5),z=(r()-.5)*(d+1.4),y0=r()*hT,sp=.25+r()*.25,ph=r()*6;f.position.set(x,y0,z);holder.add(f);fl.push([f,x,y0,sp,ph])}
+   ticks.push(t=>fl.forEach(([f,x,y0,sp,ph])=>{f.position.y=((y0-t*sp)%hT+hT)%hT;f.position.x=x+Math.sin(t*.9+ph)*.08}))}
+  if(xm.has('lights')){const lc=['#ff4d4d','#ffd34d','#4dff88','#4db8ff'].map(c=>emi(c,1.6)),bG=G(new T.SphereGeometry(.036,10,8));let n=0;
+   const strand=(a,b,sag,cnt)=>{for(let i=0;i<=cnt;i++){const u=i/cnt;add(bG,lc[n++%4],null,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-sag*4*u*(1-u),a[2]+(b[2]-a[2])*u,false)}};
+   const row=(y,front)=>{const zf=d/2+.07,xs=[-w/2,-w/6,w/6,w/2];if(front)for(let j=0;j<3;j++)strand([xs[j],y,zf],[xs[j+1],y,zf],.08,5);[-1,1].forEach(k=>{strand([k*(w/2+.07),y,d/2],[k*(w/2+.07),y,0],.07,4);strand([k*(w/2+.07),y,0],[k*(w/2+.07),y,-d/2],.07,4)})};
+   row(yt+.02,true);const stp=Math.max(1,Math.ceil((F-1)/5));for(let i=F-1;i>=1;i-=stp){const y=base+i*fh;row(y,!(y+.12>zLo&&y-.12<zHi))}
+   if(gable){strand([-gable.hw,gable.y+.02,gable.z+.02],[0,gable.y+gable.rh+.03,gable.z+.02],0,6);strand([0,gable.y+gable.rh+.03,gable.z+.02],[gable.hw,gable.y+.02,gable.z+.02],0,6)}
+   ticks.push(t=>lc.forEach((q,i)=>{q.emissiveIntensity=.35+1.65*(.5+.5*Math.sin(t*3.2+i*1.6))}))}
+  if(xm.has('wreath')){const wr=Math.min(.12,dw*.3),wy=dy+dh*.64,wz=dz+.1;add(G(new T.TorusGeometry(wr,wr*.4,10,26)),xgrn,null,0,wy,wz);const bG=G(new T.SphereGeometry(wr*.13,8,6));for(let i=0;i<7;i++){const a=i/7*Math.PI*2+.3;add(bG,xred,null,Math.cos(a)*wr,wy+Math.sin(a)*wr,wz+wr*.35,false)}
+   const bw=G(new T.ConeGeometry(wr*.32,wr*.6,10));[-1,1].forEach(k=>{const me=add(bw,xred,null,k*wr*.28,wy-wr*.95,wz+wr*.3,false);me.rotation.z=k*Math.PI/2})}
+  let hatAt=null;
+  if(xm.has('hat')){const hr=Math.min(.34,.26*s+.06),hat=new T.Group();
+   const brim=new T.Mesh(G(new T.TorusGeometry(hr,hr*.28,12,30)),xwht);brim.rotation.x=Math.PI/2;hat.add(brim);
+   const low=new T.Mesh(G(new T.CylinderGeometry(hr*.55,hr*.95,hr*1.1,24)),xred);low.position.y=hr*.55;hat.add(low);
+   const up=new T.Group();up.position.y=hr*1.08;up.rotation.z=-1.05;hat.add(up);const cone=new T.Mesh(G(new T.ConeGeometry(hr*.55,hr*1.3,22)),xred);cone.position.y=hr*.62;up.add(cone);const pom=new T.Mesh(G(new T.SphereGeometry(hr*.27,16,12)),xwht);pom.position.y=hr*1.3;up.add(pom);
+   hat.traverse(o=>{if(o.isMesh)o.castShadow=true});let hx=0,hy,hz;
+   if(gable){hx=clockTurret?-gable.hw*.42:0;hy=slopeY(hx)-hr*.15;hz=d*.12;hat.rotation.z=hx?Math.atan2(gable.rh,gable.hw)*.6:0}
+   else if(hasSign){const sw=clockTurret?w*.5:w*.8,sx=clockTurret?-w*.18:0;hx=sx+sw*.3;hy=R0+.32+sw/4-.02;hz=d/2-.12;hat.rotation.z=-.18}else{hy=yt+.2;hz=d/2-.1}
+   hat.position.set(hx,hy,hz);hat.rotation.y=-.25;bd.add(hat);hatAt=[hx,hz];top=Math.max(top,hy+hr*2.1);
+   ticks.push(t=>{up.rotation.z=-1.05+Math.sin(t*1.7)*.08})}
+  if(xm.has('star')){const sr=.17*Math.min(1.3,s),sm=new T.Mesh(starGeo(sr),xgld);let px=0,pz,py;
+   if(gable){px=hatAt?-gable.hw*.45:0;if(hatAt&&hatAt[0])px=gable.hw*.45*(stage<=1?-1:1);if(stage<=1&&px>0)px=-px;py=slopeY(px);pz=hatAt&&!hatAt[0]&&!px?-d*.3:0}
+   else{pz=-d*.36;py=R0}
+   const pl=.42;add(G(new T.CylinderGeometry(.016,.02,pl,8)),gold,null,px,py+pl/2,pz);sm.position.set(px,py+pl+sr*.8,pz);bd.add(sm);top=Math.max(top,py+pl+sr*1.8);
+   ticks.push(t=>{sm.rotation.y=t*.9;xgld.emissiveIntensity=.7+.35*Math.sin(t*2.4)})}
+  if(xm.has('tree')){const tS=Math.min(1.25,.85+stage*.07),tx=-((lux?(w+.55)/2+.1:w/2)+.36+.12*tS),tz=-d*.28,tr=new T.Group();tr.position.set(tx,0,tz);tr.scale.setScalar(tS);holder.add(tr);
+   const tadd=(geo,ma,x,y,z)=>{const me=new T.Mesh(geo,ma);me.position.set(x,y,z);me.castShadow=true;tr.add(me);return me};
+   tadd(G(new T.CylinderGeometry(.07,.08,.2,10)),mat({color:'#6b4429',roughness:.9}),0,.1,0);
+   [[.42,.46,.38],[.33,.4,.62],[.23,.34,.84]].forEach(([r0,h,y])=>tadd(G(new T.ConeGeometry(r0,h,9)),xgrn,0,y,0));
+   const oc=['#e23b3b','#ffd34d','#4db8ff','#ffffff'].map(c=>emi(c,.5)),oG=G(new T.SphereGeometry(.035,10,8)),r=rnd(17);
+   for(let i=0;i<14;i++){const lay=i%3,R=[.36,.28,.19][lay],Y=[.28,.53,.76][lay],a=r()*Math.PI*2;tadd(oG,oc[i%4],Math.cos(a)*R*.9,Y+r()*.06,Math.sin(a)*R*.9)}
+   const ts=new T.Mesh(starGeo(.075),xgld);ts.position.set(0,1.06,0);tr.add(ts);
+   const gx=[[.22,.07,'#c8282e'],[-.2,.06,'#2a6fd6'],[.02,.05,'#e8b23a']];gx.forEach(([x,h,c])=>{tadd(G(new T.BoxGeometry(h*1.6,h*1.6,h*1.6)),mat({color:c,roughness:.6}),x,h*.8,.3)});
+   xw=Math.max(0,(Math.abs(tx)+.42*tS)*2-w)}
+  if(xm.has('gifts')){const gs=[[dw/2+.46,.15,'#c8282e','#ffd34d'],[dw/2+.68,.1,'#2f7d3a','#ffffff'],[-(dw/2+.5),.13,'#2a6fd6','#ffd34d'],[-(dw/2+.68),.08,'#e8b23a','#c8282e']];
+   gs.forEach(([x,h,c,rc],i)=>{const z=dz+.34+(i%2)*.06,bx=add(G(new T.BoxGeometry(h,h,h)),mat({color:c,roughness:.55}),null,x,dy+h/2,z);bx.rotation.y=i*.5;const rm=mat({color:rc,roughness:.5});
+    const r1=new T.Mesh(G(new T.BoxGeometry(h+.006,h+.006,h*.2)),rm),r2=new T.Mesh(G(new T.BoxGeometry(h*.2,h+.006,h+.006)),rm);bx.add(r1,r2);const bw=new T.Mesh(G(new T.TorusGeometry(h*.16,h*.06,6,12)),rm);bw.position.y=h/2+h*.1;bx.add(bw)})}
+ }
+ return {holder,g,bd,eyes,pups,brows,mouths,arms,dots,ticks,top,w,xw,d,H,fc,er,ey,s,dispose(){D.forEach(x=>x.dispose&&x.dispose())}}}
 
 const FACE={idle:{eye:1,sq:0,brow:0,browR:0,mouth:'smile',tilt:0},happy:{eye:1,sq:.4,brow:.15,browR:0,mouth:'open',tilt:0},party:{eye:1.05,sq:.55,brow:.3,browR:0,mouth:'open',tilt:0},think:{eye:.95,sq:.1,brow:.1,browR:.35,mouth:'flat',tilt:.07},wow:{eye:1.25,sq:0,brow:.6,browR:0,mouth:'o',tilt:0}};
 function pose(c,F,blink,look){c.eyes.forEach(e=>e.scale.set(F.eye,F.eye*(1-F.sq*.5)*blink,1));c.pups.forEach(p=>{p.position.x=look[0]*c.er*.38;p.position.y=look[1]*c.er*.32});
@@ -6016,11 +6083,11 @@ function update(t,dt){const c=cur;if(!c)return;const rm=RM.matches;
  // confetti
  for(let i=st.conf.length-1;i>=0;i--){const q=st.conf[i];q.life-=dt;if(q.life<=0){scene.remove(q.m);st.conf.splice(i,1);continue}q.v.y-=6*dt;q.m.position.addScaledVector(q.v,dt);q.m.rotation.x+=q.r*dt;q.m.rotation.y+=q.r*.7*dt}}
 function confetti(){if(RM.matches||!cur)return;for(let i=0;i<40;i++){const me=new T.Mesh(st.confG,st.confM[i%st.confM.length]);me.position.set((Math.random()-.5)*cur.w,cur.top*.9,(Math.random()-.2)*cur.d);scene.add(me);st.conf.push({m:me,v:new T.Vector3((Math.random()-.5)*3.2,2.4+Math.random()*2.2,.6+Math.random()*1.6),r:6+Math.random()*8,life:1.6+Math.random()*.5})}}
-function fit(){if(!cur||!cw||!ch)return;if(mode==='mini'){const a=cw/ch,tn=Math.tan(cam.fov*Math.PI/360),lo=Math.max(0,cur.fc-1.05*cur.s),hi=Math.min(cur.top+.15,cur.fc+1.05*cur.s),wid=cur.w+.6,dist=Math.max((hi-lo)/(1.9*tn),(wid/2)/(tn*a))*1.02+cur.d*.5,cy=(lo+hi)/2;cam.aspect=a;cam.position.set(0,cy+dist*.1,dist);cam.lookAt(0,cy,0);cam.updateProjectionMatrix();return}const a=cw/ch,tn=Math.tan(cam.fov*Math.PI/360),top=cur.top+(mode==='mini'?.2:mode==='thumb'?.12:.55),wid=Math.max(cur.w,cur.d)+(mode==='mini'?.75:mode==='thumb'?.55:1.15),gnd=mode==='big'?-.84:-.92;
+function fit(){if(!cur||!cw||!ch)return;if(mode==='mini'){const a=cw/ch,tn=Math.tan(cam.fov*Math.PI/360),lo=Math.max(0,cur.fc-1.05*cur.s),hi=Math.min(cur.top+.15,cur.fc+1.05*cur.s),wid=cur.w+.6,dist=Math.max((hi-lo)/(1.9*tn),(wid/2)/(tn*a))*1.02+cur.d*.5,cy=(lo+hi)/2;cam.aspect=a;cam.position.set(0,cy+dist*.1,dist);cam.lookAt(0,cy,0);cam.updateProjectionMatrix();return}const a=cw/ch,tn=Math.tan(cam.fov*Math.PI/360),top=cur.top+(mode==='mini'?.2:mode==='thumb'?.12:.55),wid=Math.max(cur.w+(mode==='mini'?0:cur.xw||0),cur.d)+(mode==='mini'?.75:mode==='thumb'?.55:1.15),gnd=mode==='big'?-.84:-.92;
  const dist=Math.max(top/((1-gnd-.06)*tn),(wid/2)/(tn*a))*1.04+cur.d*.5;cam.aspect=a;const ty=-gnd*dist*tn;cam.position.set(0,ty+dist*.12,dist);cam.lookAt(0,ty,0);cam.updateProjectionMatrix()}
 function resize(){if(!R||!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;if(w!==cw||h!==ch){cw=w;ch=h;R.setSize(w,h,false);fit()}kick()}
 const vis=el=>el&&el.isConnected&&el.getClientRects().length>0;
-function setModel(){const m=mGet(),op=obraPts(),stg=stageOf(op),fl=floorsAt(op),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,m.name,stg,fl]);if(k===curKey&&cur)return;if(cur){scene.remove(cur.holder);cur.dispose()}cur=build(m,stg,fl);curKey=k;scene.add(cur.holder);fit()}
+function setModel(){const m=mGet(),op=obraPts(),stg=stageOf(op),fl=floorsAt(op),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,xmasOn(m),m.name,stg,fl]);if(k===curKey&&cur)return;if(cur){scene.remove(cur.holder);cur.dispose()}cur=build(m,stg,fl);curKey=k;scene.add(cur.holder);fit()}
 function frame(now){raf=0;if(!R||!vis(host)||document.hidden)return;const t=now/1000;if((mode==='mini'||mode==='home')&&!st.anim&&t-lastDraw<1/31){raf=requestAnimationFrame(frame);return}const dt=Math.min(.05,t-(last||t));last=t;lastDraw=t;update(t,dt);R.render(scene,cam);raf=requestAnimationFrame(frame)}
 function kick(){if(!raf&&R)raf=requestAnimationFrame(frame)}
 function mount(h,md){if(!h||!init())return false;
@@ -6029,7 +6096,7 @@ function mount(h,md){if(!h||!init())return false;
  setModel();resize();return true}
 function play(type,holdMs){if(!R)return;const t=performance.now()/1000,H={happy:.34,party:.62,wow:.14}[type]||0,dur={happy:.85,party:1.5,wow:.7,wave:1.3,think:.01}[type]||.01;
  const h=mode==='mini'?H*.55:H;st.anim=type==='idle'?null:{type,t0:t,dur,h};st.face=type==='wave'?'happy':type;st.holdUntil=holdMs?t+holdMs/1000:t+dur+.6;if(type==='idle'){st.face='idle';st.holdUntil=0}if(type==='party')confetti();kick()}
-function thumbs(){if(!init())return null;const m=mGet(),op=obraPts(),cs=stageOf(op),cf=floorsAt(op),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,m.name,cs,cf]);if(thumbC.k===k)return thumbC.v;
+function thumbs(){if(!init())return null;const m=mGet(),op=obraPts(),cs=stageOf(op),cf=floorsAt(op),k=JSON.stringify([m.color,m.win,m.mat,m.roof,m.door,m.ext,xmasOn(m),m.name,cs,cf]);if(thumbC.k===k)return thumbC.v;
  const sw=cw,sh=ch,sm=mode,prev=cur;if(prev)prev.holder.visible=false;mode='thumb';const confVis=st.conf.map(q=>q.m.visible);st.conf.forEach(q=>q.m.visible=false);cw=150;ch=190;R.setSize(cw,ch,false);
  const out=STAGES.map((_,i)=>{const c=build(m,i,i===cs?cf:FLR[i][0]);scene.add(c.holder);c.holder.rotation.y=.45;cur=c;fit();pose(c,FACE.happy,1,[0,0]);R.render(scene,cam);const u=R.domElement.toDataURL('image/png');scene.remove(c.holder);c.dispose();return u});
  cur=prev;mode=sm;if(prev)prev.holder.visible=true;st.conf.forEach((q,i)=>q.m.visible=confVis[i]);cw=sw;ch=sh;if(cw){R.setSize(cw,ch,false)}fit();if(cur&&cw){update(performance.now()/1000,0);R.render(scene,cam)}thumbC={k,v:out};return out}
@@ -6046,12 +6113,13 @@ function renderBuild(){
  const locked=[...['win','mat','roof','door'].flatMap(k=>MB[k].map((o,i)=>[k,i,o[0]])),...MB.ext.map(o=>['ext',o[0],o[1]])].filter(([k,i])=>!optOk(k,i)).sort((a,b)=>optReq(a[0],a[1])-optReq(b[0],b[1]));
  $('#bopts').innerHTML=`<div class="m-row"><span class="small">Nome do prédio</span><input type="text" id="bname" placeholder="Ex.: Edifício Ana" value="${esc(m.name)}" maxlength="18"></div>
  <div class="m-row"><span class="small">Cor da fachada</span><div class="chips">${MB.color.map((c,i)=>`<button class="m-sw ${m.color===i?'on':''}" data-k="color" data-v="${i}" style="background:${c[0]}" title="${esc(c[1])}" aria-label="${esc(c[1])}"></button>`).join('')}</div></div>
+ ${xmasSeason()?`<div class="m-row xmas-row"><span class="small">🎄 Enfeites de Natal (até 6 de janeiro, livres para todos)</span><div class="chips">${XMAS.map(o=>`<button class="chip ${(m.xmas||[]).includes(o[0])?'on':''}" data-k="xmas" data-v="${o[0]}">${esc(o[1])}</button>`).join('')}<button class="chip" data-k="xmasall" data-v="1">${XMAS.every(o=>(m.xmas||[]).includes(o[0]))?'Tirar todos':'✨ Decorar tudo'}</button></div></div>`:''}
  ${row('win','Janelas')}${row('mat','Acabamento')}${row('roof','Topo')}${row('door','Entrada')}
  <div class="m-row"><span class="small">Adereços (pode escolher vários)</span><div class="chips">${MB.ext.map(o=>{const ok=optOk('ext',o[0]);return `<button class="chip ${m.ext.includes(o[0])?'on':''}" data-k="ext" data-v="${o[0]}" ${ok?'':'disabled'} title="${ok?'':esc(optWhy('ext',o[0]))}">${ok?'':'🔒 '}${esc(o[1])}</button>`}).join('')}</div></div>
  <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bon" ${m.on!==false?'checked':''}> Mostrar o prédio nos exercícios e na tela inicial</label>
  ${locked.length?`<details><summary class="small" style="cursor:pointer;min-height:32px">O que ainda vai liberar (${locked.length})</summary><ul class="small" style="padding-left:18px;margin:6px 0 0;display:grid;gap:4px">${locked.map(([k,i,n])=>`<li><b>${esc(n)}</b>: ${esc(optWhy(k,i).replace('Libera ','').replace(/^com: /,''))}</li>`).join('')}</ul></details>`:'<p class="small">Tudo liberado. Que prédio!</p>'}`;
  const commitM=(anim)=>{S.mascot=m;save();if(M3&&M3.ok()){renderBuild();if(anim)M3.play('party');return}$('#bprev').innerHTML=mascotSVG(m,anim||'happy');renderBuild();if(anim){$('#bprev').innerHTML=mascotSVG(m,'party');setTimeout(()=>{const p=$('#bprev');if(p)p.innerHTML=mascotSVG(mGet(),'happy')},800)}};
- $('#bopts').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;const k=b.dataset.k;if(k==='ext'){const v=b.dataset.v;m.ext=m.ext.includes(v)?m.ext.filter(x=>x!==v):[...m.ext,v]}else m[k]=+b.dataset.v;commitM('party')};
+ $('#bopts').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;const k=b.dataset.k;if(k==='xmas'||k==='xmasall'){const cur=Array.isArray(m.xmas)?m.xmas:[],v=b.dataset.v;m.xmas=k==='xmasall'?(XMAS.every(o=>cur.includes(o[0]))?[]:XMAS.map(o=>o[0])):cur.includes(v)?cur.filter(x=>x!==v):[...cur,v]}else if(k==='ext'){const v=b.dataset.v;m.ext=m.ext.includes(v)?m.ext.filter(x=>x!==v):[...m.ext,v]}else m[k]=+b.dataset.v;commitM('party')};
  $('#bname').onchange=e=>{m.name=e.target.value.trim();commitM()};$('#bon').onchange=e=>{m.on=e.target.checked;S.mascot=m;save()};
 }
 $('#bprev').addEventListener('click',()=>{if(M3&&M3.ok()){if(!M3.dragged())M3.play(['happy','party','wow','wave'][Math.floor(Math.random()*4)]);return}const r=['happy','party','wow'][Math.floor(Math.random()*3)];$('#bprev').innerHTML=mascotSVG(mGet(),r);setTimeout(()=>{const p=$('#bprev');if(p)p.innerHTML=mascotSVG(mGet(),'happy')},900)});
