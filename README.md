@@ -80,6 +80,16 @@ A aba **Claude** organiza cada sessão em 4 passos:
 
 Depois disso, **Encerrar sessão** zera o relatório para a próxima vez. Pede confirmação com um segundo toque.
 
+### Plano gratuito: tamanho da aula e respostas cortadas
+
+O app não consegue ver quanto sobra do limite do plano gratuito (o Claude não mostra isso para apps). Por isso ele se guia pelo que dá para medir: se a resposta chegou inteira ou cortada.
+
+- **Tamanho da aula** (passo 1 da aba Claude): *Automático*, *Mini* (5 a 6 exercícios), *Leve* (7 a 8) ou *Normal* (12 a 15, pelo plano 70/30). O Automático começa no Leve, diminui um tamanho a cada resposta cortada e volta a crescer depois de 3 aulas inteiras seguidas.
+- **Resposta enxuta:** os pedidos de aula, escuta e prova pedem JSON minificado, explicações curtas e o glossário por último, para que um corte leve o glossário e não os exercícios. Nos tamanhos Mini e Leve, a Escuta pede 2 episódios.
+- **Aula pela metade:** quando a resposta vem cortada, o app guarda os exercícios que chegaram completos. A aula já pode ser jogada.
+- **Copiar continuar:** copia um pedido para colar na mesma conversa do Claude. A resposta colada no passo 2 é juntada na mesma aula, sem repetir exercícios. Se cortar de novo, repita. *Deixar a aula assim* encerra. A prova de nível só entra completa.
+- Essa pendência fica só no aparelho (não vai no QR).
+
 ### Comandos que o Claude entende
 Os comandos já vão prontos nos botões do app.
 
