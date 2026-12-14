@@ -104,6 +104,7 @@ main{padding-top:clamp(24px,3vw,40px);padding-bottom:calc(80px + env(safe-area-i
 .stars .on{color:var(--acc)}
 .stars .off{color:var(--line)}
 .lesson:hover{transform:translateY(-2px)}
+textarea.autoh{max-height:60vh;overflow-y:auto;line-height:1.5}
 textarea.grow{display:block;resize:vertical;min-height:52px;max-height:45vh;overflow-y:auto;line-height:1.45;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 textarea,input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surf);padding:10px 12px;font-size:16px}
 input[type=range]{width:100%;accent-color:var(--pri)}
@@ -5218,6 +5219,8 @@ function say(text,rate=1,onend,vofs=0){
  busy?setTimeout(run,120):run();
 }
 document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}});
+const fitTall=el=>{const y=scrollY;el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,Math.round(innerHeight*.6))+'px';scrollTo(0,y)};
+['input','focusin'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&t.matches&&t.matches('textarea.autoh'))fitTall(t)}));
 function growBox(el,go){if(!el)return;const fit=()=>{el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,Math.round(innerHeight*.45))+'px'};el.addEventListener('input',fit);el.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go()}};requestAnimationFrame(fit)}
 function toast(msg){const n=$$('.toast').length;const t=document.createElement('div');t.className='toast';t.style.bottom=(24+n*58)+'px';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 function confetti(){
@@ -5603,7 +5606,7 @@ function renderDiary(){
  $('#diarytoday').innerHTML=`<p class="kind">${esc(today().split('-').reverse().join('/'))} · nível ${esc(lv)} · meta ${min} palavras</p>
  <h3 style="font-size:clamp(20px,3vw,26px);line-height:1.25">${esc(pr.en)}</h3><p class="small">${esc(pr.pt)}${focus?` · Tente usar: <b>${esc(focus)}</b>`:''}</p>
  ${ent?'':'<div class="row"><button class="btn" id="dnext">Outro tema</button></div>'}
- <textarea id="dtext" placeholder="Write here, in English. Não se preocupe com erros: o Claude corrige." style="min-height:180px">${esc(draft)}</textarea>
+ <textarea id="dtext" class="autoh" placeholder="Write here, in English. Não se preocupe com erros: o Claude corrige." style="min-height:180px">${esc(draft)}</textarea>
  <div class="row" style="justify-content:space-between;align-items:center"><span class="small" id="dcount"></span><div class="row"><button class="btn" id="dnow">Corrigir agora</button><button class="btn y" id="dsend">${ent?'Salvar alterações':'Salvar página'}</button></div></div>
  <p class="small" id="dstate">${ent?(ent.fix?'Página corrigida. A correção está no histórico abaixo.':ent.now?'Você pediu a correção agora: cole a resposta do Claude aqui embaixo.':'Página salva. A correção vem junto no relatório de fim de sessão (aba Claude, passo 4).'):'Ao salvar, a página vai junto no relatório de fim de sessão e o Claude corrige tudo de uma vez. Se escreveu sem fazer aula, use <b>Corrigir agora</b>.'}</p>
  <details ${ent&&ent.now&&!ent.fix?'open':''}><summary class="small" style="cursor:pointer;min-height:32px">Colar a correção do Claude (quando usar Corrigir agora)</summary>
@@ -6316,7 +6319,7 @@ R.card=(it,done)=>{
 };
 R.write=(it,done)=>{
  const min=it.min||30;
- stage.innerHTML=head('Escreva')+`<p class="panel" style="margin-bottom:14px;font-size:18px">${esc(it.prompt)}</p><textarea id="wt" placeholder="Write here..." spellcheck="false"></textarea><div class="meter" style="margin-top:10px"><b id="wb" style="width:0"></b></div><div class="row between" style="margin-top:10px"><span class="small" id="wc">0 de ${min} palavras</span><button class="btn y" id="wok" disabled>Entregar</button></div><p class="small" style="margin-top:8px">O texto entra no relatório e o Claude corrige com explicação de cada erro.</p>`;
+ stage.innerHTML=head('Escreva')+`<p class="panel" style="margin-bottom:14px;font-size:18px">${esc(it.prompt)}</p><textarea id="wt" class="autoh" placeholder="Write here..." spellcheck="false"></textarea><div class="meter" style="margin-top:10px"><b id="wb" style="width:0"></b></div><div class="row between" style="margin-top:10px"><span class="small" id="wc">0 de ${min} palavras</span><button class="btn y" id="wok" disabled>Entregar</button></div><p class="small" style="margin-top:8px">O texto entra no relatório e o Claude corrige com explicação de cada erro.</p>`;
  const wt=$('#wt');wt.oninput=()=>{const n=wt.value.trim().split(/\s+/).filter(Boolean).length;$('#wc').textContent=`${n} de ${min} palavras`;$('#wb').style.width=Math.min(100,n/min*100)+'%';$('#wok').disabled=n<Math.ceil(min*.6)};
  $('#wok').onclick=()=>{S.sess.writing.push({prompt:it.prompt,text:wt.value.trim()});S.cnt.write++;save();wt.disabled=true;$('#wok').disabled=true;done(null)};
 };
