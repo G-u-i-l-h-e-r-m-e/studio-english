@@ -373,7 +373,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   <div class="sec">
    <h2>Aulas</h2>
    <p>O app já traz aulas prontas do A1 ao C2 (3 por nível). As aulas novas vêm do Claude, feitas para o seu nível, seus temas e seus erros (aba Claude).</p>
-   <div class="chips" id="lvfilter"></div>
+   <div class="row between" style="align-items:center;gap:10px"><div class="chips" id="lvfilter"></div><div class="seg" id="lsort" role="group" aria-label="Ordem das aulas"><button data-s="rec">Mais recentes</button><button data-s="trail">Ordem da trilha</button></div></div>
    <div class="grid" id="lessons"></div>
   </div>
  </section>
@@ -5250,7 +5250,7 @@ function sndDiag(){const ss=window.speechSynthesis,all=ss?ss.getVoices():[],en=a
   `Voz sintetizada: ${ss?'existe':'NÃO existe'}`,`Vozes no aparelho: ${all.length} (inglês: ${en.length}, do próprio aparelho: ${en.filter(v=>v.localService).length})`,
   `Voz escolhida: ${v1?v1.name+' · '+v1.lang+(v1.localService?' · do aparelho':' · online'):'nenhuma, usa a padrão'}${SND.local?' (modo voz do aparelho ligado)':''}`,
   `Estado agora: ${ss?(ss.speaking?'falando':'parado')+(ss.pending?', com fila':'')+(ss.paused?', PAUSADO':''):'-'}`,
-  `Versão: v33`].join('\n')}
+  `Versão: v34`].join('\n')}
 /* botão de ajuda do som dentro dos exercícios com áudio (v33) */
 let SNDTXT='';
 function sndHelp(){let o=$('#sndhelp');if(o)o.remove();o=document.createElement('div');o.id='sndhelp';o.className='overlay';
@@ -5380,6 +5380,10 @@ function weakRows(limit){
  if(!rows.length)return '<p class="small">Ainda sem dados. Faça uma aula e os seus pontos fracos aparecem aqui.</p>';
  return rows.slice(0,limit).map(([k,p,n])=>`<div class="wrow ${p<.7?'bad':''}"><span>${esc(catName(k))} <span class="small">(${n})</span></span><div class="meter"><b style="width:${Math.round(p*100)}%"></b></div><span>${Math.round(p*100)}%</span></div>`).join('');
 }
+const packTs=p=>{const id=String(p.id||''),r=(S.recent||{})[id]||0,m=/^p-(\d+)/.exec(id),d=S.done[id];return Math.max(r,m?+m[1]:0,d&&d.last?Date.parse(d.last+'T12:00'):0)};
+function recLbl(p){const id=String(p.id||''),r=(S.recent||{})[id]||(S.done[id]&&S.done[id].last?Date.parse(S.done[id].last+'T12:00'):0);
+ if(!r)return id.startsWith('p-')?'Nova, ainda não aberta':'';const t=today(new Date(r)),n=Math.round((Date.parse(today()+'T12:00')-Date.parse(t+'T12:00'))/864e5);
+ return 'Aberta '+(n<=0?'hoje':n===1?'ontem':n<7?'há '+n+' dias':'em '+t.slice(8)+'/'+t.slice(5,7))}
 function nextPack(){const lv=S.profile.level;const ps=allPacks().filter(p=>!lv||p.level===lv);const un=ps.filter(p=>!S.done[p.id]);
  if(un.length>1){const pl=usePlan();if(pl.ready){const sc=p=>{const it=expandItems(p.items||[]);if(!it.length)return 0;return .7*it.filter(x=>pl.fav.includes(x.t)).length/it.length+.3*it.filter(x=>isWeakIt(pl,x)).length/it.length};return un.map((p,i)=>[p,sc(p)-i*1e-6]).sort((a,b)=>b[1]-a[1])[0][0]}}
  return un[0]||ps[0]||allPacks()[0]}
@@ -5396,10 +5400,13 @@ function renderHome(){
  {const t=trailInfo();$('#hometrail').textContent=`Trilha ${t.lv}: ${t.dom} de ${t.total} conceitos`;$('#hometrailbar').style.width=(t.total?t.dom/t.total*100:0)+'%'}
  if(lvFilter===null)lvFilter=S.profile.level||'all';
  $('#lvfilter').innerHTML=[['all','Todos'],...LEVELS.map(l=>[l[0],l[0]]),['mine','Do Claude']].map(([k,t])=>`<button class="chip ${lvFilter===k?'on':''}" data-k="${k}">${t}</button>`).join('');
- const ps=allPacks().filter(p=>lvFilter==='all'||(lvFilter==='mine'?!p.id.startsWith('b-'):p.level===lvFilter));
- $('#lessons').innerHTML=ps.length?ps.map(p=>{const d=S.done[p.id];const st=d?d.stars:0;return `<button class="lesson" data-id="${esc(p.id)}"><span class="lv">${esc(p.level||'')}<em>${p.id.startsWith('b-')?'pronta':'do Claude'}</em></span><span class="bd"><strong>${esc(p.title)}</strong><span class="small">${esc(p.topic||'')} · ${p.items.length} exercícios</span><span class="stars">${[0,1,2].map(i=>`<span class="${i<st?'on':'off'}">★</span>`).join('')}</span></span></button>`}).join(''):'<div class="empty">Nenhuma aula aqui ainda. Na aba Claude, copie o pedido de aula e cole a resposta.</div>';
+ let ps=allPacks().filter(p=>lvFilter==='all'||(lvFilter==='mine'?!p.id.startsWith('b-'):p.level===lvFilter));
+ const srt=S.lsort==='trail'?'trail':'rec';$$('#lsort button').forEach(b=>b.classList.toggle('on',b.dataset.s===srt));
+ if(srt==='rec')ps=ps.map((p,i)=>[p,packTs(p),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>x[0]);
+ $('#lessons').innerHTML=ps.length?ps.map(p=>{const d=S.done[p.id];const st=d?d.stars:0;return `<button class="lesson" data-id="${esc(p.id)}"><span class="lv">${esc(p.level||'')}<em>${p.id.startsWith('b-')?'pronta':'do Claude'}</em></span><span class="bd"><strong>${esc(p.title)}</strong><span class="small">${esc(p.topic||'')} · ${p.items.length} exercícios</span>${(l=>l?`<span class="small" style="color:var(--pri);font-weight:700">${esc(l)}</span>`:'')(recLbl(p))}<span class="stars">${[0,1,2].map(i=>`<span class="${i<st?'on':'off'}">★</span>`).join('')}</span></span></button>`}).join(''):'<div class="empty">Nenhuma aula aqui ainda. Na aba Claude, copie o pedido de aula e cole a resposta.</div>';
  drawTower();
 }
+$('#lsort').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.lsort=b.dataset.s;save();renderHome()}});
 $('#lvfilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lvFilter=b.dataset.k;renderHome()}});
 $('#lessons').addEventListener('click',e=>{const b=e.target.closest('.lesson');if(b)startPack(getPack(b.dataset.id))});
 $('#cont').onclick=()=>{const p=nextPack();if(p){useSrcNext='sugerida';startPack(p)}};
@@ -5420,6 +5427,7 @@ function withAudio(items,opts){if(opts.exam||opts.place||opts.miss||opts.items||
 const audioMd=()=>`ÁUDIO OBRIGATÓRIO: inclua pelo menos ${lszCur()<3?1:2} ${lszCur()<3?'item':'itens'} de ouvir ("listen" com diálogo curto ou "dict" com uma frase), mesmo numa aula pequena, mesmo que não estejam entre os formatos favoritos dela.\n`;
 function startPack(pack,opts={}){
  if(!pack)return;
+ if(pack.id&&!opts.exam&&!opts.place&&!opts.miss){const R=S.recent||(S.recent={});R[pack.id]=Date.now();Object.keys(R).sort((a,b)=>R[b]-R[a]).slice(80).forEach(k=>{R[k]=undefined});S.recent=JSON.parse(JSON.stringify(R));save()}
  P={pack,items:withAudio(expandItems(opts.items||pack.items),opts),i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,miss:!!opts.miss,examRes:[]};
  P.src=useStart(pack,opts);
  show('play');fresh();
