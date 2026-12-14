@@ -104,6 +104,7 @@ main{padding-top:clamp(24px,3vw,40px);padding-bottom:calc(80px + env(safe-area-i
 .stars .on{color:var(--acc)}
 .stars .off{color:var(--line)}
 .lesson:hover{transform:translateY(-2px)}
+#sndpill{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;font:inherit;font-size:14px;font-weight:700;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--surf);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.15);cursor:pointer;max-width:calc(100% - 24px)}#sndpill.sp-play{border-color:var(--ok);color:var(--ok)}#sndpill.sp-stuck,#sndpill.sp-err{border-color:var(--err);color:var(--err);background:var(--errbg)}#sndpill[hidden]{display:none}
 textarea.autoh{max-height:60vh;overflow-y:auto;line-height:1.5}
 textarea.grow{display:block;resize:vertical;min-height:52px;max-height:45vh;overflow-y:auto;line-height:1.45;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 textarea,input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surf);padding:10px 12px;font-size:16px}
@@ -537,6 +538,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
      <label>Segunda voz (diálogos)<select id="pvoice2"></select></label>
      <label>Velocidade: <span id="prateval"></span><input type="range" id="prate" min="0.7" max="1.2" step="0.05"></label>
      <div class="row"><button class="btn y" id="ptest">Ouvir exemplo</button><button class="btn" id="ptest2">Ouvir diálogo</button></div>
+     <div id="snddiag"></div>
      <details><summary class="small" style="cursor:pointer;min-height:32px">Como conseguir vozes mais naturais</summary><ul class="small" style="padding-left:18px;margin:8px 0 0;display:grid;gap:6px"><li>Windows: use o Microsoft Edge, que tem vozes Online (Natural), como Aria, Jenny e Guy.</li><li>Chrome: escolha Google US English ou Google UK English.</li><li>iPhone e Mac: Ajustes, Acessibilidade, Conteúdo Falado, Vozes, Inglês. Baixe uma voz Aprimorada ou Premium (Ava, Samantha, Daniel) e volte aqui.</li><li>Android: Configurações, Conversão de texto em voz, mecanismo do Google, e instale os dados de voz em inglês.</li></ul></details>
     </div>
     <div class="panel"><h3>Conquistas</h3><div class="badges" id="badges"></div></div>
@@ -5194,31 +5196,89 @@ const vScore=v=>(/natural|neural|online/i.test(v.name)?6:0)+(/premium|enhanced|a
 const loadVoices=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)&&vScore(v)>=0);VOICES.sort((a,b)=>vScore(b)-vScore(a));if($('#v-profile').classList.contains('on'))fillVoices()}catch(e){}};
 const pickVoices=()=>{const v1=VOICES.find(v=>v.name===S.voice.name)||VOICES[0];const v2=VOICES.find(v=>v.name===S.voice.name2)||VOICES.find(v=>v!==v1&&v1&&v.lang.slice(0,5)===v1.lang.slice(0,5))||VOICES.find(v=>v!==v1);return [v1,v2]};
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-/* voz mais resistente (v29): retoma a voz pausada, espera o cancel terminar, segura as falas na memória e avisa quando o som não sai */
+/* voz com estado visível (v32): mostra se está preparando, tocando, travada ou sem voz; se a voz escolhida não começa, tenta sozinha a voz do próprio aparelho */
 let UTT=[],SAYWARN=0;
-function sayFail(why){if(SAYWARN&&Date.now()-SAYWARN<60000)return;SAYWARN=Date.now();try{speechSynthesis.cancel()}catch(e){}
- toast(why==='novoice'?'Não achei voz em inglês neste aparelho. Instale uma em Configurações do celular, em Saída de texto para fala.':'O som não saiu. Confira o volume, o modo silencioso e a voz em Perfil, e toque de novo.')}
-function say(text,rate=1,onend,vofs=0){
+const SND={st:'idle',voice:'',local:false,log:[],last:null};
+function sndLog(m){const d=new Date();SND.log.push(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')+' '+m);if(SND.log.length>14)SND.log.shift();const l=$('#sndlog');if(l)l.textContent=SND.log.join('\n')}
+function sndSet(st,msg){SND.st=st;let p=$('#sndpill');if(!p){p=document.createElement('button');p.id='sndpill';p.type='button';document.body.appendChild(p);
+  p.onclick=()=>{if(SND.st==='stuck'||SND.st==='err'){sndUnstick();if(SND.last)say(...SND.last)}else if(SND.st==='play'||SND.st==='wait'){try{speechSynthesis.cancel()}catch(e){}sndSet('idle')}}}
+ clearTimeout(p._t);p.className='sp-'+st;p.textContent=msg||'';p.hidden=st==='idle';
+ if(st==='done'){p.hidden=false;p._t=setTimeout(()=>{p.hidden=true},1200)}}
+function sndUnstick(){try{speechSynthesis.cancel();speechSynthesis.resume()}catch(e){}UTT=[];sndLog('destravar: cancel + resume');sndSet('idle')}
+function sayFail(why){sndLog('falhou: '+why);
+ if(why==='novoice'){sndSet('err','🔇 Sem voz em inglês neste aparelho');}
+ else if(why==='not-allowed'){sndSet('err','🔇 O navegador bloqueou o som. Toque aqui para tentar de novo');}
+ else sndSet('stuck','⚠️ A voz travou. Toque aqui para destravar');
+ if(SAYWARN&&Date.now()-SAYWARN<60000)return;SAYWARN=Date.now();
+ toast(why==='novoice'?'Não achei voz em inglês neste aparelho. Toque em Som não sai?, ou veja Perfil, Testes do som.':'O som não saiu. Toque em Som não sai?, ou no aviso no alto da tela.')}
+const localVoices=()=>VOICES.filter(v=>v.localService);
+function say(text,rate=1,onend,vofs=0,retry=false){
  const ss=window.speechSynthesis;
- if(!ss||typeof SpeechSynthesisUtterance==='undefined'){toast('Este navegador não tem voz sintetizada. Tente o Chrome ou o Edge.');onend&&onend();return}
+ if(!ss||typeof SpeechSynthesisUtterance==='undefined'){sndSet('err','🔇 Este navegador não tem voz');toast('Este navegador não tem voz sintetizada. Tente o Chrome ou o Edge.');onend&&onend();return}
+ SND.last=[text,rate,onend,vofs];
  const busy=ss.speaking||ss.pending;try{ss.cancel()}catch(e){}
  if(!VOICES.length)loadVoices();
- const lines=String(text).split('\n').filter(Boolean);const who={};let k=0,started=false;
+ const lines=String(text).split('\n').filter(Boolean);if(!lines.length){onend&&onend();return}
+ const who={};let k=0,started=false,ended=false;
+ let [v1,v2]=pickVoices();
+ if(SND.local||retry){const lv=localVoices();const a=lv.find(v=>v.name===(v1&&v1.name))||lv[0]||null;const b=lv.find(v=>v!==a&&a&&v.lang.slice(0,5)===a.lang.slice(0,5))||lv.find(v=>v!==a)||null;v1=a;v2=b}
  const list=lines.map((ln,i)=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);let txt=ln,vi=vofs;
   if(m){if(!(m[1] in who))who[m[1]]=k++;vi=who[m[1]]+vofs;txt=m[2]}
   const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=rate*((S.voice&&S.voice.rate)||1);
-  const [v1,v2]=pickVoices();const vv=vi%2?(v2||v1):v1;if(vv){u.voice=vv;u.lang=vv.lang}
+  const vv=vi%2?(v2||v1):v1;if(vv){u.voice=vv;u.lang=vv.lang}
   if(!v2&&vi%2)u.pitch=.8;
-  u.onstart=()=>{started=true};
-  u.onerror=e=>{const er=e&&e.error;if(er==='interrupted'||er==='canceled')return;sayFail(er==='language-unavailable'||er==='voice-unavailable'?'novoice':er);if(i===lines.length-1&&onend)onend()};
-  if(i===lines.length-1&&onend)u.onend=onend;
+  u.onstart=()=>{if(!started){started=true;sndLog('tocando: '+(vv?vv.name:'voz padrão'));}if(UTT===list)sndSet('play','🔊 Tocando · toque para parar')};
+  u.onerror=e=>{const er=e&&e.error;if(er==='interrupted'||er==='canceled')return;sndLog('erro: '+er);if(UTT!==list)return;
+   if(!retry&&!started&&er!=='not-allowed'){SND.local=true;sndLog('tentando a voz do aparelho');say(text,rate,onend,vofs,true);return}
+   ended=true;sayFail(er==='language-unavailable'||er==='voice-unavailable'||!(VOICES.length||ss.getVoices().length)?'novoice':er);if(onend)onend()};
+  u.onend=()=>{if(i===lines.length-1){ended=true;if(UTT===list){sndSet('done','✓ Fim do áudio');sndLog('fim')}onend&&onend()}};
   return u});
  UTT=list;
- const run=()=>{if(UTT!==list)return;try{ss.resume()}catch(e){}list.forEach(u=>ss.speak(u));
-  setTimeout(()=>{if(UTT===list&&!started&&!ss.speaking)sayFail(VOICES.length||ss.getVoices().length?'silent':'novoice')},4000)};
+ const vname=v1?v1.name+(v1.localService?'':' (online)'):'voz padrão do aparelho';
+ const run=()=>{if(UTT!==list)return;try{ss.resume()}catch(e){}sndSet('wait','⏳ Preparando a voz…');sndLog((retry?'de novo, ':'')+'pedido: '+vname);list.forEach(u=>ss.speak(u));
+  setTimeout(()=>{if(UTT!==list||started||ended)return;if(ss.speaking&&!ss.pending){started=true;sndSet('play','🔊 Tocando · toque para parar');return}
+   if(!retry){SND.local=true;sndLog('não começou em 3 s');try{ss.cancel()}catch(e){}say(text,rate,onend,vofs,true);return}
+   sayFail(VOICES.length||ss.getVoices().length?'silent':'novoice')},3000)};
  busy?setTimeout(run,120):run();
 }
 document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}});
+/* diagnóstico do som, em Perfil */
+function sndDiag(){const ss=window.speechSynthesis,all=ss?ss.getVoices():[],en=all.filter(v=>/^en/i.test(v.lang)),[v1]=VOICES.length?pickVoices():[null];
+ const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung Internet':/CriOS|Chrome\//.test(ua)?'Chrome':/Firefox|FxiOS/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'outro';
+ const os=/Android/.test(ua)?'Android':/iPhone|iPad|iPod/.test(ua)?'iPhone/iPad':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'outro';
+ return [`Navegador: ${br} em ${os}${matchMedia('(display-mode: standalone)').matches?' (app instalado)':''}`,
+  `Voz sintetizada: ${ss?'existe':'NÃO existe'}`,`Vozes no aparelho: ${all.length} (inglês: ${en.length}, do próprio aparelho: ${en.filter(v=>v.localService).length})`,
+  `Voz escolhida: ${v1?v1.name+' · '+v1.lang+(v1.localService?' · do aparelho':' · online'):'nenhuma, usa a padrão'}${SND.local?' (modo voz do aparelho ligado)':''}`,
+  `Estado agora: ${ss?(ss.speaking?'falando':'parado')+(ss.pending?', com fila':'')+(ss.paused?', PAUSADO':''):'-'}`,
+  `Versão: v33`].join('\n')}
+/* botão de ajuda do som dentro dos exercícios com áudio (v33) */
+let SNDTXT='';
+function sndHelp(){let o=$('#sndhelp');if(o)o.remove();o=document.createElement('div');o.id='sndhelp';o.className='overlay';
+ o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sht" style="display:grid;gap:10px;max-width:420px"><h3 id="sht" style="margin:0">O som não sai?</h3><p class="small" style="margin:0">Tente nesta ordem. Cada botão já toca o áudio de novo.</p>
+ <button class="btn y" id="sh1">1. Destravar o som e tocar de novo</button>
+ <button class="btn" id="sh2">2. ${SND.local?'Voltar para a voz escolhida':'Usar a voz do próprio aparelho'} e tocar</button>
+ <button class="btn" id="sh3">3. Testar o bipe (confere o volume)</button>
+ <p class="small" id="shmsg" style="margin:0;min-height:20px"></p>
+ <details><summary class="small" style="cursor:pointer;min-height:32px">Nada funcionou?</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="small" style="margin:0">Confira o volume de mídia e o modo silencioso. No iPhone, a chave lateral de silencioso também corta a voz. Feche o app e abra de novo.</p><button class="btn" id="sh4">Mostrar o texto do áudio</button><p id="shtxt" class="sent" hidden style="margin:0"></p><button class="btn" id="sh5">Copiar diagnóstico para mandar ao Claude</button></div></details>
+ <button class="btn k" id="shx">Fechar</button></div>`;
+ document.body.appendChild(o);const m=t=>{$('#shmsg').textContent=t};const play=()=>{if(SNDTXT)say(SNDTXT,1);else if(SND.last)say(...SND.last)};
+ o.onclick=e=>{if(e.target===o)o.remove()};$('#shx').onclick=()=>o.remove();
+ $('#sh1').onclick=()=>{sndUnstick();loadVoices();setTimeout(play,150);m('Destravei. Se ouvir agora, pode fechar.')};
+ $('#sh2').onclick=()=>{SND.local=!SND.local;sndLog('voz do aparelho: '+(SND.local?'ligada':'desligada'));sndUnstick();setTimeout(play,150);$('#sh2').textContent='2. '+(SND.local?'Voltar para a voz escolhida':'Usar a voz do próprio aparelho')+' e tocar';m(SND.local?'Agora com a voz do aparelho.':'Agora com a voz escolhida em Perfil.')};
+ $('#sh3').onclick=()=>{sfx.up();sndLog('bipe na ajuda');m('Ouviu o bipe? Se não, o volume ou o silencioso está desligando o som. Se ouviu, o problema é só a voz: tente o botão 2.')};
+ $('#sh4').onclick=()=>{const t=$('#shtxt');t.hidden=false;t.textContent=SNDTXT.replace(/\n/g,' ')||'Sem texto.';sndLog('texto mostrado na ajuda')};
+ $('#sh5').onclick=()=>copy(sndDiag()+'\n\nRegistro:\n'+SND.log.join('\n'),'Diagnóstico copiado. Cole na conversa com o Claude.');
+}
+document.addEventListener('click',e=>{if(e.target.closest('#lhelp'))sndHelp()});
+function sndPanel(){const b=$('#snddiag');if(!b)return;
+ b.innerHTML=`<div id="snddet" style="border-top:1px solid var(--line);padding-top:12px"><b>Testes do som</b><div style="display:grid;gap:8px;margin-top:8px"><p class="small" style="margin:0">Faça na ordem: 1) Bipe: se não ouvir, o problema é o volume ou o modo silencioso do aparelho. 2) Voz: se o bipe sai e a voz não, o problema é a voz do navegador. 3) Destravar, e teste a voz de novo.</p><div class="row"><button class="btn" id="sndbeep">1. Testar bipe</button><button class="btn" id="sndvoice">2. Testar voz</button><button class="btn" id="sndfix">3. Destravar</button></div><div class="row"><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sndloc" ${SND.local?'checked':''}> Usar só a voz do próprio aparelho (funciona sem internet)</label></div><pre id="sndinfo" class="small" style="white-space:pre-wrap;margin:0;background:var(--pri2,#eee);padding:10px;border-radius:10px"></pre><pre id="sndlog" class="small" style="white-space:pre-wrap;margin:0;max-height:160px;overflow:auto;padding:10px;border:1px dashed var(--line);border-radius:10px">${esc(SND.log.join('\n')||'Ainda não tocou nada.')}</pre><button class="btn" id="sndcopy">Copiar diagnóstico</button></div></div>`;
+ const info=()=>{$('#sndinfo').textContent=sndDiag()};info();
+ 
+ $('#sndbeep').onclick=()=>{sfx.up();sndLog('bipe tocado (se não ouviu: volume/silencioso)')};
+ $('#sndvoice').onclick=()=>{say("Testing, one, two, three. Can you hear me?");setTimeout(info,3500)};
+ $('#sndfix').onclick=()=>{sndUnstick();try{speechSynthesis.getVoices()}catch(e){}loadVoices();info();toast('Voz destravada. Toque em Testar voz.')};
+ $('#sndloc').onchange=e=>{SND.local=e.target.checked;sndLog('voz do aparelho: '+(SND.local?'ligada':'desligada'));info()};
+ $('#sndcopy').onclick=()=>copy(sndDiag()+'\n\nRegistro:\n'+SND.log.join('\n'),'Diagnóstico copiado. Cole aqui na conversa com o Claude.')}
 const fitTall=el=>{const y=scrollY;el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,Math.round(innerHeight*.6))+'px';scrollTo(0,y)};
 ['input','focusin'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&t.matches&&t.matches('textarea.autoh'))fitTall(t)}));
 function growBox(el,go){if(!el)return;const fit=()=>{el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,Math.round(innerHeight*.45))+'px'};el.addEventListener('input',fit);el.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go()}};requestAnimationFrame(fit)}
@@ -5678,12 +5738,13 @@ const EPS=[
 const sentSplit=text=>{const out=[];String(text).split('\n').filter(s=>s.trim()).forEach(ln=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);const who=m?m[1]:'',body=m?m[2]:ln;body.split(/(?<=[.!?])\s+(?=[A-Z"'])/).filter(Boolean).forEach(x=>out.push({who,s:x.trim()}))});const ord={};let k=0;out.forEach(o=>{if(o.who&&!(o.who in ord))ord[o.who]=k++;o.v=o.who?ord[o.who]:0});return out};
 function sayS(o,rate){say(o.s,rate,null,o.v)}
 // controles de escuta: tudo, devagar, frase a frase, parar
-const listenCtl2=()=>`<div class="listenbox"><button class="playbig" id="lp">Ouvir</button><div style="display:grid;gap:8px"><div class="row"><button class="btn" id="ls">Devagar</button><button class="btn k" id="lstop">Parar</button><span class="small" id="lc">0 vezes</span></div><div class="row small" id="lsent" style="gap:6px;align-items:center"></div></div></div>`;
+const listenCtl2=()=>`<div class="listenbox"><button class="playbig" id="lp">Ouvir</button><div style="display:grid;gap:8px"><div class="row"><button class="btn" id="ls">Devagar</button><button class="btn k" id="lstop">Parar</button><button class="btn" id="lhelp" aria-label="Ajuda com o som">🔇 Som não sai?</button><span class="small" id="lc">0 vezes</span></div><div class="row small" id="lsent" style="gap:6px;align-items:center"></div></div></div>`;
 function bindListen2(text){
+ SNDTXT=String(text);
  const ss=sentSplit(text);let n=0;
  const cnt=()=>{n++;$('#lc').textContent=n+(n>1?' vezes':' vez')};
  const go=r=>{cnt();$('#lp').classList.add('on');say(text,r,()=>{const b=$('#lp');b&&b.classList.remove('on')})};
- $('#lp').onclick=()=>go(1);$('#ls').onclick=()=>go(.7);$('#lstop').onclick=()=>{speechSynthesis.cancel();$('#lp').classList.remove('on')};
+ $('#lp').onclick=()=>go(1);$('#ls').onclick=()=>go(.7);$('#lstop').onclick=()=>{speechSynthesis.cancel();UTT=[];sndSet('idle');$('#lp').classList.remove('on')};
  if(ss.length>1)$('#lsent').innerHTML='Frase por frase: '+ss.map((o,i)=>`<button class="chip" data-si="${i}" style="min-height:36px;padding:4px 12px">${i+1}</button>`).join('');
  $('#lsent').onclick=e=>{const b=e.target.closest('[data-si]');if(b){cnt();sayS(ss[+b.dataset.si],S.listenSlow?.75:1)}};
  return ss;
@@ -7128,7 +7189,7 @@ function renderProfile(){
  $('#pplaceinfo').textContent=S.placement?`Último: ${S.placement.level}, em ${S.placement.d.split('-').reverse().join('/')}`:'';
  draft=JSON.parse(JSON.stringify(S.profile));
  $('#pname').value=draft.name;$('#pgoal').value=S.goal;$('#plv').innerHTML=lvButtons(draft.level);$('#ptopics').innerHTML=topicChips(draft.topics);
- $$('#ptheme button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.theme||'auto')));fillVoices();$('#prate').value=S.voice.rate||1;$('#prateval').textContent=Math.round((S.voice.rate||1)*100)+'%';
+ $$('#ptheme button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.theme||'auto')));fillVoices();sndPanel();$('#prate').value=S.voice.rate||1;$('#prateval').textContent=Math.round((S.voice.rate||1)*100)+'%';
  $('#badges').innerHTML=BADGES.map(b=>{const pr=prizeOf(b[0]),on=S.badges.includes(b[0]),cl=on&&pr&&!przClaimed(b[0]),nm=pr?esc(pr[1].replace(/^\S+\s/,'')):'';return cl?`<button class="badge claim" data-b="${b[0]}"><b>${esc(b[1])}</b><span class="small">${esc(b[2])}</span><span class="small przc">🎁 Toque para abrir o prêmio</span></button>`:`<div class="badge ${on?'':'off'}" data-b="${b[0]}"><b>${esc(b[1])}</b><span class="small">${esc(b[2])}</span>${pr?`<span class="small">${on?'🎁 Prêmio: '+nm+' (em Meu prédio)':'🔒 Prêmio: '+nm}</span>`:''}</div>`}).join('');
 }
 const commit=()=>{draft.name=$('#pname').value.trim();S.profile=JSON.parse(JSON.stringify(draft));S.goal=Math.max(20,+$('#pgoal').value||60);lvFilter=null;save();renderStats()};
