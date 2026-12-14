@@ -5192,18 +5192,31 @@ const vScore=v=>(/natural|neural|online/i.test(v.name)?6:0)+(/premium|enhanced|a
 const loadVoices=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)&&vScore(v)>=0);VOICES.sort((a,b)=>vScore(b)-vScore(a));if($('#v-profile').classList.contains('on'))fillVoices()}catch(e){}};
 const pickVoices=()=>{const v1=VOICES.find(v=>v.name===S.voice.name)||VOICES[0];const v2=VOICES.find(v=>v.name===S.voice.name2)||VOICES.find(v=>v!==v1&&v1&&v.lang.slice(0,5)===v1.lang.slice(0,5))||VOICES.find(v=>v!==v1);return [v1,v2]};
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+/* voz mais resistente (v29): retoma a voz pausada, espera o cancel terminar, segura as falas na memória e avisa quando o som não sai */
+let UTT=[],SAYWARN=0;
+function sayFail(why){if(SAYWARN&&Date.now()-SAYWARN<60000)return;SAYWARN=Date.now();try{speechSynthesis.cancel()}catch(e){}
+ toast(why==='novoice'?'Não achei voz em inglês neste aparelho. Instale uma em Configurações do celular, em Saída de texto para fala.':'O som não saiu. Confira o volume, o modo silencioso e a voz em Perfil, e toque de novo.')}
 function say(text,rate=1,onend,vofs=0){
- if(!('speechSynthesis' in window)){toast('Este navegador não tem voz sintetizada. Tente o Chrome ou o Edge.');onend&&onend();return}
- speechSynthesis.cancel();
- const lines=String(text).split('\n').filter(Boolean);const who={};let k=0;
- lines.forEach((ln,i)=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);let txt=ln,vi=vofs;
+ const ss=window.speechSynthesis;
+ if(!ss||typeof SpeechSynthesisUtterance==='undefined'){toast('Este navegador não tem voz sintetizada. Tente o Chrome ou o Edge.');onend&&onend();return}
+ const busy=ss.speaking||ss.pending;try{ss.cancel()}catch(e){}
+ if(!VOICES.length)loadVoices();
+ const lines=String(text).split('\n').filter(Boolean);const who={};let k=0,started=false;
+ const list=lines.map((ln,i)=>{const m=ln.match(/^\s*([A-Z][\w ]{0,12}):\s*(.*)$/);let txt=ln,vi=vofs;
   if(m){if(!(m[1] in who))who[m[1]]=k++;vi=who[m[1]]+vofs;txt=m[2]}
-  const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=rate*(S.voice.rate||1);
+  const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=rate*((S.voice&&S.voice.rate)||1);
   const [v1,v2]=pickVoices();const vv=vi%2?(v2||v1):v1;if(vv){u.voice=vv;u.lang=vv.lang}
   if(!v2&&vi%2)u.pitch=.8;
+  u.onstart=()=>{started=true};
+  u.onerror=e=>{const er=e&&e.error;if(er==='interrupted'||er==='canceled')return;sayFail(er==='language-unavailable'||er==='voice-unavailable'?'novoice':er);if(i===lines.length-1&&onend)onend()};
   if(i===lines.length-1&&onend)u.onend=onend;
-  speechSynthesis.speak(u)});
+  return u});
+ UTT=list;
+ const run=()=>{if(UTT!==list)return;try{ss.resume()}catch(e){}list.forEach(u=>ss.speak(u));
+  setTimeout(()=>{if(UTT===list&&!started&&!ss.speaking)sayFail(VOICES.length||ss.getVoices().length?'silent':'novoice')},4000)};
+ busy?setTimeout(run,120):run();
 }
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}});
 function toast(msg){const n=$$('.toast').length;const t=document.createElement('div');t.className='toast';t.style.bottom=(24+n*58)+'px';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 function confetti(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -5333,9 +5346,16 @@ $('#hometrailbtn').onclick=()=>show('trail');
 let P=null;
 const host=$('#stage');let stage=host;
 const fresh=()=>{host.innerHTML='';stage=document.createElement('div');host.appendChild(stage)};
+/* toda aula tem pelo menos um exercício de ouvir: se o Claude não mandou, o app monta um ditado com uma frase da própria aula */
+const AUDIO_T=['listen','dict','ep','epq'];
+function withAudio(items,opts){if(opts.exam||opts.place||opts.miss||opts.items||items.length<3||items.some(it=>AUDIO_T.includes(it.t)))return items;
+ const src=items.map(it=>it.t==='order'?it.s:it.t==='speak'?it.text:it.t==='gap'&&Array.isArray(it.opts)&&/___/.test(it.s||'')?String(it.s).replace(/_{3,}/,it.opts[it.a]):null)
+  .filter(s=>s&&!/\n/.test(s)&&(n=>n>=4&&n<=14)(String(s).trim().split(/\s+/).length));
+ if(!src.length)return items;const out=items.slice();out.splice(Math.ceil(out.length/2),0,{t:'dict',text:String(src[0]).trim(),auto:1});return out}
+const audioMd=()=>`ÁUDIO OBRIGATÓRIO: inclua pelo menos ${lszCur()<3?1:2} ${lszCur()<3?'item':'itens'} de ouvir ("listen" com diálogo curto ou "dict" com uma frase), mesmo numa aula pequena, mesmo que não estejam entre os formatos favoritos dela.\n`;
 function startPack(pack,opts={}){
  if(!pack)return;
- P={pack,items:expandItems(opts.items||pack.items),i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,miss:!!opts.miss,examRes:[]};
+ P={pack,items:withAudio(expandItems(opts.items||pack.items),opts),i:-1,ok:0,graded:0,combo:0,xp:0,wrong:[],practice:!!opts.practice,exam:!!opts.exam,place:!!opts.place,miss:!!opts.miss,examRes:[]};
  P.src=useStart(pack,opts);
  show('play');fresh();
  const intro=pack.intro&&!opts.items?(typeof pack.intro==='string'?{rule:pack.intro}:pack.intro):null;
@@ -6369,7 +6389,7 @@ function prompts(kind){
  const weak=weakList().filter(w=>w[1]<80).slice(0,3).map(w=>`${w[0]} (${catName(w[0])}, ${w[1]}% de acerto)`);
  const errs=S.errs.slice(0,5).map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n');
  const done=Object.keys(S.done).map(id=>getPack(id)?.title).filter(Boolean).slice(-8).join(', ');
- if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}${(p=>p.ready?`monte a aula com ${lszN()[0]} a ${lszN()[1]} itens seguindo o PLANO 70/30 no fim desta mensagem: ~70% nos formatos que ela mais faz (${p.fav.join(', ')}), ~30% nos pontos fracos, também nesses formatos.\n`:`monte a aula com ${lszN()[0]} a ${lszN()[1]} itens, formatos variados e ~30% nos pontos fracos (veja o PLANO 70/30 no fim desta mensagem).\n`)(usePlan())}Responda só com o JSON.\n${compactMd()}\n${FORMAT_HINT}
+ if(kind==='lesson')return `AULA\nnível: ${lv}\ntópico: ${tp} (escolha um subtema novo, prático e do dia a dia de quem trabalha com isso)\nconceitos da trilha (ponha o id no campo "c" de cada item): ${trailFocus().map(r=>`${r.id} (${r.n}: ${r.d})`).join('; ')||'todos dominados, revise o nível inteiro'}\nfocar em: ${[...weak,...((S.coach&&S.coach.focos)||[])].join('; ')||'ainda sem dados, cubra a gramática central do nível'}\n${errs?'erros recentes:\n'+errs+'\n':''}${done?'aulas já feitas: '+done+'\n':''}${(p=>p.ready?`monte a aula com ${lszN()[0]} a ${lszN()[1]} itens seguindo o PLANO 70/30 no fim desta mensagem: ~70% nos formatos que ela mais faz (${p.fav.join(', ')}), ~30% nos pontos fracos, também nesses formatos.\n`:`monte a aula com ${lszN()[0]} a ${lszN()[1]} itens, formatos variados e ~30% nos pontos fracos (veja o PLANO 70/30 no fim desta mensagem).\n`)(usePlan())}${audioMd()}Responda só com o JSON.\n${compactMd()}\n${FORMAT_HINT}
 
 ${progressMd()}`;
  if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nGere ${lszCur()<3?2:3} episódios de gêneros diferentes (news, podcast, interview, series, voicemail), com 5 a 8 frases cada, no nível ${lv}, falados como na vida real. Cada episódio é um item assim: {"t":"ep","genre":"podcast","title":"..","text":"A: ..\\nB: ..","qs":[{"kind":"gist","q":"pergunta de ideia geral em inglês","opts":["..","..",".."],"a":0,"why":"porquê em português"},{"kind":"detail","q":"..","opts":[..],"a":1,"why":".."},{"kind":"detail",...}],"dict":[índice de 1 ou 2 frases do texto para ditado]}. Diálogos com A: e B: no começo de cada fala. Pode usar o campo c com o id do conceito da trilha. Use o PLANO 70/30 no fim desta mensagem: ~30% das perguntas sobre os pontos fracos dela.\n${compactMd()}\n${FORMAT_HINT}\n\n${progressMd()}`;
