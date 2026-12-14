@@ -104,6 +104,7 @@ main{padding-top:clamp(24px,3vw,40px);padding-bottom:calc(80px + env(safe-area-i
 .stars .on{color:var(--acc)}
 .stars .off{color:var(--line)}
 .lesson:hover{transform:translateY(-2px)}
+textarea.grow{display:block;resize:vertical;min-height:52px;max-height:45vh;overflow-y:auto;line-height:1.45;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 textarea,input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surf);padding:10px 12px;font-size:16px}
 input[type=range]{width:100%;accent-color:var(--pri)}
 textarea{min-height:140px;resize:vertical}
@@ -5217,6 +5218,7 @@ function say(text,rate=1,onend,vofs=0){
  busy?setTimeout(run,120):run();
 }
 document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}});
+function growBox(el,go){if(!el)return;const fit=()=>{el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,Math.round(innerHeight*.45))+'px'};el.addEventListener('input',fit);el.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go()}};requestAnimationFrame(fit)}
 function toast(msg){const n=$$('.toast').length;const t=document.createElement('div');t.className='toast';t.style.bottom=(24+n*58)+'px';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 function confetti(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -6280,10 +6282,10 @@ function wordDiff(target,got){
  return {html,score:t.length?hit/t.length:0};
 }
 R.dict=(it,done)=>{
- stage.innerHTML=head('Ditado: escute e escreva o que ouviu')+listenCtl2()+`<p class="small" style="margin:-8px 0 8px">${String(it.text).split(/\s+/).length} palavras. Pontuação e maiúsculas não contam.</p><input type="text" id="din" autocomplete="off" spellcheck="false" placeholder="Escreva aqui"><div class="row" style="margin-top:14px"><button class="btn y" id="dok">Conferir</button></div><p class="sent diff" id="dres" style="margin-top:16px;font-size:20px"></p>`;
+ stage.innerHTML=head('Ditado: escute e escreva o que ouviu')+listenCtl2()+`<p class="small" style="margin:-8px 0 8px">${String(it.text).split(/\s+/).length} palavras. Pontuação e maiúsculas não contam.</p><textarea id="din" class="grow" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Escreva aqui"></textarea><div class="row" style="margin-top:14px"><button class="btn y" id="dok">Conferir</button></div><p class="sent diff" id="dres" style="margin-top:16px;font-size:20px"></p>`;
  bindListen2(it.text);
  const go=()=>{const v=$('#din').value;if(!v.trim())return;$('#dok').disabled=true;$('#din').disabled=true;const d=wordDiff(it.text,v);$('#dres').innerHTML=d.html;done(d.score>=.9,v,it.text)};
- $('#dok').onclick=go;$('#din').onkeydown=e=>{if(e.key==='Enter')go()};
+ $('#dok').onclick=go;growBox($('#din'),go);
 };
 R.speak=(it,done)=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let tries=0,best=0,heard='';
@@ -6579,9 +6581,9 @@ function normLesson(o){
  return {exam:!!o.exam,title:pick(o,'title','titulo','nome'),level:String(pick(o,'level','nivel')||'').toUpperCase().slice(0,2),topic:pick(o,'topic','tema'),intro,items,coach,diario:dj};
 }
 R.type=(it,done)=>{
- stage.innerHTML=head('Responda escrevendo',it.q)+`<div class="row"><input type="text" id="tin" autocomplete="off" spellcheck="false" style="max-width:420px"><button class="btn y" id="tok">Conferir</button></div>`;
+ stage.innerHTML=head('Responda escrevendo',it.q)+`<textarea id="tin" class="grow" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></textarea><div class="row" style="margin-top:14px"><button class="btn y" id="tok">Conferir</button></div>`;
  const go=()=>{const v=$('#tin').value;if(!v.trim())return;$('#tok').disabled=true;$('#tin').disabled=true;const ok=it.acc.some(a=>norm(a)===norm(v));$('#tin').classList.add(ok?'good':'badx');done(ok,v,it.acc[0])};
- $('#tok').onclick=go;$('#tin').onkeydown=e=>{if(e.key==='Enter')go()};$('#tin').focus();
+ $('#tok').onclick=go;growBox($('#tin'),go);$('#tin').focus();
 };
 const FORMAT_HINT=`Formato obrigatório (só um bloco json, sem texto fora dele): {"v":1,"title":"..","level":"A1","topic":"..","intro":{"rule":"regra em português com o porquê","ex":["..",".."]},"items":[...]} . Tipos de item: {"t":"card","front":"en","back":"pt","ex":"..","hint":"associação"} · {"t":"mc","q":"..","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"gap","s":"frase com ___","opts":[..],"a":0,"why":"..","cat":".."} · {"t":"order","s":"frase certa","why":"..","cat":".."} · {"t":"match","pairs":[["en","pt"],..],"cat":"vocab"} · {"t":"fix","s":"frase com 1 erro","wrong":índice_da_palavra,"right":"..","opts":[3 opções],"why":"..","cat":".."} · {"t":"sort","buckets":["..",".."],"words":[["palavra",0],..],"cat":".."} · {"t":"listen","text":"A: ..\\nB: ..","q":"..","opts":[..],"a":0,"cat":"listen"} · {"t":"dict","text":".."} · {"t":"speak","text":"..","tip":"dica de pronúncia"} · {"t":"write","prompt":"tarefa em português","min":40}. Inclua também, no objeto da aula, "glossario":[{"w":"palavra","e":"1 emoji","ex":"outra frase simples com a palavra","syn":"sinônimo curto em inglês simples","pt":"tradução"}] com 6 a 10 palavras da aula que podem ser novas para ela (o app mostra essas dicas em camadas quando ela toca na palavra). "a" é o índice da opção certa (começa em 0). cat: vocab, tense, agree, art, prep, order, false, plural, modal, cond, passive, phrasal, connect, listen, pron, writing.`;
 /* ---------- aulas que cabem no plano gratuito: tamanho adaptável, aula pela metade e Continuar ---------- */
