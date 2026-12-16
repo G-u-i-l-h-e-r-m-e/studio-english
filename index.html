@@ -513,7 +513,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   </details>
   <div class="steps" style="margin-top:16px">
    <div class="step"><span class="n">1</span><b>Peça a aula</b><p class="small">Escolha o tema. O pedido já leva seu nível e seus pontos fracos.</p><div class="chips" id="topicpick"></div><div class="row"><input type="text" id="ctopicnew" placeholder="Outro tema" style="flex:1"><button class="btn" id="ctopicadd">Adicionar</button></div><button class="btn y" data-copy="lesson">Copiar pedido e abrir o Claude</button><div id="lszbox"></div><p class="ret"><b>Depois:</b> o Claude abre no seu projeto. Cole numa conversa nova (Ctrl+V, ou segure e Colar no celular). Ele responde com um bloco de código.</p></div>
-   <div class="step"><span class="n">2</span><b>Cole aqui o que o Claude mandar</b><p class="small">Sempre que o Claude responder com um bloco de código (aula, cartões ou notas do coach), use o botão Copiar do bloco e cole aqui. O app reconhece sozinho o que é.</p><textarea id="packin" placeholder='{"v":1,"title":"...","items":[...]}'></textarea><button class="btn y" id="importpack">Importar</button><p class="small" id="importmsg" role="status"></p><div id="cutbox"></div></div>
+   <div class="step"><span class="n">2</span><b>Cole aqui o que o Claude mandar</b><p class="small">Sempre que o Claude responder com um bloco de código (aula, cartões ou notas do coach), use o botão Copiar do bloco e cole aqui. O app reconhece sozinho o que é, mesmo que venham vários blocos: pode colar a resposta inteira.</p><textarea id="packin" placeholder='{"v":1,"title":"...","items":[...]}'></textarea><button class="btn y" id="importpack">Importar</button><p class="small" id="importmsg" role="status"></p><div id="cutbox"></div></div>
    <div class="step"><span class="n">3</span><b>Faça a aula</b><p class="small">A aula importada fica em Obra, no filtro Do Claude. Jogue até o fim: erros, textos e falas entram no relatório.</p><button class="btn" id="gohome">Ir para as aulas</button></div>
    <div class="step"><span class="n">4</span><b>Feche a sessão no Claude</b><p class="small">Copie o relatório e cole numa conversa do projeto (a mesma da aula ou uma nova: o relatório leva tudo).</p><button class="btn y" id="copyreport">Copiar relatório e abrir o Claude</button><div class="ret"><b>O Claude responde com:</b><br>1. As correções dos seus textos: é só ler.<br>2. No fim, um bloco de código com as notas do coach: copie e cole no passo 2. Pronto, o progresso fica atualizado aqui no app.</div><button class="btn" id="endsess">Encerrar sessão</button><p class="small" id="sessinfo"></p></div>
   </div>
@@ -4886,12 +4886,14 @@ Regras de cada tipo:
 ### RELATÓRIO: ela colou o relatório da sessão do app
 1. Corrija cada texto da seção "Textos para corrigir" no Formato de correção (até 5 correções por texto, com tipo, 🔁 para padrões e uma 💡 dica). Depois mostre a versão reescrita completa e um elogio específico.
 2. Analise os erros em 2 ou 3 linhas: qual padrão aparece e de onde vem (por exemplo, interferência do português).
-3. Termine com o bloco de notas do coach e a frase: "Copie este bloco e cole no app, no passo 2."
+3. Termine com UM ÚNICO bloco ```json (notas do coach e, se o pedido pedir, "diario", "items" e "glossario" no mesmo objeto) e a frase: "Copie este bloco e cole no app, no passo 2."
+- O relatório termina com um "MODELO DE RESPOSTA": siga-o à risca, com os mesmos nomes de chave.
 
 ### Notas do coach (o formato que atualiza o progresso no app)
 ```json
 {"coach":{"padroes":"padrões de erro recorrentes, em 1 a 3 frases","pronuncia":"sons e palavras a treinar","situacoes":"situações de conversa já praticadas, separadas por vírgula","focos":["foco 1","foco 2","foco 3"],"nivel":"B1"}}
 ```
+- Use exatamente estes nomes de chave (sem acento, sem tradução), JSON válido com aspas duplas, e um único bloco por resposta. Quando o pedido trouxer um "MODELO DE RESPOSTA", ele vale mais que este exemplo.
 - Reescreva cada campo completo, juntando o que já estava no bloco de progresso com o que aprendeu agora (o app substitui o texto antigo). Máximo de 400 caracteres por campo.
 - "focos" diz o que a próxima AULA deve priorizar.
 - "nivel" só muda se houver evidência clara de que ela está acima ou abaixo do nível atual.
@@ -5256,7 +5258,7 @@ function sndDiag(){const ss=window.speechSynthesis,all=ss?ss.getVoices():[],en=a
   `Voz sintetizada: ${ss?'existe':'NÃO existe'}`,`Vozes no aparelho: ${all.length} (inglês: ${en.length}, do próprio aparelho: ${en.filter(v=>v.localService).length})`,
   `Voz escolhida: ${v1?v1.name+' · '+v1.lang+(v1.localService?' · do aparelho':' · online'):'nenhuma, usa a padrão'}${SND.local?' (modo voz do aparelho ligado)':''}`,
   `Estado agora: ${ss?(ss.speaking?'falando':'parado')+(ss.pending?', com fila':'')+(ss.paused?', PAUSADO':''):'-'}`,
-  `Versão: v35`].join('\n')}
+  `Versão: v36`].join('\n')}
 /* botão de ajuda do som dentro dos exercícios com áudio (v33) */
 let SNDTXT='';
 function sndHelp(){let o=$('#sndhelp');if(o)o.remove();o=document.createElement('div');o.id='sndhelp';o.className='overlay';
@@ -5595,7 +5597,7 @@ function finishPlacement(){
 }
 function placePrompt(){const p=S.placement;const lv=(p&&p.level)||S.profile.level||'B1';const by=p?Object.entries(p.by).map(([k,v])=>`${k} ${v[0]}/${v[1]}`).join(', '):'sem teste';
  const lo=LEVELS[Math.max(0,lvIdx(lv)-1)][0],hi=(LEVELS[lvIdx(lv)+1]||LEVELS[lvIdx(lv)])[0];
- return `NIVELAMENTO\nO teste de gramática e vocabulário do app indicou ${lv} (${by}).\nAgora avalie minha escrita e minha fala para confirmar: faça 6 perguntas progressivas, de ${lo} até ${hi}, uma por vez, sem corrigir durante. Peça respostas escritas em 2 a 4 frases, e pelo menos 2 que eu possa responder falando (modo de voz). No fim, diga o nível provável na escrita e na fala, com exemplos das minhas respostas, e termine com o bloco de notas do coach com "nivel" preenchido.\n\n${progressMd()}`}
+ return `NIVELAMENTO\nO teste de gramática e vocabulário do app indicou ${lv} (${by}).\nAgora avalie minha escrita e minha fala para confirmar: faça 6 perguntas progressivas, de ${lo} até ${hi}, uma por vez, sem corrigir durante. Peça respostas escritas em 2 a 4 frases, e pelo menos 2 que eu possa responder falando (modo de voz). No fim, diga o nível provável na escrita e na fala, com exemplos das minhas respostas, e termine com o bloco de notas do coach com "nivel" preenchido.\n\n${respModel({text:'o nível provável e por quê'})}\n\n${progressMd()}`}
 
 // ---- Revisar meus erros ----
 const MISS_OUT=2,MISS_CAP=120,MISS_SKIP=['write','card'];
@@ -5668,7 +5670,7 @@ function diaryReportPart(){const l=diaryPending(),Q='"'.repeat(3);if(!l.length)r
  return `\n\nDiário (páginas para corrigir):\n${l.map((e,i)=>`${i+1}) data: ${e.d} · nível: ${e.lv||S.profile.level} · tema: ${e.p}${e.focus?' · tente usar: '+e.focus:''} (${e.w} palavras)\n${Q}\n${e.text}\n${Q}`).join('\n\n')}\n\nCorrija também cada página do diário no estilo do coach, em português, curto e gentil: cada erro como ❌ original → ✅ correção com o porquê em uma linha, a versão corrigida mudando o mínimo, uma versão mais natural no nível dela, um elogio específico e uma dica. No bloco json final, junto com "coach", inclua "diario":[{"d":"AAAA-MM-DD","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]}] (uma entrada por página, com a data dela) e "items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros do diário, cada um com cat, c e why]. Valores de cat: ${Object.keys(CATS).join(', ')}. ${DITEM_HINT}`}
 function diaryFocus(){const f=(typeof trailFocus==='function'?trailFocus():[])[0];return f?`${f.n} (${f.d})`:''}
 function diaryReq(e){const lv=e.lv||S.profile.level||'B1';const ids=(TRAIL[lv]||[]).map(c=>c[0]).join(', ');
- return `DIÁRIO\ndata: ${e.d}\nnível: ${lv}\ntema do dia: ${e.p}\n${e.focus?'tente usar: '+e.focus+'\n':''}texto dela (${e.w} palavras):\n"""\n${e.text}\n"""\n\nCorrija no estilo do coach, em português, curto e gentil:\n1. Cada erro como ❌ original → ✅ correção, com o porquê em uma linha.\n2. A versão corrigida, mudando o mínimo.\n3. Uma versão mais natural, como um nativo escreveria no nível ${lv}.\n4. Um elogio específico e uma dica para o próximo texto.\nNo fim, um único bloco de código json neste formato:\n{"diario":{"d":"${e.d}","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]},"items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros dela, cada um com cat, c e why],"coach":{"padroes":"..","focos":[".."]}}\nValores de cat: ${Object.keys(CATS).join(', ')}. Ids de conceito do nível ${lv}: ${ids}.\n${DITEM_HINT}${ditemPref()}\n${glossAsk()}\nImportante: a resposta é só a correção deste texto. Não mande uma aula nova nem outro formato de bloco.\n\n${progressMd()}`}
+ return `DIÁRIO\ndata: ${e.d}\nnível: ${lv}\ntema do dia: ${e.p}\n${e.focus?'tente usar: '+e.focus+'\n':''}texto dela (${e.w} palavras):\n"""\n${e.text}\n"""\n\nCorrija no estilo do coach, em português, curto e gentil:\n1. Cada erro como ❌ original → ✅ correção, com o porquê em uma linha.\n2. A versão corrigida, mudando o mínimo.\n3. Uma versão mais natural, como um nativo escreveria no nível ${lv}.\n4. Um elogio específico e uma dica para o próximo texto.\nNo fim, um único bloco de código json neste formato:\n{"diario":{"d":"${e.d}","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id do conceito","why":"porquê em português"}]},"items":[até 5 exercícios gap, mc ou fix feitos a partir dos erros dela, cada um com cat, c e why],"coach":{"padroes":"..","focos":[".."]}}\nValores de cat: ${Object.keys(CATS).join(', ')}. Ids de conceito do nível ${lv}: ${ids}.\n${DITEM_HINT}${ditemPref()}\n${glossAsk()}\nImportante: a resposta é só a correção deste texto. Não mande uma aula nova nem outro formato de bloco.\n\n${respModel({diary:true,items:'até 5 exercícios gap, mc ou fix feitos dos erros dela',text:'a correção do texto dela (erros, versão corrigida, versão natural, elogio e dica)'})}\n\n${progressMd()}`}
 const ditemPref=()=>{const p=usePlan(),o=['gap','mc','fix'].sort((a,b)=>{const i=x=>{const k=p.fav.indexOf(x);return k<0?9:k};return i(a)-i(b)});return p.ready?` Prefira nesta ordem: ${o.join(', ')} (são os formatos que ela mais faz).`:''};
 const DITEM_HINT='Formato dos exercícios dentro de "items" (use só estes três tipos): {"t":"mc","q":"pergunta","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"gap","s":"frase com ___","opts":["..",".."],"a":0,"why":"..","cat":"..","c":"id"} · {"t":"fix","s":"frase com 1 erro","wrong":índice_da_palavra_errada,"right":"palavra certa","opts":["3 opções"],"why":"..","cat":"..","c":"id"}. "a" é o índice da opção certa (começa em 0).';
 let diaryShift=S.diaryDraft&&S.diaryDraft.d===today()?(S.diaryDraft.shift||0):0;
@@ -6523,7 +6525,7 @@ function prompts(kind){
 
 ${progressMd()}`;
  if(kind==='listen')return `ESCUTA\nnível: ${lv}\ntópico: ${tp}\nGere ${lszCur()<3?2:3} episódios de gêneros diferentes (news, podcast, interview, series, voicemail), com 5 a 8 frases cada, no nível ${lv}, falados como na vida real. Cada episódio é um item assim: {"t":"ep","genre":"podcast","title":"..","text":"A: ..\\nB: ..","qs":[{"kind":"gist","q":"pergunta de ideia geral em inglês","opts":["..","..",".."],"a":0,"why":"porquê em português"},{"kind":"detail","q":"..","opts":[..],"a":1,"why":".."},{"kind":"detail",...}],"dict":[índice de 1 ou 2 frases do texto para ditado]}. Diálogos com A: e B: no começo de cada fala. Pode usar o campo c com o id do conceito da trilha. Use o PLANO 70/30 no fim desta mensagem: ~30% das perguntas sobre os pontos fracos dela.\n${compactMd()}\n${FORMAT_HINT}\n\n${progressMd()}`;
- if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com um bloco json com 5 cartões novos em \"items\" ({\"t\":\"card\",\"front\":\"en\",\"back\":\"pt\",\"ex\":\"..\",\"hint\":\"..\"}) e as notas em \"coach\" ({\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\"]}).\n\n${progressMd()}`;
+ if(kind==='talk')return `CONVERSA\nnível: ${lv}\ntópico: ${tp}\nquero treinar: ${weak.map(w=>w.split(' (')[0]).join(', ')||'fluência geral'} e pronúncia.\nComece o role-play. Quando eu disser fim, termine com 5 cartões novos e as notas do coach.\n\n${respModel({items:'5 cartões assim: {"t":"card","front":"en","back":"pt","ex":"..","hint":".."}',text:'o resumo da conversa (3 acertos e 3 pontos a melhorar)'})}\n\n${progressMd()}`;
  if(kind==='instr')return $('#instr').textContent.trim();
  if(kind==='progress')return progressMd();
  if(kind==='place')return placePrompt();
@@ -6551,11 +6553,25 @@ ${glossAsk()}
 
 ${planMd()}`;
 }
+// o formato que o importador espera; vai no fim de todo pedido que volta com notas do coach
+function respModel(o){o=o||{};const Q='`'.repeat(3);const lv=S.profile.level||'B1';const ex=[];
+ ex.push(`"coach":{"padroes":"padrões de erro em 1 a 3 frases","pronuncia":"sons e palavras a treinar","situacoes":"situações já praticadas, separadas por vírgula","focos":["foco 1","foco 2","foco 3"],"nivel":"${lv}"}`);
+ if(o.diary)ex.push(`"diario":[{"d":"AAAA-MM-DD","corrigido":"..","natural":"..","nota":"elogio e dica","erros":[{"errado":"..","certo":"..","cat":"tense","c":"id","why":".."}]}]`);
+ if(o.items)ex.push(`"items":[${o.items}]`);
+ ex.push(`"glossario":[{"w":"palavra","e":"🙂","ex":"frase curta","syn":"sinônimo simples","pt":"tradução"}]`);
+ return `MODELO DE RESPOSTA (o app só lê este formato; siga à risca):
+1. Primeiro, em texto normal, ${o.text||'as correções, a análise e o elogio'}.
+2. No fim, UM ÚNICO bloco de código ${Q}json com UM ÚNICO objeto, assim:
+${Q}json
+{${ex.join(',\n ')}}
+${Q}
+3. Depois do bloco, só a frase: "Copie este bloco e cole no app, no passo 2."
+Regras do bloco: JSON válido (aspas duplas retas, sem comentários, sem vírgula sobrando); use exatamente esses nomes de chave, sem acento e sem tradução; não divida em vários blocos e não ponha nada em volta (nada de "relatorio" ou "resposta" por fora); "padroes", "pronuncia" e "situacoes" são textos, "focos" é uma lista de textos, "nivel" é A1, A2, B1, B2, C1 ou C2${o.diary?'; "diario" leva uma entrada por página, com a data dela':''}; se não tiver nada para uma chave opcional, deixe-a de fora.`}
 function report(){
  const s=S.sess;const by={};s.answers.forEach(a=>{const b=by[a.cat]||(by[a.cat]={n:0,ok:0});b.n++;if(a.ok)b.ok++});
  const errs=s.answers.filter(a=>!a.ok);
  const fl=Math.floor(S.xp/FLOOR);
- return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (prédio: ${STAGES[stageOf(obraPts())][1]}, ${curFloors()} andares) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}${diaryReportPart()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Use o PLANO 70/30 para definir os próximos focos (coach.focos): os pontos fracos entram como ~30% do estudo, nos formatos de que ela gosta. Se o plano mostrar um formato falhando (erro alto, resposta lenta ou abandono), diga em coach.padroes a causa provável e como ajustar. Termine com um bloco json assim: {\"coach\":{\"padroes\":\"..\",\"pronuncia\":\"..\",\"situacoes\":\"..\",\"focos\":[\"..\",\"..\",\"..\"],\"nivel\":\"A1\"}}`;
+ return `RELATÓRIO\nData: ${today()}\nPerfil: ${S.profile.name||'aluna'} · nível ${S.profile.level||'?'} · temas: ${S.profile.topics.join(', ')}\nXP total: ${S.xp} (prédio: ${STAGES[stageOf(obraPts())][1]}, ${curFloors()} andares) · sequência: ${S.streak.n} ${S.streak.n===1?'dia':'dias'}\n\nAulas nesta sessão:\n${s.lessons.map(l=>`- ${l.title} (${l.level}): ${l.score}`).join('\n')||'- nenhuma'}\n\nAcerto por área nesta sessão:\n${Object.entries(by).map(([k,v])=>`- ${catName(k)} [${k}]: ${v.ok}/${v.n}`).join('\n')||'- sem respostas'}\n\nErros:\n${errs.map(e=>`- [${e.cat}] ${e.q} | ela: ${e.given} | certo: ${e.exp}`).join('\n')||'- nenhum'}\n\nFala (reconhecimento de voz):\n${s.speak.map(x=>`- "${x.text}" | entendido: "${x.heard||'-'}" | ${x.score}%`).join('\n')||'- nada gravado'}\n\nCartões difíceis: ${s.hard.join(', ')||'nenhum'}\n\nTextos para corrigir:\n${s.writing.map((w,i)=>`${i+1}) Tarefa: ${w.prompt}\nTexto: ${w.text}`).join('\n\n')||'- nenhum'}\n\nPontos fracos acumulados: ${weakList().slice(0,5).map(w=>`${catName(w[0])} ${w[1]}%`).join(', ')||'sem dados'}\n\n${progressMd()}${diaryReportPart()}\n\nCorrija os textos, analise os erros e termine com o bloco JSON de notas do coach. Use o PLANO 70/30 para definir os próximos focos (coach.focos): os pontos fracos entram como ~30% do estudo, nos formatos de que ela gosta. Se o plano mostrar um formato falhando (erro alto, resposta lenta ou abandono), diga em coach.padroes a causa provável e como ajustar.\n\n${respModel({diary:diaryPending().length>0,items:diaryPending().length?'até 5 exercícios gap, mc ou fix feitos dos erros do diário':''})}`;
 }
 function renderClaude(){
  syncProj();
@@ -6611,16 +6627,81 @@ function tryJSON(c){
  for(const x of tries){try{return JSON.parse(x)}catch(e){}}
  return null;
 }
+// JSON "à moda humana": comentários, aspas simples, chaves sem aspas, True/False/None, vírgula sobrando
+function looseJSON(c){let r=tryJSON(c);if(r)return r;
+ let o='',i=0,n=c.length;
+ while(i<n){const ch=c[i];
+  if(ch==='"'||ch==="'"||ch==='“'||ch==='”'){const q=ch==='“'||ch==='”'?'”':ch;let j=i+1,v='';while(j<n){const d=c[j];if(d==='\\'&&j+1<n){v+=d+c[j+1];j+=2;continue}if(d===q)break;if(q!=='"'&&d==='"'){v+='\\"';j++;continue}v+=d;j++}
+   if(q==="'")v=v.replace(/\\'/g,"'");o+='"'+v+'"';i=j+1;continue}
+  if(ch==='/'&&c[i+1]==='/'){while(i<n&&c[i]!=='\n')i++;continue}
+  if(ch==='/'&&c[i+1]==='*'){const e=c.indexOf('*/',i+2);i=e<0?n:e+2;continue}
+  const m=/^[A-Za-z_$À-ÿ][\wÀ-ÿ$-]*/.exec(c.slice(i,i+80));
+  if(m){const w=m[0],rest=c.slice(i+w.length).match(/^\s*:/);
+   if(rest)o+='"'+w+'"';else o+=({True:'true',False:'false',None:'null',undefined:'null',NaN:'null'})[w]||w;i+=w.length;continue}
+  o+=ch;i++}
+ o=o.replace(/,\s*([}\]])/g,'$1');
+ try{return JSON.parse(o)}catch(e){}try{return JSON.parse(fixStr(o))}catch(e){}return null}
+// fecha um bloco que ficou aberto no fim (só para blocos pequenos, como as notas do coach)
+function closeOpen(c){const st=[];let inS=false,e=false;for(const ch of c){if(inS){if(e)e=false;else if(ch==='\\')e=true;else if(ch==='"')inS=false;continue}if(ch==='"')inS=true;else if(ch==='{'||ch==='[')st.push(ch==='{'?'}':']');else if(ch==='}'||ch===']')st.pop()}
+ let t=c.replace(/```[\s\S]*$/,'').trimEnd();if(inS)t+='"';t=t.replace(/,\s*$/,'').replace(/,\s*"[^"]*"\s*:?\s*$/,'');return t+st.reverse().join('')}
+// todos os objetos JSON do texto, já lidos; se um pedaço não abre, procura objetos dentro dele (chave solta no texto antes do bloco)
+function findObjs(t,depth){depth=depth||0;const out=[];if(depth>6)return out;
+ const {objs}=scanObjects(t);let used=0;
+ objs.forEach(c=>{const o=looseJSON(c);if(o&&typeof o==='object')out.push({c,o});else if(c.length>2)out.push(...findObjs(c.slice(1,-1),depth+1));used=t.indexOf(c,used)+c.length});
+ // pedaço que abriu e não fechou: pode ser uma chave solta no texto ou um bloco cortado no fim
+ const tail=t.slice(used);const k=tail.indexOf('{');
+ if(k>=0){const rest=tail.slice(k);const inner=findObjs(rest.slice(1),depth+1);out.push(...inner);
+  if(!inner.length&&rest.indexOf('"items"')<0&&rest.length<6000){const o=looseJSON(closeOpen(rest));if(o&&typeof o==='object')out.push({c:rest,o,closed:true})}}
+ return out}
+const dkey=k=>deacc(k).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const kv=o=>{const m={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const k in o)m[dkey(k)]=o[k];return m};
+const kpick=(m,...ks)=>{for(const k of ks){const v=m[k];if(v!==undefined&&v!==null&&v!==''&&!(Array.isArray(v)&&!v.length))return v}};
+const COACH_WRAP=['coach','notas_do_coach','notas_coach','notas_de_coach','coach_notes','notas','notes','progresso','progress','memoria','atualizacao_progresso','progress_update','atualizacao','update'];
+const DIARY_KEYS=['diario','diary','journal','correcao_diario','correcoes_diario','correcao_do_diario','paginas_diario','paginas'];
+const RESP_WRAP=['relatorio','report','resposta','response','resultado','result','output','dados','json','bloco'];
+const asTxt=v=>Array.isArray(v)?v.map(x=>typeof x==='object'&&x?Object.values(x).join(': '):String(x)).filter(Boolean).join('; '):v&&typeof v==='object'?Object.entries(v).map(([k,x])=>k+': '+(Array.isArray(x)?x.join(', '):x)).join('; '):v==null?'':String(v);
+// notas do coach em qualquer formato razoável -> {padroes,pronuncia,situacoes,focos,nivel}
+function normCoach(x){const m=kv(x);if(!Object.keys(m).length)return null;
+ const pad=kpick(m,'padroes','padroes_de_erro','padroes_erro','patterns','error_patterns','erros_recorrentes','pontos_fracos','observacoes'),pro=kpick(m,'pronuncia','pronunciation','pronuncia_a_treinar'),sit=kpick(m,'situacoes','situacoes_praticadas','situacoes_ja_praticadas','situations','practiced_situations'),
+  foc=kpick(m,'focos','proximos_focos','foco','next_focus','next_focuses','focus','focuses','next','next_steps','prioridades','proximos_passos'),niv=kpick(m,'nivel','level','nivel_sugerido','suggested_level','cefr');
+ if(pad===undefined&&pro===undefined&&sit===undefined&&foc===undefined)return null;
+ const c={};if(pad!==undefined)c.padroes=asTxt(pad);if(pro!==undefined)c.pronuncia=asTxt(pro);if(sit!==undefined)c.situacoes=asTxt(sit);
+ if(foc!==undefined)c.focos=(Array.isArray(foc)?foc:String(asTxt(foc)).split(/\s*[;,\n]\s*/)).map(v=>typeof v==='object'&&v?Object.values(v).join(': '):String(v)).map(v=>v.trim()).filter(Boolean);
+ if(niv){const l=String(niv).toUpperCase().match(/[ABC][12]/);if(l)c.nivel=l[0]}
+ return c}
+// tira as camadas "relatorio", "resposta"... e põe as notas do coach no lugar certo
+function unwrapReply(o){if(!o||typeof o!=='object'||Array.isArray(o))return o;let r=Object.assign({},o);
+ for(let g=0;g<3;g++){const m=kv(r);const w=RESP_WRAP.find(k=>m[k]&&typeof m[k]==='object'&&!Array.isArray(m[k]));if(!w)break;const key=Object.keys(r).find(k=>dkey(k)===w);const inner=r[key];delete r[key];r=Object.assign({},r,inner)}
+ const m=kv(r);let coach=null;
+ for(const w of COACH_WRAP){if(m[w]&&typeof m[w]==='object'&&!Array.isArray(m[w])){const c=normCoach(m[w]);if(c){coach=c;Object.keys(r).filter(k=>dkey(k)===w).forEach(k=>delete r[k]);break}}}
+ if(!coach){const c=normCoach(r);if(c&&!kpick(m,'items','itens','exercicios','exercises'))coach=c;else if(c&&(m.padroes||m.focos||m.proximos_focos))coach=c}
+ if(coach)r.coach=coach;
+ const dk=Object.keys(r).find(k=>DIARY_KEYS.includes(dkey(k))&&k!=='diario');if(dk&&!r.diario){r.diario=r[dk];delete r[dk]}
+ return r}
+// notas do coach em texto (o Claude devolveu um bloco PROGRESSO ou uma lista em markdown)
+function coachFromText(t){const c={};const L=String(t).split(/\n/);
+ const F=[['padroes',/^padr(?:õ|o)es(?: de erro)?/i],['pronuncia',/^pron(?:ú|u)ncia/i],['situacoes',/^situa(?:ç|c)(?:õ|o)es(?: j(?:á|a) praticadas| praticadas)?/i],['focos',/^(?:pr(?:ó|o)ximos )?focos/i],['nivel',/^n(?:í|i)vel(?: sugerido)?/i]];
+ L.forEach(l=>{const x=l.replace(/^\s*(?:[-*•>]|\d+[.)])?\s*/,'').replace(/\*\*|__/g,'').trim();F.forEach(([k,re])=>{const m=x.match(re);if(!m||c[k])return;let v=x.slice(m[0].length).replace(/^\s*(?:\([^)]*\))?\s*[:：–-]\s*/,'');if(v===x.slice(m[0].length)&&!/^\s*[:：]/.test(x.slice(m[0].length)))return;v=v.trim();if(v&&!/^(nenhum|nada|definir)/i.test(v))c[k]=v})});
+ if(c.focos)c.focos=c.focos.split(/\s*;\s*|\s*\|\s*/).filter(Boolean);if(c.nivel){const l=c.nivel.toUpperCase().match(/[ABC][12]/);if(l)c.nivel=l[0];else delete c.nivel}
+ return Object.keys(c).filter(k=>k!=='nivel').length>=2?c:null}
+// o texto colado é o próprio pedido do app (ela colou no lugar errado)
+const ownReq=t=>/MODELO DE RESPOSTA \(o app só lê|^\s*(RELATÓRIO|AULA|ESCUTA|DIÁRIO|CONVERSA|NIVELAMENTO|GLOSSÁRIO|CONTINUAR)\s*\n/.test(String(t))&&/--- PROGRESSO|MODELO DE RESPOSTA|Formato obrigatório|Responda só com um bloco json/.test(String(t));
 function parsePack(txt){
  const t=String(txt).replace(/\u00a0/g,' ').trim();if(!t)throw new Error('cole a resposta do Claude.');
- const {objs,cut}=scanObjects(t);
- objs.sort((a,b)=>b.length-a.length);
- let p=null,bad=false;
- for(const c of objs){const o=tryJSON(c);const n=o&&normLesson(o);if(n){p=n;break}if(!o&&c.length>80)bad=true}
+ if(ownReq(t))throw new Error('isso é o pedido que o app copiou, não a resposta do Claude. Cole este texto no Claude e, quando ele responder, copie o bloco de código da resposta e cole aqui.');
+ const {cut}=scanObjects(t);
+ const L=findObjs(t).map(x=>({c:x.c,o:unwrapReply(x.o),closed:x.closed})).sort((a,b)=>b.c.length-a.c.length);
+ let p=null,bad=false,objs=L.map(x=>x.c);const N=[];
+ L.forEach(x=>{const n=normLesson(x.o);if(n)N.push(n)});
+ for(const n of N)if(n.items&&n.items.length){p=n;break}
+ if(!p)p=N.find(n=>n.diario)||N[0]||null;
+ if(p){N.forEach(n=>{if(n===p)return;if(!p.coach&&n.coach)p.coach=n.coach;else if(p.coach&&n.coach)p.coach=Object.assign({},n.coach,p.coach);if(!p.diario&&n.diario){p.diario=n.diario;if(!p.items.length&&n.items.length)p.items=n.items}})}
+ if(!p){const c=coachFromText(t);if(c)p={items:[],coach:c,diario:null}}
+ if(!p)bad=scanObjects(t).objs.some(c=>c.length>80&&!looseJSON(c));
  if(!p){
   if(cut){const sv=salvageCut(t);if(sv)return sv;throw new Error('a resposta do Claude veio cortada no meio (acontece no limite do plano gratuito). Use o botão Copiar continuar, logo abaixo, e cole na mesma conversa do Claude.')}
   if(bad)throw new Error('achei o bloco, mas ele tem um erro de formato. No Claude, escreva "o JSON veio com erro, mande de novo só o bloco".');
-  throw new Error(t.indexOf('{')<0?'o Claude respondeu sem bloco de código. Peça a ele: "mande só o JSON da aula". Se acontecer sempre, cole de novo as instruções do projeto (Preparar uma vez).':'não reconheci o formato do bloco. Copie de novo o pedido de aula daqui (ele já leva o formato) e cole numa conversa nova do projeto.');
+  throw new Error(t.indexOf('{')<0?'o Claude respondeu sem bloco de código. Peça a ele: "mande o bloco json no formato que o meu pedido mostrou". Se acontecer sempre, cole de novo as instruções do projeto (Preparar uma vez).':'não reconheci o formato do bloco. No Claude, escreva: "refaça só o bloco json, no formato que o meu pedido mostrou".');
  }
  let pack=null,skipped=0;
  if(Array.isArray(p.items)&&p.items.length){const ok=p.items.map(it=>{if(it&&it.c===undefined)delete it.c;if(it&&it.why===undefined)delete it.why;if(it&&it.cat===undefined)delete it.cat;return it}).filter(it=>it&&R[it.t]&&valid(it));skipped=p.items.length-ok.length;
@@ -6643,15 +6724,18 @@ function valid(it){
  }return false;
 }
 function importText(src,msg,only){if(S.cut&&only!=='diario'){const r=contCut(src.value);if(r&&r.replace){src.value=r.replace}else if(r){if(!r.bad)src.value='';msg.innerHTML=r.html;save();renderCut();renderLsz();if(r.bad){sfx.no();return}sfx.up();const pb=$('#playnew');if(pb&&r.pk)pb.onclick=()=>startPack(r.pk);return}}
- const gN=takeGloss(src.value);if(gN){let alone=false;try{parsePack(src.value)}catch(e){alone=true}if(alone){save();src.value='';msg.textContent=`Glossário guardado: ${gN} ${gN===1?'palavra':'palavras'} com dicas em camadas.`;sfx.up();return}}
+ const gN=takeGloss(src.value);if(!gN&&glossSkipped){let alone=false;try{parsePack(src.value)}catch(e){alone=true}if(alone){msg.textContent=`O glossário veio, mas ${glossSkipped===1?'a palavra não aparece':`as ${glossSkipped} palavras não aparecem`} no conteúdo da resposta nem nos seus textos, então o app não guardou. Peça ao Claude palavras tiradas da aula ou da correção.`;sfx.no();return}}
+if(gN){let alone=false;try{parsePack(src.value)}catch(e){alone=true}if(alone){save();src.value='';msg.textContent=`Glossário guardado: ${gN} ${gN===1?'palavra':'palavras'} com dicas em camadas.`;sfx.up();return}}
  try{let {pack,skipped,coach,diario,cutInfo}=parsePack(src.value);if(!pack&&!coach&&!diario)throw new Error('nenhum exercício válido.');
  // no campo do diário só entra a correção do diário: uma aula colada ali não é importada sem ela pedir
+ if(only==='diario'&&diario&&!(S.diary||[]).length)throw new Error('não achei uma página do diário para essa correção. Escreva e envie a página primeiro.');
+ if(only==='diario'&&!diario&&!pack)only='';
  if(only==='diario'&&!diario){const what=pack?(pack.exam?'uma prova de nível':`uma aula ("${pack.title}")`):'as notas do coach';
   msg.innerHTML=`<span style="color:var(--err)"><b>Isso não é a correção do diário:</b> é ${esc(what)}. Nada foi importado aqui.</span><br>A correção é o bloco de código que o Claude manda depois de corrigir o seu texto (começa com <b>{"diario"</b>). Se o Claude mandou outra coisa, responda a ele: <i>"Corrija meu texto do diário e mande o bloco json com diario."</i>${pack?' <button class="btn" id="dasles">Importar como aula mesmo assim</button>':''}`;
   sfx.no();const b=$('#dasles');if(b)b.onclick=()=>{importText(src,msg)};return 'wrong'}
  const out=[];if(gN)out.push(`Glossário: ${gN} ${gN===1?'palavra':'palavras'} com dicas${glossSkipped?` (${glossSkipped} fora do conteúdo, ignoradas)`:''}.`);
- if(coach){const c=S.coach;['padroes','pronuncia','situacoes'].forEach(k=>{if(typeof coach[k]==='string'&&coach[k].trim())c[k]=coach[k].trim().slice(0,600)});if(Array.isArray(coach.focos)&&coach.focos.length)c.focos=coach.focos.map(String).slice(0,4);if(coach.nivel)c.nivel=String(coach.nivel).toUpperCase().slice(0,2);c.d=today();out.push('Progresso atualizado com as notas do coach.')}
- if(diario){[].concat(diario).forEach((dj,j)=>{const r=applyDiary(dj,j===0&&pack?pack.items:[]);out.push(`Correção do diário de ${r.e.d.split('-').reverse().join('/')} guardada${r.had?'':`: ${r.er} ${r.er===1?'erro foi':'erros foram'} para os pontos fracos`}${r.nq?` e ${r.nq} ${r.nq===1?'exercício entrou':'exercícios entraram'} na fila de erros`:''}.`)});pack=null}
+ if(coach){coach=normCoach(coach)||coach;const c=S.coach;['padroes','pronuncia','situacoes'].forEach(k=>{const v=asTxt(coach[k]);if(v.trim())c[k]=v.trim().slice(0,600)});if(Array.isArray(coach.focos)&&coach.focos.length)c.focos=coach.focos.map(String).slice(0,4);if(coach.nivel)c.nivel=String(coach.nivel).toUpperCase().slice(0,2);c.d=today();out.push('Progresso atualizado com as notas do coach.')}
+ if(diario){[].concat(diario).forEach((dj,j)=>{let r;try{r=applyDiary(dj,j===0&&pack?pack.items:[])}catch(er){out.push('A correção do diário veio, mas não achei a página dela aqui neste aparelho; o resto foi importado.');return}out.push(`Correção do diário de ${r.e.d.split('-').reverse().join('/')} guardada${r.had?'':`: ${r.er} ${r.er===1?'erro foi':'erros foram'} para os pontos fracos`}${r.nq?` e ${r.nq} ${r.nq===1?'exercício entrou':'exercícios entraram'} na fila de erros`:''}.`)});pack=null}
  if(pack&&pack.exam){const lv=lvIdx(pack.level)>=0?pack.level:S.profile.level;pack.level=lv;pack.items=pack.items.filter(it=>!['card','write','speak'].includes(it.t));const ex=S.exams[lv]||(S.exams[lv]={tries:[],pack:null,passed:false});ex.pack=pack;if(S.cut&&S.cut.exam)S.cut=null;out.push(`Prova do ${lv} pronta, com ${pack.items.length} questões. Abra a aba Trilha para fazer.`);pack=null}
  if(pack){S.packs.push(pack);if(pack.partial){setCut(pack,cutInfo||{});out.push(`A resposta do Claude veio cortada no meio, mas a aula "${pack.title}" foi importada com os ${pack.items.length} exercícios que chegaram.${lszGet().mode==='auto'?` As próximas aulas vão pedir ${lszN()[0]} a ${lszN()[1]} exercícios.`:''}`)}else{if(S.cut&&!S.cut.exam)S.cut=null;lszOk();out.push(`Aula "${pack.title}" importada com ${pack.items.length} exercícios${skipped?` (${skipped} ignorados por formato)`:''}.`)}}
  save();badges();src.value='';msg.textContent=out.join(' ');renderCut();renderLsz();
@@ -6692,6 +6776,7 @@ function normItem(x){
 function normLesson(o){
  if(!o||typeof o!=='object')return null;
  if(Array.isArray(o))o={items:o};
+ o=unwrapReply(o);
  for(const k of ['aula','lesson','data','licao','prova','exam']){if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])&&!o.items){const n=normLesson(o[k]);if(n)return n}}
  const raw=pick(o,'items','itens','exercicios','exercises','questoes','questions','atividades','activities')||[];
  let items=(Array.isArray(raw)?raw:[]).map(normItem).filter(Boolean);
@@ -6699,7 +6784,7 @@ function normLesson(o){
  if(Array.isArray(voc))items=voc.map(v=>normItem({...v,tipo:'card'})).filter(Boolean).slice(0,8).concat(items);
  const dlg=pick(o,'dialogo','dialogue','dialog');
  if(Array.isArray(dlg)&&dlg.length){const mine=dlg.filter(l=>/^(voc[eê]|you|aluna|student)$/i.test(String(pick(l,'personagem','speaker','quem')||''))).slice(0,3);mine.forEach(l=>{const tx=pick(l,'en','text','fala');if(tx)items.push({t:'speak',text:String(tx),tip:''})})}
- let coach=o.coach&&typeof o.coach==='object'?o.coach:null;
+ let coach=o.coach&&typeof o.coach==='object'?(normCoach(o.coach)||o.coach):null;
  const up=pick(o,'atualizacao_progresso','progress_update','notas_coach');
  if(!coach&&up&&typeof up==='object'){const txt=v=>Array.isArray(v)?v.join('; '):typeof v==='string'?v:'';coach={padroes:txt(pick(up,'padroes','erros','pontos_fracos','observacoes')),pronuncia:txt(pick(up,'pronuncia','pronunciation')),situacoes:txt(pick(up,'situacoes','situacoes_praticadas')),focos:[].concat(pick(up,'focos','proximos_focos','next')||[]).map(String)}}
  const diario=pick(o,'diario','diário','diary','journal','correcao_diario');const dj=Array.isArray(diario)?(diario.filter(x=>x&&typeof x==='object').length?diario.filter(x=>x&&typeof x==='object'):null):diario&&typeof diario==='object'?diario:null;
@@ -7151,13 +7236,14 @@ function glossAsk(){const known=Object.keys(S.gloss||{}).slice(-40);
 function glossReq(){const ws=Object.entries(S.bau||{}).filter(([k,b])=>!b.pt&&!wordInfo(k,'').pt).slice(0,30);
  return `GLOSSÁRIO\nnível: ${S.profile.level||'B1'}\nPalavras que ela não conhecia (com a frase onde apareceu):\n${ws.map(([k,b])=>`- ${k}${b.ctx?` | "${b.ctx}"`:''}`).join('\n')}\n\nPara cada palavra, dê dicas em camadas para ela descobrir sozinha. Responda só com um bloco json assim: {"glossario":[{"w":"palavra (forma base)","e":"1 emoji","ex":"outra frase curta e simples com a palavra, no nível dela","syn":"sinônimo ou explicação curtíssima em inglês simples","pt":"tradução no sentido da frase"}]}`}
 function glossContent(txt,objs){let t=String(txt||'');
- const strip=o=>{if(!o||typeof o!=='object')return o;if(Array.isArray(o))return o.map(strip);const r={};for(const k in o){if(/^(glossario|glossary|glossário|dicionario)$/.test(k))continue;r[k]=strip(o[k])}return r};
- objs.forEach(c=>{const o=tryJSON(c);if(o)t=t.split(c).join(JSON.stringify(strip(o)))});
+ const strip=o=>{if(!o||typeof o!=='object')return o;if(Array.isArray(o))return o.map(strip);const r={};for(const k in o){if(/^(glossario|glossary|dicionario|dictionary|vocabulario_novo|palavras_novas)$/.test(dkey(k)))continue;r[k]=strip(o[k])}return r};
+ objs.forEach(x=>{const c=typeof x==='string'?x:x.c,o=typeof x==='string'?tryJSON(x):x.o;if(o)t=t.split(c).join(JSON.stringify(strip(o)))});
  const ctx=[t,...(S.diary||[]).slice(0,10).map(e=>e.text),...((S.sess&&S.sess.answers)||[]).map(a=>a.q+' '+a.given+' '+a.exp),...((S.sess&&S.sess.writing)||[]).map(w=>w.text)].join(' \n ').toLowerCase();
  return ctx}
 function inContent(w,ctx){if(S.bau&&S.bau[w])return true;return lemmas(w).some(l=>l.length>=2&&new RegExp('(^|[^a-z])'+l.replace(/[^a-z']/g,'')+'(s|es|ed|d|ing|ies|ied|ly)?([^a-z]|$)').test(ctx))||(IRR&&Object.entries(IRR).some(([f,base])=>base===w&&new RegExp('(^|[^a-z])'+f+'([^a-z]|$)').test(ctx)))}
 let glossSkipped=0;
-function takeGloss(txt){let n=0;glossSkipped=0;try{const {objs}=scanObjects(String(txt||''));const ctx=glossContent(txt,objs);objs.forEach(c=>{const o=tryJSON(c);if(!o)return;const g=[].concat(...[o.glossario,o.glossary,o['glossário'],o.dicionario,o.lesson&&o.lesson.glossario,o.coach&&o.coach.glossario,o.diario&&!Array.isArray(o.diario)&&o.diario.glossario].filter(Array.isArray));if(!g.length)return;
+function glossLists(o,d){if(!o||typeof o!=='object'||d>4)return [];if(Array.isArray(o))return [].concat(...o.map(x=>glossLists(x,d+1)));let r=[];for(const k in o){const v=o[k];if(/^(glossario|glossary|dicionario|dictionary|vocabulario_novo|palavras_novas)$/.test(dkey(k))&&Array.isArray(v))r.push(v);else if(v&&typeof v==='object')r=r.concat(glossLists(v,d+1))}return r}
+function takeGloss(txt){let n=0;glossSkipped=0;if(ownReq(txt))return 0;try{const L=findObjs(String(txt||''));const ctx=glossContent(txt,L);L.forEach(({o})=>{const g=[].concat(...glossLists(o,0));if(!g.length)return;
   S.gloss=S.gloss||{};g.forEach(x=>{if(!x||typeof x!=='object')return;const w=wClean(pick(x,'w','word','palavra'));if(!w)return;if(!inContent(w,ctx)){glossSkipped++;return}const v={e:String(pick(x,'e','emoji')||'').slice(0,8),ex:String(pick(x,'ex','example','exemplo','frase')||''),syn:String(pick(x,'syn','synonym','sinonimo','sinônimo','explicacao')||''),pt:String(pick(x,'pt','traducao','tradução','translation','significado')||''),d:today()};if(!v.pt&&!v.syn&&!v.ex)return;const old=S.gloss[w];delete S.gloss[w];S.gloss[w]=old?Object.assign({},old,Object.fromEntries(Object.entries(v).filter(([,y])=>y))):v;n++;if(S.bau&&S.bau[w]&&v.pt)S.bau[w].pt=v.pt});
   glossTrim(S.gloss,S.bau)})}catch(e){}wIdx=null;return n}
 
