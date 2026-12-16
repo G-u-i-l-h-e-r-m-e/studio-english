@@ -5258,7 +5258,7 @@ function sndDiag(){const ss=window.speechSynthesis,all=ss?ss.getVoices():[],en=a
   `Voz sintetizada: ${ss?'existe':'NÃO existe'}`,`Vozes no aparelho: ${all.length} (inglês: ${en.length}, do próprio aparelho: ${en.filter(v=>v.localService).length})`,
   `Voz escolhida: ${v1?v1.name+' · '+v1.lang+(v1.localService?' · do aparelho':' · online'):'nenhuma, usa a padrão'}${SND.local?' (modo voz do aparelho ligado)':''}`,
   `Estado agora: ${ss?(ss.speaking?'falando':'parado')+(ss.pending?', com fila':'')+(ss.paused?', PAUSADO':''):'-'}`,
-  `Versão: v36`].join('\n')}
+  `Versão: v37`].join('\n')}
 /* botão de ajuda do som dentro dos exercícios com áudio (v33) */
 let SNDTXT='';
 function sndHelp(){let o=$('#sndhelp');if(o)o.remove();o=document.createElement('div');o.id='sndhelp';o.className='overlay';
@@ -6620,10 +6620,18 @@ function scanObjects(t){
   else if(ch==='}'&&depth>0){depth--;if(depth===0){out.push(t.slice(start,i+1));start=-1}}}
  return {objs:out,cut:depth>0&&start>=0&&t.indexOf('"items"',start)>=0};
 }
+function fixQuotes(t){let o='',inS=false,e=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(inS){if(e){e=false;o+=ch;continue}if(ch==='\\'){e=true;o+=ch;continue}
+   if(ch==='"'){const nx=t.slice(i+1).match(/^\s*(.)/);const n=nx?nx[1]:'';if(!n||/[,}\]:]/.test(n)){inS=false;o+=ch}else o+='\\"';continue}
+   if(ch==='\n'){o+='\\n';continue}if(ch==='\r')continue;if(ch==='\t'){o+='\\t';continue}o+=ch}
+  else{if(ch==='"')inS=true;o+=ch}}
+ return o}
 function fixStr(t){let o='',inS=false,e=false;for(const ch of t){if(inS){if(e){e=false;o+=ch;continue}if(ch==='\\'){e=true;o+=ch;continue}if(ch==='"'){inS=false;o+=ch;continue}if(ch==='\n'){o+='\\n';continue}if(ch==='\r')continue;if(ch==='\t'){o+='\\t';continue}o+=ch}else{if(ch==='"')inS=true;o+=ch}}return o}
 function tryJSON(c){
  const tries=[c,fixStr(c)];tries.push(tries[1].replace(/,\s*([}\]])/g,'$1'));
  const q=c.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");tries.push(fixStr(q).replace(/,\s*([}\]])/g,'$1'));
+ tries.push(fixQuotes(q).replace(/,\s*([}\]])/g,'$1'));
  for(const x of tries){try{return JSON.parse(x)}catch(e){}}
  return null;
 }
@@ -6694,6 +6702,8 @@ function parsePack(txt){
  let p=null,bad=false,objs=L.map(x=>x.c);const N=[];
  L.forEach(x=>{const n=normLesson(x.o);if(n)N.push(n)});
  for(const n of N)if(n.items&&n.items.length){p=n;break}
+ if(!p&&!cut){const its=L.map(x=>x.o).filter(o=>o&&typeof o==='object'&&!Array.isArray(o)&&(o.t||o.type||o.tipo)).map(normItem).filter(Boolean);
+  if(its.length){const top=N[0]||{};p={exam:false,title:top.title||'Aula do Claude',level:top.level||'',topic:top.topic||'',intro:top.intro||null,items:its,coach:top.coach||null,diario:top.diario||null}}}
  if(!p)p=N.find(n=>n.diario)||N[0]||null;
  if(p){N.forEach(n=>{if(n===p)return;if(!p.coach&&n.coach)p.coach=n.coach;else if(p.coach&&n.coach)p.coach=Object.assign({},n.coach,p.coach);if(!p.diario&&n.diario){p.diario=n.diario;if(!p.items.length&&n.items.length)p.items=n.items}})}
  if(!p){const c=coachFromText(t);if(c)p={items:[],coach:c,diario:null}}
@@ -6746,14 +6756,28 @@ $('#importpack').onclick=()=>importText($('#packin'),$('#importmsg'));
 
 /* ---------- accept other lesson shapes (when Claude invents its own JSON) ---------- */
 const pick=(o,...ks)=>{for(const k of ks)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k]};
-const TYPE_ALIAS={multipla_escolha:'mc',multiple_choice:'mc',escolha:'mc',quiz:'mc',choice:'mc',verdadeiro_falso:'tf',true_false:'tf',lacuna:'gap',completar:'gap',fill:'gap',fill_in:'gap',fill_blank:'gap',preencher:'gap',ordenar:'order',ordem:'order',reorder:'order',word_order:'order',montar_frase:'order',associar:'match',ligar:'match',matching:'match',pares:'match',corrigir:'fix',achar_erro:'fix',find_error:'fix',classificar:'sort',categorizar:'sort',separar:'sort',categorize:'sort',escuta:'listen',listening:'listen',compreensao_auditiva:'listen',ditado:'dict',dictation:'dict',fala:'speak',speaking:'speak',pronuncia:'speak',repetir:'speak',producao_escrita:'write',escrita:'write',writing:'write',redacao:'write',traducao:'type',translation:'type',resposta_curta:'type',short_answer:'type',resposta_aberta:'type',flashcard:'card',cartao:'card',vocabulario:'card'};
+const TYPE_ALIAS={multipla_escolha:'mc',multiple_choice:'mc',escolha:'mc',quiz:'mc',choice:'mc',verdadeiro_falso:'tf',fill_in_the_blank:'gap',fill_the_gap:'gap',gap_fill:'gap',complete:'gap',translate:'type',traduzir:'type',dictado:'dict',ditado_curto:'dict',multiple:'mc',mcq:'mc',sentence_order:'order',unscramble:'order',error_correction:'fix',correct_the_error:'fix',true_false:'tf',lacuna:'gap',completar:'gap',fill:'gap',fill_in:'gap',fill_blank:'gap',preencher:'gap',ordenar:'order',ordem:'order',reorder:'order',word_order:'order',montar_frase:'order',associar:'match',ligar:'match',matching:'match',pares:'match',corrigir:'fix',achar_erro:'fix',find_error:'fix',classificar:'sort',categorizar:'sort',separar:'sort',categorize:'sort',escuta:'listen',listening:'listen',compreensao_auditiva:'listen',ditado:'dict',dictation:'dict',fala:'speak',speaking:'speak',pronuncia:'speak',repetir:'speak',producao_escrita:'write',escrita:'write',writing:'write',redacao:'write',traducao:'type',translation:'type',resposta_curta:'type',short_answer:'type',resposta_aberta:'type',flashcard:'card',cartao:'card',vocabulario:'card'};
 const AREA_CAT={gramatica:'tense',grammar:'tense',vocabulario:'vocab',vocabulary:'vocab',pronuncia:'pron',pronunciation:'pron',escuta:'listen',listening:'listen',escrita:'writing',writing:'writing',preposicoes:'prep',artigos:'art',ordem:'order',conectores:'connect'};
 const deacc=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim().replace(/[\s-]+/g,'_');
 function ansIndex(opts,ans){if(Number.isInteger(ans))return ans;if(Array.isArray(ans))ans=ans[0];const i=opts.findIndex(o=>norm(o)===norm(ans));return i}
+function fixKnown(x){x=Object.assign({},x);const A=Array.isArray;
+ if(A(x.opts)&&x.a!==undefined&&!Number.isInteger(x.a)){const s=String(x.a).trim();x.a=/^\d+$/.test(s)?+s:(/^[a-d]$/i.test(s)&&x.opts.length<=4&&!x.opts.some(o=>norm(o)===norm(s)))?s.toLowerCase().charCodeAt(0)-97:ansIndex(x.opts,x.a)}
+ if(x.t==='fix'&&x.s&&x.wrong!==undefined&&!Number.isInteger(x.wrong)){const w=String(x.wrong);x.wrong=/^\d+$/.test(w)?+w:String(x.s).split(/\s+/).findIndex(p=>norm(p)===norm(w))}
+ if(x.t==='type'&&x.acc!==undefined&&!A(x.acc))x.acc=[String(x.acc)];
+ if(x.t==='type'&&!x.acc&&x.answer!==undefined)x.acc=[].concat(x.answer).map(String);
+ if((x.t==='dict'||x.t==='speak')&&!x.text&&x.s)x.text=x.s;
+ return x}
+function guessType(x){const A=Array.isArray,q=pick(x,'q','question','pergunta','enunciado','s','frase'),o=pick(x,'opts','options','opcoes','alternativas','choices');
+ if(A(pick(x,'pairs','pares')))return 'match';if(A(x.buckets)&&A(x.words))return 'sort';
+ if(pick(x,'front','frente')&&pick(x,'back','verso'))return 'card';
+ if(A(o)){if(pick(x,'text','texto','audio','transcript'))return 'listen';return /_{2,}/.test(String(q||''))?'gap':'mc'}
+ if(pick(x,'acc','respostas_aceitas','accepted')||(q&&pick(x,'answer','resposta','a')!==undefined))return 'type';
+ if(pick(x,'text','texto')&&!q)return 'dict';
+ return ''}
 function normItem(x){
  if(!x||typeof x!=='object')return null;
- if(x.t&&R[x.t])return x;
- let t=deacc(pick(x,'t','type','tipo','kind'));t=TYPE_ALIAS[t]||t;
+ if(x.t&&R[x.t]){const y=fixKnown(x);return valid(y)?y:(valid(x)?x:y)}
+ let t=deacc(pick(x,'t','type','tipo','kind'));t=TYPE_ALIAS[t]||TYPE_ALIAS[t.replace(/_(the_)?(blank|blanks|gap|lacuna)s?$/,'')]||t;if(R[t]&&t!=='ep'&&t!=='epq'&&(x.t||x.type||x.tipo)){const y=fixKnown({...x,t});if(valid(y))return y}if(!R[t]&&!['tf','mc','listen','gap','order','match','dict','speak','write','card','type','fix'].includes(t))t=guessType(x);
  const q=pick(x,'q','question','pergunta','enunciado','instrucao','prompt','frase');
  const opts=pick(x,'opts','options','opcoes','alternativas','choices');
  const ans=pick(x,'a','answer','resposta','correta','correct','respostas_aceitas','accepted');
@@ -6762,7 +6786,7 @@ function normItem(x){
  const base={why:why?String(why):undefined,cat,c:x.c};
  if(t==='tf'){const a=/^(true|verdadeiro|v|sim|yes)$/i.test(String(ans))?0:1;return {...base,t:'mc',q:String(q||''),opts:['Verdadeiro','Falso'],a}}
  if(t==='mc'||t==='listen'){if(!Array.isArray(opts))return null;const a=ansIndex(opts,ans);const it={...base,t,q:String(q||''),opts:opts.map(String),a};if(t==='listen'){it.text=String(pick(x,'text','texto','audio','transcricao','transcript')||'');if(!it.q)it.q='Responda:'}else if(/_{2,}/.test(it.q)&&!pick(x,'pergunta','question')){return {...base,t:'gap',s:it.q,opts:it.opts,a}}return it}
- if(t==='gap'){let s=String(q||'');if(!/_{2,}/.test(s))s=s.replace(/_+|…|\.{3}/,'___');if(Array.isArray(opts)&&opts.length)return {...base,t:'gap',s,opts:opts.map(String),a:ansIndex(opts,ans)};const acc=[].concat(ans||[]).map(String);return acc.length?{...base,t:'type',q:s,acc}:null}
+ if(t==='gap'){let s=String(pick(x,'s','sentence')||q||'');if(!/_{2,}/.test(s))s=s.replace(/_+|…|\.{3}/,'___');if(Array.isArray(opts)&&opts.length)return {...base,t:'gap',s,opts:opts.map(String),a:ansIndex(opts,ans)};const acc=[].concat(ans||[]).map(String);return acc.length?{...base,t:'type',q:s,acc}:null}
  if(t==='order'){const s=pick(x,'s','resposta','answer','frase_correta','correta')||(Array.isArray(pick(x,'palavras','words'))?null:null);return s?{...base,t:'order',s:String(Array.isArray(s)?s[0]:s)}:null}
  if(t==='match'){let pr=pick(x,'pairs','pares','itens');if(!Array.isArray(pr))return null;pr=pr.map(p=>Array.isArray(p)?p:[pick(p,'en','a','left','esquerda','termo'),pick(p,'pt','b','right','direita','significado')]).filter(p=>p[0]&&p[1]);return {...base,t:'match',pairs:pr}}
  if(t==='dict'){const s=pick(x,'text','texto','frase','resposta');return s?{...base,t:'dict',text:String(s)}:null}
@@ -6806,7 +6830,8 @@ function lszCur(){const z=lszGet();return z.mode==='auto'?z.lvl:{mini:1,leve:2,n
 function lszN(){const l=lszCur();if(l===3){const p=usePlan();return [p.n,p.n+2]}return [LSZ[l][2],LSZ[l][3]]}
 function lszCut(){const z=lszGet();z.cuts=(z.cuts||0)+1;z.ok=0;z.lastCut=today();if(z.mode==='auto'&&z.lvl>1)z.lvl--}
 function lszOk(){const z=lszGet();z.ok=(z.ok||0)+1;if(z.mode==='auto'&&z.ok>=3&&z.lvl<3){z.lvl++;z.ok=0}}
-function compactMd(){return `RESPOSTA ENXUTA (ela usa o plano gratuito do Claude, que corta respostas longas): JSON minificado numa linha só, sem espaços nem quebras extras; "why" com no máximo 12 palavras; regra da intro em até 2 frases; "glossario" com ${lszCur()<3?'4 a 6':'6 a 8'} palavras e POR ÚLTIMO no objeto (depois de "items"); feche cada item antes de começar o próximo; nada de texto fora do bloco.`}
+function jsonRules(){return `REGRAS DO JSON (o app lê automaticamente; um erro aqui faz a aula não entrar): um único bloco ${'`'.repeat(3)}json com um único objeto {"v":1,"title":..,"items":[...]}; todos os exercícios dentro de "items" (não mande um bloco por exercício); só os tipos listados abaixo, escritos igual (t: card, mc, gap, order, match, fix, sort, listen, dict, speak, write; e ep quando o pedido for de episódios); "a" é o NÚMERO da opção certa (0, 1, 2...), nunca o texto; "wrong" é o número da palavra errada; DENTRO DOS TEXTOS NUNCA USE ASPAS DUPLAS: para destacar uma palavra use aspas simples, como 'where', ou nada; quebras de linha dentro de "text" como \\n; nada de comentários nem vírgula sobrando.`}
+function compactMd(){return jsonRules()+`\nRESPOSTA ENXUTA (ela usa o plano gratuito do Claude, que corta respostas longas): JSON minificado numa linha só, sem espaços nem quebras extras; "why" com no máximo 12 palavras; regra da intro em até 2 frases; "glossario" com ${lszCur()<3?'4 a 6':'6 a 8'} palavras e POR ÚLTIMO no objeto (depois de "items"); feche cada item antes de começar o próximo; nada de texto fora do bloco.`}
 function itKey(it){return JSON.stringify([it.t,it.q||'',it.s||'',it.text||'',it.front||'',it.prompt||'',it.pairs||'',it.words||''])}
 function cleanItems(arr){return arr.map(it=>{if(it&&it.c===undefined)delete it.c;if(it&&it.why===undefined)delete it.why;if(it&&it.cat===undefined)delete it.cat;return it}).filter(it=>it&&R[it.t]&&valid(it))}
 // tira os itens completos de uma resposta cortada; o item que ficou pela metade vira o "tail"
